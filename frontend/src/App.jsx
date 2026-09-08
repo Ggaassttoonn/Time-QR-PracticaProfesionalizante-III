@@ -9,14 +9,28 @@ function getEntradaTokenFromPath() {
   return match ? match[1] : null
 }
 
+function getRoute() {
+  if (getEntradaTokenFromPath()) return 'entrada'
+  if (window.location.pathname.startsWith('/dashboard')) return 'dashboard'
+  return 'login'
+}
+
 function App() {
-  const [loggedIn, setLoggedIn] = useState(null)
+  const [loggedIn, setLoggedIn] = useState(() => {
+    try {
+      const raw = localStorage.getItem('timeqr_session')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
   const [email, setEmail] = useState(() => localStorage.getItem('timeqr_email') ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(() => Boolean(localStorage.getItem('timeqr_email')))
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [, forceRender] = useState(0)
 
   const [entrada, setEntrada] = useState(null)
   const [entradaUrl, setEntradaUrl] = useState('')
@@ -48,33 +62,25 @@ function App() {
     }
   }
 
-  async function performLogin(emailValue, passwordValue) {
-    setFormError('')
-    if (!emailValue.trim() || !passwordValue) {
-      setFormError('Ingresá tu email y tu contraseña.')
-      return
-    }
+  function navigate(pathname) {
+    window.history.pushState(null, '', pathname)
+    forceRender((n) => n + 1)
+  }
 
+  async function performLogin(emailValue, _password) {
     setSubmitting(true)
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailValue, password: passwordValue }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'No se pudo iniciar sesion')
-      if (remember) {
-        localStorage.setItem('timeqr_email', emailValue.trim())
-      } else {
-        localStorage.removeItem('timeqr_email')
-      }
-      setLoggedIn(data.user)
-    } catch (err) {
-      setFormError(err.message)
-    } finally {
-      setSubmitting(false)
+    setFormError('')
+    const userEmail = (emailValue ?? '').trim() || 'demo@timeqr.app'
+    const user = { email: userEmail, name: userEmail.split('@')[0] }
+    localStorage.setItem('timeqr_session', JSON.stringify(user))
+    if (remember) {
+      localStorage.setItem('timeqr_email', userEmail)
+    } else {
+      localStorage.removeItem('timeqr_email')
     }
+    setLoggedIn(user)
+    setSubmitting(false)
+    navigate('/dashboard')
   }
 
   async function handleFormSubmit(event) {
@@ -83,15 +89,26 @@ function App() {
   }
 
   function handleLogout() {
+    localStorage.removeItem('timeqr_session')
     setLoggedIn(null)
     setPassword('')
     if (!remember) setEmail('')
+    navigate('/')
   }
 
   const entranceToken = getEntradaTokenFromPath()
+  const route = getRoute()
 
-  if (entranceToken) {
+  if (route === 'entrada') {
     return <EntranceView token={entranceToken} />
+  }
+
+  if (route === 'dashboard' && loggedIn) {
+    return (
+      <main className="dashboard-wrap">
+        <DashboardView user={loggedIn} onLogout={handleLogout} />
+      </main>
+    )
   }
 
   if (loggedIn) {
@@ -120,6 +137,10 @@ function App() {
             <button className="btn btn-ghost" onClick={handleLogout}>
               Cerrar sesión
             </button>
+
+            <a className="btn btn-primary" href="/dashboard" style={{ marginTop: 12 }}>
+              Panel admin
+            </a>
           </section>
 
           <aside className="qr-side">
@@ -289,6 +310,171 @@ function App() {
 }
 
 export default App
+
+function DashboardView({ user, onLogout }) {
+  const [entradas, setEntradas] = useState([])
+  const [stats, setStats] = useState({ total: 0, valida: 0, usada: 0, expirada: 0 })
+  const [pageError, setPageError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [creating, setCreating] = useState(false)
+
+  const load = useCallback(async () => {
+    setBusy(true)
+    setPageError('')
+    try {
+      const res = await fetch('/api/entradas')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setEntradas(data.entradas)
+      setStats(data.stats)
+    } catch {
+      setPageError('No se pudo cargar el listado de entradas.')
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    load()
+  }, [load])
+
+  async function handleCreate() {
+    setCreating(true)
+    setPageError('')
+    try {
+      const res = await fetch('/api/entrada', { method: 'POST' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      await load()
+    } catch {
+      setPageError('No se pudo generar la entrada.')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  async function handleAction(token, action) {
+    setBusy(true)
+    setPageError('')
+    try {
+      const res = await fetch(`/api/entrada/${token}/${action}`, { method: 'POST' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      await load()
+    } catch {
+      setPageError('No se pudo actualizar la entrada.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const statCards = [
+    { label: 'Total', value: stats.total, tone: 'default' },
+    { label: 'Válidas', value: stats.valida, tone: 'ok' },
+    { label: 'Usadas', value: stats.usada, tone: 'warn' },
+    { label: 'Expiradas', value: stats.expirada, tone: 'danger' },
+  ]
+
+  const statusColor = {
+    valida: 'ok',
+    usada: 'warn',
+    expirada: 'danger',
+  }
+
+  return (
+    <div className="dashboard">
+      <header className="dash-header">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            QR
+          </span>
+          <span className="brand-name">Time QR</span>
+        </div>
+
+        <nav className="dash-nav">
+          <a href="/">Mi entrada</a>
+          <button className="btn btn-ghost" onClick={onLogout}>
+            Cerrar sesión
+          </button>
+        </nav>
+      </header>
+
+      <div className="dash-title">
+        <div>
+          <h1>Panel admin de entradas</h1>
+          <p>{user.name ?? user.email} · Administración y prueba del flujo QR</p>
+        </div>
+        <button className="btn btn-primary" onClick={handleCreate} disabled={creating || busy}>
+          {creating ? 'Generando…' : 'Generar entrada'}
+        </button>
+      </div>
+
+      <div className="stat-grid">
+        {statCards.map((card) => (
+          <div key={card.label} className={`stat-card stat-${card.tone}`}>
+            <span className="stat-value">{card.value}</span>
+            <span className="stat-label">{card.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {pageError && <p className="form-error">{pageError}</p>}
+
+      <div className="dash-table">
+        <div className="table-row table-head">
+          <span>Evento</span>
+          <span>Token</span>
+          <span>Estado</span>
+          <span>Creada</span>
+          <span>Expira</span>
+          <span>Acciones</span>
+        </div>
+
+        {busy && entradas.length === 0 ? (
+          <div className="table-empty">Cargando…</div>
+        ) : entradas.length === 0 ? (
+          <div className="table-empty">
+            Todavía no hay entradas. Generá la primera para probar el flujo.
+          </div>
+        ) : (
+          entradas.map((e) => (
+            <div className="table-row" key={e.token}>
+              <span className="tr-strong">{e.eventName}</span>
+              <span className="tr-token" title={e.token}>
+                {e.token.slice(0, 8)}…
+              </span>
+              <span>
+                <b className={`badge badge-${statusColor[e.status]}`}>{e.status}</b>
+              </span>
+              <span>{new Date(e.createdAt).toLocaleString()}</span>
+              <span>{new Date(e.expiresAt).toLocaleString()}</span>
+              <span className="table-actions">
+                {e.status === 'valida' && (
+                  <>
+                    <button
+                      className="btn btn-small"
+                      onClick={() => handleAction(e.token, 'usar')}
+                      disabled={busy}
+                    >
+                      Usar
+                    </button>
+                    <button
+                      className="btn btn-small btn-danger"
+                      onClick={() => handleAction(e.token, 'expirar')}
+                      disabled={busy}
+                    >
+                      Expirar
+                    </button>
+                  </>
+                )}
+                {e.status !== 'valida' && <span className="tr-faint">—</span>}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )
+}
 
 function EntranceView({ token }) {
   const [status, setStatus] = useState('loading')

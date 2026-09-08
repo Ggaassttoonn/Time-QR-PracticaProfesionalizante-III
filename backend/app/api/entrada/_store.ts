@@ -56,3 +56,26 @@ export function usarEntrada(token: string): Entrada | null {
   entrada.status = 'usada'
   return entrada
 }
+
+export function expirarEntrada(token: string): Entrada | null {
+  const entrada = getEntrada(token)
+  if (!entrada) return null
+  entrada.status = 'expirada'
+  entradas.delete(token)
+  return entrada
+}
+
+export function listEntradas(): Entrada[] {
+  sweep()
+  return [...entradas.values()].sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export function countEntradas(): { total: number; valida: number; usada: number; expirada: number } {
+  const all = listEntradas()
+  return {
+    total: all.length,
+    valida: all.filter((e) => e.status === 'valida').length,
+    usada: all.filter((e) => e.status === 'usada').length,
+    expirada: all.filter((e) => e.status === 'expirada').length,
+  }
+}
