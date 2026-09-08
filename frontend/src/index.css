@@ -1,0 +1,60 @@
+:root {
+  --bg: #eef1ef;
+  --card-bg: #ffffff;
+  --panel-bg: #e6efe9;
+  --text: #1d2c26;
+  --text-soft: #6c7d76;
+  --text-faint: #97a49e;
+  --border: #e3e9e5;
+  --input-bg: #f7f9f8;
+  --accent: #1f4638;
+  --accent-hover: #2a5c4b;
+  --accent-soft: rgba(31, 70, 56, 0.08);
+  --danger: #c2473d;
+  --ok: #2f9e5f;
+  --radius-lg: 28px;
+  --radius-md: 14px;
+  --shadow-card: 0 24px 70px rgba(23, 43, 35, 0.14);
+  --shadow-btn: 0 10px 20px rgba(31, 70, 56, 0.28);
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font: 15px/1.5 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+}
