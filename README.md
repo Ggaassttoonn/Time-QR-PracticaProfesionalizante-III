@@ -51,3 +51,7 @@ npm run start
 ```
 
 Ejemplo de endpoint de prueba: `GET http://localhost:3000/api/time`
+
+## Documentación del proyecto
+
+Ver la carpeta [`docs/`](docs/README.md) (fundamentación, requerimientos, modelo de datos, diseño de API e interfaz, stack, instalación y pruebas).
