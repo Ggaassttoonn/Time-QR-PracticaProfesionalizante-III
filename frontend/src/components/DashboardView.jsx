@@ -37,9 +37,9 @@ export default function DashboardView({ user, onLogout }) {
   return (
     <main className="dash-wrap">
       <div className="dash-bg" aria-hidden="true">
-        <span className="orb orb-1" />
-        <span className="orb orb-2" />
-        <span className="orb orb-3" />
+        <span className="rondel rondel-1" />
+        <span className="rondel rondel-2" />
+        <span className="rondel rondel-3" />
       </div>
 
       <aside className="sidebar">
@@ -85,9 +85,7 @@ export default function DashboardView({ user, onLogout }) {
             <div className="stat-card" key={stat.label}>
               <div className="stat-top">
                 <span className="stat-label">{stat.label}</span>
-                <span className="stat-icon">
-                  <Icon d={stat.d} />
-                </span>
+                <span className="stat-icon" aria-hidden="true" />
               </div>
               <div className="stat-value">{stat.value}</div>
               <div className="stat-delta">
