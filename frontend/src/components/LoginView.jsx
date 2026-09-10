@@ -2,7 +2,8 @@ import Brand from './Brand'
 import useEntradaQr from '../hooks/useEntradaQr'
 import './styles/login.css'
 
-const PANEL_IMAGE = '/Diseños/Captura de pantalla 2026-09-08 192032.png'
+const PANEL_IMAGE = '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg'
+const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
 
 export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
   const { entrada, url, qr, busy, generar } = useEntradaQr()
@@ -48,12 +49,55 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
             </>
           ) : (
             <>
-              <div className="form-heading">
-                <h1>Iniciar sesión</h1>
-                <p>Bienvenido de nuevo. Ingresá tus datos para continuar.</p>
-              </div>
-
               <form className="login-form" onSubmit={onSubmit} noValidate>
+                <div className="login-actions">
+                  <button className="btn btn-primary login-action" type="submit" disabled={submitting}>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="5" width="20" height="14" rx="2" />
+                      <line x1="6" y1="10" x2="6" y2="10" />
+                      <line x1="10" y1="10" x2="10" y2="10" />
+                      <line x1="14" y1="10" x2="14" y2="10" />
+                      <line x1="18" y1="10" x2="18" y2="10" />
+                      <line x1="6" y1="14" x2="6" y2="14" />
+                      <line x1="10" y1="14" x2="10" y2="14" />
+                      <line x1="14" y1="14" x2="14" y2="14" />
+                      <line x1="18" y1="14" x2="18" y2="14" />
+                    </svg>
+                    <span>{submitting ? 'Ingresando…' : 'Iniciar sesión'}</span>
+                  </button>
+
+                  <button className="btn btn-qr login-action" type="button">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="3" width="6" height="6" rx="1" />
+                      <rect x="15" y="3" width="6" height="6" rx="1" />
+                      <rect x="3" y="15" width="6" height="6" rx="1" />
+                      <path d="M15 15h.01M18 15h.01M15 18h.01M18 18h.01M15 12h.01M18 12h.01" />
+                      <line x1="12" y1="15" x2="12" y2="15" />
+                    </svg>
+                    <span>QR Code</span>
+                  </button>
+                </div>
+
                 <label className="field">
                   <span className="field-label">Email</span>
                   <input
@@ -131,10 +175,6 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
                 </div>
 
                 {formError && <p className="form-error">{formError}</p>}
-
-                <button className="btn btn-primary" type="submit" disabled={submitting}>
-                  {submitting ? 'Ingresando…' : 'Iniciar sesión'}
-                </button>
               </form>
 
               <div className="divider">
@@ -187,11 +227,18 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
               )}
             </>
           ) : (
-            <img
-              className="panel-image"
-              src={PANEL_IMAGE}
-              alt="Diseño de pantalla de inicio de sesión"
-            />
+            <>
+              <img
+                className="panel-image panel-img-a"
+                src={PANEL_IMAGE}
+                alt="Diseño de pantalla de inicio de sesión"
+              />
+              <img
+                className="panel-image panel-img-b"
+                src={PANEL_IMAGE_LUEGO}
+                alt="Diseño alternativo de pantalla de inicio de sesión"
+              />
+            </>
           )}
         </aside>
       </div>

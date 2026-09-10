@@ -1,8 +1,21 @@
+import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
+
 export default function Brand() {
+  const [qr, setQr] = useState(null)
+
+  useEffect(() => {
+    QRCode.toDataURL('TIME QR', {
+      width: 40,
+      margin: 0,
+      color: { dark: '#0a0a0a', light: '#ffffff' },
+    }).then(setQr)
+  }, [])
+
   return (
     <header className="brand">
-      <span className="brand-mark" aria-hidden="true">
-        QR
+      <span className="brand-mark">
+        {qr ? <img src={qr} alt="Código QR" /> : 'QR'}
       </span>
       <span className="brand-name">Time QR</span>
     </header>

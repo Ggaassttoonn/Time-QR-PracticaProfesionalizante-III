@@ -126,6 +126,42 @@
   cursor: pointer;
 }
 
+.login-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.login-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+}
+
+.login-action svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.btn-qr {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  font: inherit;
+  border-radius: var(--radius-md);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.btn-qr:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--accent);
+}
+
 .form-error {
   color: var(--danger);
   font-size: 13.5px;
@@ -191,7 +227,43 @@
   left: 0;
   width: 100%;
   height: 105%;
-  object-fit: fill;
+  object-fit: cover;
+}
+
+.panel-img-a {
+  animation: login-fade-a 10s ease-in-out infinite;
+}
+
+.panel-img-b {
+  animation: login-fade-b 10s ease-in-out infinite;
+}
+
+@keyframes login-fade-a {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  50%,
+  90% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes login-fade-b {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  50%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .qr-deco {
