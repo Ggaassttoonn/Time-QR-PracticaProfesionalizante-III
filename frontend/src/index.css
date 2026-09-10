@@ -1,22 +1,22 @@
 :root {
-  --bg: #eef1ef;
-  --card-bg: #ffffff;
-  --panel-bg: #e6efe9;
-  --panel-deco: rgba(36, 90, 68, 0.06);
-  --text: #1d2c26;
-  --text-soft: #6c7d76;
-  --text-faint: #97a49e;
-  --border: #e3e9e5;
-  --input-bg: #f7f9f8;
-  --accent: #1f4638;
-  --accent-hover: #2a5c4b;
-  --accent-soft: rgba(31, 70, 56, 0.08);
-  --danger: #c2473d;
-  --ok: #2f9e5f;
+  --bg: #0b0d0e;
+  --card-bg: #121517;
+  --panel-bg: #0f1213;
+  --panel-deco: rgba(255, 255, 255, 0.05);
+  --text: #e8ebea;
+  --text-soft: #9aa3a0;
+  --text-faint: #616b68;
+  --border: #1f2524;
+  --input-bg: #0d1011;
+  --accent: #58b386;
+  --accent-hover: #6cc497;
+  --accent-soft: rgba(88, 179, 134, 0.16);
+  --danger: #e0655a;
+  --ok: #3dbb77;
   --radius-lg: 28px;
   --radius-md: 14px;
-  --shadow-card: 0 24px 70px rgba(23, 43, 35, 0.14);
-  --shadow-btn: 0 10px 20px rgba(31, 70, 56, 0.28);
+  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.5);
+  --shadow-btn: 0 10px 20px rgba(0, 0, 0, 0.4);
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
