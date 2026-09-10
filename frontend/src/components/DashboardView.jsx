@@ -1,4 +1,3 @@
-import Brand from './Brand'
 import EventoCard from './EventoCard'
 import { eventos } from '../data/eventos'
 import './styles/dashboard.css'
@@ -27,12 +26,6 @@ const STATS = [
 
 export default function DashboardView({ user, onLogout }) {
   const name = user.name ?? user.email
-  const initials = name
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
 
   return (
     <main className="dash-wrap">
@@ -42,15 +35,16 @@ export default function DashboardView({ user, onLogout }) {
         <span className="rondel rondel-3" />
       </div>
 
-      <aside className="sidebar">
-        <Brand />
+      <section className="dash-main">
+        <div className="dash-hero">
+          <img src="/Diseños/2026-09-09_21-31-24_Lumina.gif" alt="Lumina" />
+        </div>
 
-        <span className="side-label">Navegación</span>
-        <nav className="side-nav">
+        <nav className="dash-nav" aria-label="Navegación">
           {NAV.map((item) => (
             <a
               key={item.label}
-              className={`side-link${item.active ? ' active' : ''}`}
+              className={`dash-link${item.active ? ' active' : ''}`}
               href={item.href}
               onClick={(e) => item.href === '#' && e.preventDefault()}
             >
@@ -60,20 +54,10 @@ export default function DashboardView({ user, onLogout }) {
           ))}
         </nav>
 
-        <div className="side-footer">
-          <span className="side-avatar">{initials}</span>
-          <div className="side-user-meta">
-            <strong>{name}</strong>
-            <span>Administrador</span>
-          </div>
-        </div>
-      </aside>
-
-      <section className="dash-main">
         <header className="topbar">
           <div className="topbar-title">
             <h1>Panel admin</h1>
-            <p>Administración y prueba del flujo QR</p>
+            <p>{name} · Administración y prueba del flujo QR</p>
           </div>
           <button className="btn-glass" onClick={onLogout}>
             Cerrar sesión
