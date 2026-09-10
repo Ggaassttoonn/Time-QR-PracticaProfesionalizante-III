@@ -52,19 +52,58 @@
 /* ---------- Hero (gif, ancho total) ---------- */
 
 .dash-hero {
+  position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
+  height: clamp(260px, 42vw, 460px);
   overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
 
 .dash-hero img {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: clamp(260px, 42vw, 460px);
+  height: 100%;
   object-fit: cover;
-  object-position: center 32%;
+  object-position: center;
+}
+
+.dash-hero .hero-a {
+  animation: fade-hero-a 6s ease-in-out infinite;
+}
+
+.dash-hero .hero-b {
+  animation: fade-hero-b 6s ease-in-out infinite;
+}
+
+@keyframes fade-hero-a {
+  0%,
+  33.33% {
+    opacity: 1;
+  }
+  50%,
+  83.33% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-hero-b {
+  0%,
+  33.33% {
+    opacity: 0;
+  }
+  50%,
+  83.33% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 /* ---------- Navegación (debajo del hero) ---------- */

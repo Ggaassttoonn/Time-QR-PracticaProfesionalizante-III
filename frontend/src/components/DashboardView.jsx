@@ -37,7 +37,8 @@ export default function DashboardView({ user, onLogout }) {
 
       <section className="dash-main">
         <div className="dash-hero">
-          <img src="/Diseños/2026-09-09_21-31-24_Lumina.gif" alt="Lumina" />
+          <img className="hero-a" src="/Diseños/watermarked_img_9784656567511527941.jpg" alt="Banner 1" />
+          <img className="hero-b" src="/Diseños/watermarked_img_8175126653370964177.jpg" alt="Banner 2" />
         </div>
 
         <nav className="dash-nav" aria-label="Navegación">
