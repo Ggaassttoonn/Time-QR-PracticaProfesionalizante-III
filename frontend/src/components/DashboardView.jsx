@@ -25,6 +25,14 @@ const STATS = [
   { label: 'Asistencia', value: '67%', delta: '+4% hoy', d: 'M12 21s-7-4.5-9.5-8C.5 9.5 2 6 5.5 6c2 0 3.5 1 4.5 2.5C11 6.5 12.5 6 14.5 6 18 6 19.5 9.5 17.5 13c-2.5 3.5-5.5 8-5.5 8z' },
 ]
 
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
+
+const PHONE_SCREEN = '/Diseños/app-login.png'
+
+function PhoneMockup() {
+  return <img className="dash-app" src={PHONE_SCREEN} alt="App de login" />
+}
+
 export default function DashboardView({ user, onLogout }) {
   const name = user.name ?? user.email
 
@@ -42,7 +50,9 @@ export default function DashboardView({ user, onLogout }) {
           <img className="hero-b" src="/Diseños/watermarked_img_8175126653370964177.jpg" alt="Banner 2" />
           <div className="dash-brand" aria-label="Time QR">
             <Brand />
+            <span className="dash-tagline">Sencillo y rápido</span>
           </div>
+          <PhoneMockup />
         </div>
 
         <nav className="dash-nav" aria-label="Navegación">
