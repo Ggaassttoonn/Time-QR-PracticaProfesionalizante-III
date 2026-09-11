@@ -17,7 +17,7 @@ export default function Brand() {
       <span className="brand-mark">
         {qr ? <img src={qr} alt="Código QR" /> : 'QR'}
       </span>
-      <span className="brand-name">Time QR</span>
+      <span className="brand-name">TimeQr</span>
     </header>
   )
 }
