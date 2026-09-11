@@ -230,21 +230,69 @@
   object-fit: cover;
 }
 
+.panel-brand {
+  position: absolute;
+  top: clamp(16px, 5vh, 36px);
+  left: clamp(16px, 5vw, 48px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: min(200px, 62vw);
+  height: min(76px, 24vw);
+  padding: 12px 18px;
+  background: rgba(10, 10, 10, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.panel-brand .brand {
+  margin-bottom: 0;
+  gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  backdrop-filter: none;
+}
+
+.panel-brand .brand-mark {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+}
+
+.panel-brand .brand-name {
+  font-size: clamp(16px, 1.7vw, 22px);
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 860px) {
+  .panel-brand {
+    left: 16px;
+    width: min(180px, 62vw);
+  }
+}
+
 .panel-img-a {
-  animation: login-fade-a 10s ease-in-out infinite;
+  animation: login-fade-a 15s ease-in-out infinite;
 }
 
 .panel-img-b {
-  animation: login-fade-b 10s ease-in-out infinite;
+  animation: login-fade-b 15s ease-in-out infinite;
+}
+
+.panel-img-c {
+  animation: login-fade-c 15s ease-in-out infinite;
 }
 
 @keyframes login-fade-a {
   0%,
-  40% {
+  26.67% {
     opacity: 1;
   }
-  50%,
-  90% {
+  33.33%,
+  93.33% {
     opacity: 0;
   }
   100% {
@@ -254,11 +302,26 @@
 
 @keyframes login-fade-b {
   0%,
-  40% {
+  26.67% {
     opacity: 0;
   }
-  50%,
-  90% {
+  33.33%,
+  60% {
+    opacity: 1;
+  }
+  66.67%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes login-fade-c {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  66.67%,
+  93.33% {
     opacity: 1;
   }
   100% {

@@ -1,3 +1,4 @@
+import Brand from './Brand'
 import EventoCard from './EventoCard'
 import { eventos } from '../data/eventos'
 import './styles/dashboard.css'
@@ -39,6 +40,9 @@ export default function DashboardView({ user, onLogout }) {
         <div className="dash-hero">
           <img className="hero-a" src="/Diseños/watermarked_img_9784656567511527941.jpg" alt="Banner 1" />
           <img className="hero-b" src="/Diseños/watermarked_img_8175126653370964177.jpg" alt="Banner 2" />
+          <div className="dash-brand" aria-label="Time QR">
+            <Brand />
+          </div>
         </div>
 
         <nav className="dash-nav" aria-label="Navegación">

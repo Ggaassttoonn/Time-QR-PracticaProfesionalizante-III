@@ -4,6 +4,7 @@ import './styles/login.css'
 
 const PANEL_IMAGE = '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg'
 const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
+const PANEL_IMAGE_TERCERA = '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg'
 
 export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
   const { entrada, url, qr, busy, generar } = useEntradaQr()
@@ -228,6 +229,9 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
             </>
           ) : (
             <>
+              <div className="panel-brand" aria-label="TimeQr">
+                <Brand />
+              </div>
               <img
                 className="panel-image panel-img-a"
                 src={PANEL_IMAGE}
@@ -236,6 +240,11 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
               <img
                 className="panel-image panel-img-b"
                 src={PANEL_IMAGE_LUEGO}
+                alt="Diseño alternativo de pantalla de inicio de sesión"
+              />
+              <img
+                className="panel-image panel-img-c"
+                src={PANEL_IMAGE_TERCERA}
                 alt="Diseño alternativo de pantalla de inicio de sesión"
               />
             </>
