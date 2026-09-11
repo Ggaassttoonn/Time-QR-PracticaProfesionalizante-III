@@ -229,9 +229,6 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
             </>
           ) : (
             <>
-              <div className="panel-brand" aria-label="TimeQr">
-                <Brand />
-              </div>
               <img
                 className="panel-image panel-img-a"
                 src={PANEL_IMAGE}
