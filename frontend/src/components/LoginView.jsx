@@ -1,13 +1,27 @@
+import { useEffect, useState } from 'react'
 import Brand from './Brand'
 import useEntradaQr from '../hooks/useEntradaQr'
+import Confetti from './Confetti'
+import { useMouseParallax } from '../hooks/useParallax'
 import './styles/login.css'
+import './styles/premium.css'
+import './styles/god.css'
 
 const PANEL_IMAGE = '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg'
 const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
 const PANEL_IMAGE_TERCERA = '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg'
 
-export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
+export default function LoginView({ mode, user, auth, onSubmit, onLogout, theme }) {
   const { entrada, url, qr, busy, generar } = useEntradaQr()
+  const [celebrate, setCelebrate] = useState(false)
+  const mouse = useMouseParallax(8)
+
+  useEffect(() => {
+    if (qr) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setCelebrate(true)
+    }
+  }, [qr])
   const {
     email,
     setEmail,
@@ -23,9 +37,17 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
 
   return (
     <main className="login-wrap">
-      <div className="login-card">
+      <Confetti active={celebrate} count={110} onDone={() => setCelebrate(false)} />
+      <div className="login-card glass" style={{ transform: `perspective(1000px) rotateY(${mouse.x * 0.08}deg) rotateX(${mouse.y * -0.08}deg)` }}>
         <section className="form-side">
-          <Brand />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+            <Brand />
+            {theme && (
+              <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button" style={{ flexShrink: 0 }}>
+                {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
+              </button>
+            )}
+          </div>
 
           {mode === 'entrada' ? (
             <>
@@ -192,7 +214,7 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
           )}
         </section>
 
-        <aside className="qr-side">
+        <aside className="qr-side" style={{ transform: `translate3d(${mouse.x * 0.3}px, ${mouse.y * 0.3}px, 0)` }}>
           {mode === 'entrada' ? (
             <>
               <span className="qr-deco qr-deco-1" aria-hidden="true" />
@@ -204,9 +226,13 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout }) {
                 <p>Escaneá el código para verificar tu acceso al evento.</p>
               </div>
 
-              <div className="qr-box" style={{ width: 300, height: 300 }}>
+              <div className={`qr-box glow${qr ? ' strong' : ''}`} style={{ width: 300, height: 300 }}>
                 {qr ? (
-                  <img src={qr} alt="Código QR de tu entrada" />
+                  <>
+                    <img src={qr} alt="Código QR de tu entrada" />
+                    <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+                    <span className="qr-scanline" aria-hidden="true" />
+                  </>
                 ) : (
                   <button className="btn btn-primary" onClick={generar} disabled={busy}>
                     {busy ? 'Generando…' : 'Generar mi entrada'}

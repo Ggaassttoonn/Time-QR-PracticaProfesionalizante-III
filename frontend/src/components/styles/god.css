@@ -1,0 +1,158 @@
+/* ============================================================
+   DIOS 🔱 — Command Palette + Parallax + Dark Mode polish
+   Depende de index.css + premium.css (no los rompe)
+   ============================================================ */
+
+/* ---------- Parallax: hero ---------- */
+.dash-hero.parallax {
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+.dash-hero.parallax .hero-a,
+.dash-hero.parallax .hero-b {
+  will-change: transform;
+  transition: transform 0.12s linear;
+}
+
+.dash-hero.parallax .dash-brand,
+.dash-hero.parallax .dash-app {
+  will-change: transform;
+  transition: transform 0.18s ease-out;
+}
+
+/* Fallback si JS deshabilitado: sin transform */
+@media (prefers-reduced-motion: reduce) {
+  .dash-hero.parallax .hero-a,
+  .dash-hero.parallax .hero-b,
+  .dash-hero.parallax .dash-brand,
+  .dash-hero.parallax .dash-app {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Parallax: bento sutil (hover tilt ya existe, reforzamos) ---------- */
+.bento-card.parallax {
+  transform-style: preserve-3d;
+}
+
+/* ---------- Dark/Light toggle ---------- */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.2s, border-color 0.2s;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: var(--glass-border);
+}
+
+.theme-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Hint Ctrl+K flotante */
+.kbd-hint {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.kbd-hint:hover {
+  transform: translateY(-2px);
+  color: var(--text);
+}
+
+.kbd-hint kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 560px) {
+  .kbd-hint {
+    display: none;
+  }
+}
+
+/* ---------- Light theme ajustes premium ---------- */
+[data-theme='light'] .dash-bg {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+}
+
+[data-theme='light'] .rondel {
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .bento-card.glass {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.07);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme='light'] .bento-card.glass:hover {
+  background: rgba(255, 255, 255, 0.88);
+}
+
+[data-theme='light'] .dash-nav.glass-nav {
+  background: rgba(246, 245, 242, 0.72);
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .topbar.glass {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme='light'] .login-card.glass {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .welcome-card.glass {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .qr-box.glow {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 28px rgba(0, 0, 0, 0.10), 0 0 48px rgba(120, 140, 255, 0.12);
+}
+
+[data-theme='light'] .dash-link:hover {
+  background: rgba(0, 0, 0, 0.05);
+}

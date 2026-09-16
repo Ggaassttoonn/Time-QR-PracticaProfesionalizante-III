@@ -26,6 +26,49 @@
   --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.5);
   --shadow-btn: 0 10px 20px rgba(0, 0, 0, 0.4);
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Premium extensions — glassmorphism + glow */
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Light theme — Dios ---------- */
+[data-theme='light'] {
+  --bg: #f6f5f2;
+  --card-bg: #ffffff;
+  --panel-bg: #ededed;
+  --panel-deco: rgba(0, 0, 0, 0.04);
+  --text: #111111;
+  --text-soft: #6b6b6b;
+  --text-faint: #9a9a9a;
+  --border: #e8e8e8;
+  --input-bg: #f9f9f9;
+  --accent: #0a0a0a;
+  --accent-hover: #222222;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --danger: #c0392b;
+  --ok: #6b6b6b;
+  --shadow-card: 0 24px 70px rgba(0, 0, 0, 0.08);
+  --shadow-btn: 0 10px 20px rgba(0, 0, 0, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-border: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='light'] body {
+  background: var(--bg);
+}
+
+/* Transición suave entre temas */
+html {
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+body,
+.login-card,
+.bento-card,
+.dash-nav,
+.topbar,
+.welcome-card {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
 }
 
 * {

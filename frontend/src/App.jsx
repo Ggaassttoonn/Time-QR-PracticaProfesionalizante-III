@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import useAuth from './hooks/useAuth'
+import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
 import EntranceView from './components/EntranceView'
+import CommandPalette from './components/CommandPalette'
+import './components/styles/god.css'
 
 function getEntradaTokenFromPath() {
   const match = window.location.pathname.match(/^\/entrada\/([^/]+)/)
@@ -18,7 +21,9 @@ function getRoute() {
 
 function App() {
   const auth = useAuth()
+  const theme = useTheme()
   const [, forceRender] = useState(0)
+  const [paletteOpen, setPaletteOpen] = useState(false)
 
   function navigate(pathname) {
     window.history.pushState(null, '', pathname)
@@ -36,24 +41,111 @@ function App() {
     navigate('/')
   }
 
+  // Ctrl+K / Cmd+K global
+  useEffect(() => {
+    function onKeyDown(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+      if (e.key === 'Escape') setPaletteOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   const route = getRoute()
 
-  if (route.name === 'entrada') {
-    return <EntranceView token={route.extra} />
-  }
+  const commands = useMemo(() => {
+    const base = [
+      {
+        id: 'theme',
+        label: theme.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+        desc: `Actual: ${theme.theme} — Ctrl+K → tema`,
+        icon: theme.isDark ? '☀️' : '🌙',
+        hotkey: 'T',
+        keywords: ['tema', 'theme', 'dark', 'light', 'claro', 'oscuro'],
+        action: () => theme.toggle(),
+      },
+      {
+        id: 'panel',
+        label: 'Ir al Panel admin',
+        desc: '/dashboard — bento + stats + glass',
+        icon: '▦',
+        keywords: ['panel', 'dashboard', 'admin', 'bento'],
+        action: () => navigate('/dashboard'),
+      },
+      {
+        id: 'login',
+        label: 'Ir al Login',
+        desc: '/ — glassmorphism + QR glow',
+        icon: '◈',
+        keywords: ['login', 'inicio', 'auth'],
+        action: () => navigate('/'),
+      },
+      {
+        id: 'confetti',
+        label: '¡Celebrar! 🎉',
+        desc: 'Lanza confetti premium',
+        icon: '🎉',
+        keywords: ['confetti', 'celebrar', 'fiesta'],
+        action: () => window.dispatchEvent(new CustomEvent('timeqr:confetti')),
+      },
+    ]
+    if (auth.user) {
+      base.push({
+        id: 'logout',
+        label: 'Cerrar sesión',
+        desc: auth.user.email,
+        icon: '↩',
+        keywords: ['logout', 'salir', 'cerrar'],
+        action: handleLogout,
+      })
+    }
+    if (route.name !== 'entrada') {
+      base.push({
+        id: 'demo-entrada',
+        label: 'Probar flujo Entrada válida',
+        desc: '/entrada/demo — valida QR en puerta',
+        icon: 'QR',
+        keywords: ['entrada', 'qr', 'demo', 'valida'],
+        action: () => navigate('/entrada/demo-token-god'),
+      })
+    }
+    return base
+  }, [theme.theme, theme.isDark, auth.user, route.name]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (route.name === 'dashboard' && auth.user) {
-    return <DashboardView user={auth.user} onLogout={handleLogout} />
+  let view
+  if (route.name === 'entrada') {
+    view = <EntranceView token={route.extra} theme={theme} />
+  } else if (route.name === 'dashboard' && auth.user) {
+    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} />
+  } else {
+    view = (
+      <LoginView
+        mode={auth.user ? 'entrada' : 'login'}
+        user={auth.user}
+        auth={auth}
+        onSubmit={handleFormSubmit}
+        onLogout={handleLogout}
+        theme={theme}
+      />
+    )
   }
 
   return (
-    <LoginView
-      mode={auth.user ? 'entrada' : 'login'}
-      user={auth.user}
-      auth={auth}
-      onSubmit={handleFormSubmit}
-      onLogout={handleLogout}
-    />
+    <>
+      {view}
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
+      <button
+        className="kbd-hint"
+        onClick={() => setPaletteOpen(true)}
+        aria-label="Abrir paleta de comandos Ctrl+K"
+        type="button"
+      >
+        <span>⌘</span> <kbd>Ctrl+K</kbd>
+      </button>
+    </>
   )
 }
 
