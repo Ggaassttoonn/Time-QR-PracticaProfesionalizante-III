@@ -3,6 +3,7 @@ import useAuth from './hooks/useAuth'
 import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
+import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
 import CommandPalette from './components/CommandPalette'
 import './components/styles/god.css'
@@ -16,6 +17,7 @@ function getRoute() {
   const token = getEntradaTokenFromPath()
   if (token) return { name: 'entrada', extra: token }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
+  if (window.location.pathname === '/prub') return { name: 'prub' }
   return { name: 'login' }
 }
 
@@ -76,6 +78,14 @@ function App() {
         action: () => navigate('/dashboard'),
       },
       {
+        id: 'prub',
+        label: 'Ir a pruebas de diseño',
+        desc: '/prub — banco de diseño',
+        icon: '🎨',
+        keywords: ['prub', 'prueba', 'diseño', 'test', 'experimentos'],
+        action: () => navigate('/prub'),
+      },
+      {
         id: 'login',
         label: 'Ir al Login',
         desc: '/ — glassmorphism + QR glow',
@@ -120,6 +130,8 @@ function App() {
     view = <EntranceView token={route.extra} theme={theme} />
   } else if (route.name === 'dashboard' && auth.user) {
     view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} />
+  } else if (route.name === 'prub') {
+    view = <DashboardPrub theme={theme} />
   } else {
     view = (
       <LoginView
