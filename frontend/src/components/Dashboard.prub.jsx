@@ -191,6 +191,7 @@ const lerp = (a, b, t) => a + (b - a) * t
 
 export default function DashboardPrub({ theme }) {
   const ripRef = useRef(null)
+  const apiRef = useRef(null)
 
   useEffect(() => {
     const root = ripRef.current
@@ -199,12 +200,10 @@ export default function DashboardPrub({ theme }) {
     const originalConfig = { ...CONFIG }
     const config = { ...CONFIG }
 
-    const grid = root.querySelector('.grid')
     const frame = root.querySelectorAll('.frame, .heading')
     const panel = root.querySelector('.panel')
     const panelContent = panel.querySelector('.panel__content')
     const panelImg = panel.querySelector('.panel__img')
-    const gridItems = root.querySelectorAll('.grid__item')
 
     let isAnimating = false
     let isPanelOpen = false
@@ -394,6 +393,7 @@ export default function DashboardPrub({ theme }) {
     const revealPanel = (endImg) => {
       const clipPaths = getClipPathsForDirection(config.clipPathDirection)
 
+      panel.classList.add('is-open')
       gsap.set(panelContent, { opacity: 0 })
       gsap.set(panel, { opacity: 1, pointerEvents: 'auto' })
 
@@ -472,8 +472,8 @@ export default function DashboardPrub({ theme }) {
           )
       })
 
-      grid.parentNode.insertBefore(fragment, grid.nextSibling)
-      scheduleCleanup(root.querySelectorAll('.mover'))
+      document.body.appendChild(fragment)
+      scheduleCleanup(document.querySelectorAll('.mover'))
       revealPanel(endEl)
     }
 
@@ -507,7 +507,7 @@ export default function DashboardPrub({ theme }) {
         .timeline({
           defaults: { duration: config.stepDuration, ease: 'expo' },
           onComplete: () => {
-            panel.classList.remove('panel--right')
+            panel.classList.remove('panel--right', 'is-open')
             isAnimating = false
             isPanelOpen = false
           },
@@ -532,22 +532,17 @@ export default function DashboardPrub({ theme }) {
 
     const onClose = (e) => {
       e.preventDefault()
+      e.stopPropagation()
       resetView()
-    }
-
-    const onItemClick = (e) => {
-      onGridItemClick(e.currentTarget)
     }
 
     const onKeydown = (e) => {
       if (e.key === 'Escape' && isPanelOpen && !isAnimating) resetView()
     }
 
-    const ctx = gsap.context(() => {
-      gridItems.forEach((item) => item.addEventListener('click', onItemClick))
-      document.addEventListener('keydown', onKeydown)
-      panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
-    }, root)
+    apiRef.current = { open: onGridItemClick, close: resetView }
+    document.addEventListener('keydown', onKeydown)
+    panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
 
     const lenis = new Lenis({ lerp: 0.1 })
     const raf = (time) => lenis.raf(time * 1000)
@@ -558,24 +553,27 @@ export default function DashboardPrub({ theme }) {
       if (cancelled) return
       root.classList.remove('loading')
     }
-    const fallback = window.setTimeout(reveal, 6000)
-    imagesLoaded(root.querySelectorAll('.grid__item-image, .panel__img'), { background: true }, reveal)
+    const fallback = window.setTimeout(reveal, 1200)
+    imagesLoaded(root.querySelectorAll('.grid__item-image'), { background: true }, reveal)
 
     return () => {
       cancelled = true
+      apiRef.current = null
       window.clearTimeout(fallback)
-      gridItems.forEach((item) => item.removeEventListener('click', onItemClick))
       document.removeEventListener('keydown', onKeydown)
       panelContent.querySelector('.panel__close')?.removeEventListener('click', onClose)
-      ctx.revert()
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(500, 33)
       lenis.destroy()
       root.classList.remove('loading')
-      root.querySelectorAll('.mover').forEach((m) => m.remove())
-      panel.classList.remove('panel--right')
+      document.querySelectorAll('.mover').forEach((m) => m.remove())
+      panel.classList.remove('panel--right', 'is-open')
     }
   }, [])
+
+  const handleItemClick = (e) => {
+    apiRef.current?.open(e.currentTarget)
+  }
 
   return (
     <main className="prub-wrap">
@@ -646,6 +644,7 @@ export default function DashboardPrub({ theme }) {
                     className="grid__item"
                     role="img"
                     aria-labelledby={capId}
+                    onClick={handleItemClick}
                     {...gallery.attrs}
                   >
                     <div className="grid__item-image" style={{ backgroundImage: `url(${src})` }} />

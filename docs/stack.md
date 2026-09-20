@@ -5,8 +5,8 @@
 | Componente | Tecnología | Versión |
 |---|---|---|
 | Framework / lenguaje | Next.js (Route Handlers) + TypeScript | 16.3.4 / ~5 |
-| Base de datos | _(a definir en S3)_ | — |
-| ORM / acceso a datos | _(a definir — hoy usa `_store.ts` en memoria)_ | — |
+| Base de datos | PostgreSQL (objetivo S3; hoy `_store.ts` en memoria) | 16 |
+| ORM / acceso a datos | Capa de datos en Route Handlers (a implementar S3) | — |
 | Linter | ESLint (eslint-config-next) | ^9 |
 
 ## Frontend
@@ -35,4 +35,10 @@
 
 ## Justificación
 
-_(Completar: por qué se eligió este stack y qué aprendizajes de la carrera se evidencian con cada elección.)
+- **React + Vite:** SPA rápida para login, panel y vista de entrada; el proxy `/api` evita CORS en desarrollo. Evidencia el trabajo de interfaces de la carrera.
+- **Next.js Route Handlers + TypeScript:** API REST tipada, un runtime Node conocido, fácil de dockerizar. El modo estricto cubre RNF-11.
+- **PostgreSQL:** el dominio es relacional (aforo, FK, estados, auditoría). Decisión ADR-002; se materializa en S3.
+- **npm workspaces:** un solo repo y un solo `npm run dev` para frontend y backend (ADR-001).
+- **JWT + roles en servidor:** separación de responsabilidades (RF-07) y seguridad no delegada al cliente (RNF-04).
+
+Detalle de modelo y API: `modelo-de-datos.md`, `diseno-api.md`, `decisiones.md`.

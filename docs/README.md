@@ -9,9 +9,11 @@
 | [fundamentacion.md](fundamentacion.md) | Problema, usuarios, alcance y valor esperado | Completado (S1) |
 | [requerimientos.md](requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF) | Completado (S1) |
 | [roles-y-permisos.md](roles-y-permisos.md) | Roles de usuario y permisos | Completado (S1) |
-| [modelo-de-datos.md](modelo-de-datos.md) | DER y diccionario de datos | Pendiente (S2) |
-| [diseno-api.md](diseno-api.md) | Diseño de la API (endpoints, métodos, auth) | Pendiente (S2) |
-| [diseno-interfaz.md](diseno-interfaz.md) | Wireframes y mapa de navegación por rol | Pendiente (S2) |
+| [modelo-de-datos.md](modelo-de-datos.md) | DER y diccionario de datos | Completado (S2) |
+| [diseno-api.md](diseno-api.md) | Diseño de la API (endpoints, métodos, auth) | Completado (S2) |
+| [diseno-interfaz.md](diseno-interfaz.md) | Wireframes y mapa de navegación por rol | Completado (S2) |
+| [backlog.md](backlog.md) | Product backlog y planificación de sprints | Completado (S2) |
+| [matriz-responsabilidades.md](matriz-responsabilidades.md) | Matriz RACI (modalidad individual) | Completado (S2) |
 | [stack.md](stack.md) | Stack tecnológico y justificación | En elaboración |
 | [instalacion.md](instalacion.md) | Instalación, configuración y despliegue | Pendiente (S6) |
 | [pruebas.md](pruebas.md) | Plan de pruebas y suite automatizada | Pendiente (S4–S6) |
@@ -19,4 +21,6 @@
 
 ## Estado de avance
 
-Cada archivo se completa a lo largo de los sprints según el dispositivo de la PP III — Parte B y sus rúbricas.
+- **Sprint 1 — Anteproyecto (I):** fundamentación, RF/RNF, roles.
+- **Sprint 2 — Anteproyecto (II):** modelo de datos, API, interfaz, backlog, RACI.
+- Cada archivo se completa a lo largo de los sprints según el dispositivo de la PP III — Parte B y sus rúbricas.

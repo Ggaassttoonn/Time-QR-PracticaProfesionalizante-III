@@ -18,7 +18,7 @@
   background: var(--bg);
   color: var(--text);
   padding: var(--page-padding);
-  overflow: hidden;
+  overflow: visible;
   font-family: 'halyard-display', var(--sans), sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -200,12 +200,21 @@
   opacity: 0;
   pointer-events: none;
   z-index: 2000;
-  will-change: transform, clip-path;
+  will-change: clip-path;
   justify-content: center;
   grid-template-rows: 1fr min-content;
   grid-template-columns: 100%;
   grid-template-areas: 'panel-image' 'panel-content';
-  background: var(--bg);
+}
+
+.rip .panel,
+.rip .panel * {
+  pointer-events: none;
+}
+
+.rip .panel.is-open,
+.rip .panel.is-open * {
+  pointer-events: auto;
 }
 
 @media screen and (min-width: 40em) {
@@ -285,7 +294,8 @@
   color: var(--text);
 }
 
-.rip .mover {
+.rip .mover,
+.mover {
   position: fixed;
   aspect-ratio: var(--aspect);
   background-size: cover;
@@ -297,8 +307,9 @@
 .rip.loading::before,
 .rip.loading::after {
   content: '';
-  position: fixed;
+  position: absolute;
   z-index: 10000;
+  pointer-events: none;
 }
 
 .rip.loading::before {
