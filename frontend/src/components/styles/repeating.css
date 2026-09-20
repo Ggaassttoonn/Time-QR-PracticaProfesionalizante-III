@@ -203,6 +203,8 @@
   z-index: 2000;
   will-change: clip-path;
   justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   grid-template-rows: minmax(0, auto) min-content;
   grid-template-columns: 100%;
   grid-template-areas: 'panel-image' 'panel-content';
@@ -222,16 +224,14 @@
   .rip .panel {
     grid-template-columns: minmax(0, auto) 1fr;
     grid-template-areas: 'panel-image panel-content';
-    grid-template-rows: 100%;
+    grid-template-rows: minmax(0, 100%);
   }
 }
 
 .rip .panel__img {
   grid-area: panel-image;
   width: 100%;
-  max-width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: calc(100vh - var(--page-padding) * 2 - 160px);
   object-fit: contain;
   object-position: center;
   background-color: var(--panel-bg);
@@ -239,8 +239,7 @@
 
 @media screen and (min-width: 40em) {
   .rip .panel__img {
-    width: min(46vw, calc((100vh - var(--page-padding) * 2) * 4 / 3), 920px);
-    max-height: none;
+    width: min(46vw, 920px);
   }
 }
 

@@ -82,6 +82,23 @@ const lerp = (a, b, t) => a + (b - a) * t
 function ShaneWeberStrip() {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
+  const gridRef = useRef(null)
+  const [canScrollPrev, setCanScrollPrev] = useState(false)
+  const [canScrollNext, setCanScrollNext] = useState(true)
+
+  const updateArrows = () => {
+    const el = gridRef.current
+    if (!el) return
+    setCanScrollPrev(el.scrollLeft > 8)
+    setCanScrollNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 8)
+  }
+
+  const scroll = (dir) => {
+    const el = gridRef.current
+    if (!el) return
+    const amount = el.clientWidth * 0.82
+    el.scrollBy({ left: dir === 'next' ? amount : -amount, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     const root = ripRef.current
@@ -170,6 +187,20 @@ function ShaneWeberStrip() {
       panelImg.alt = title
       panel.querySelector('h3').textContent = title
       panel.querySelector('p').textContent = desc
+      const ticket = panelContent.querySelector('.lolla-ticket')
+      if (ticket) {
+        const parts = title.split('—')
+        const tipo = parts[0]?.trim() || 'General'
+        const code = parts[1]?.trim().toUpperCase() || '—'
+        const lugar = desc.replace(/^Model:\s*/i, '') || '—'
+        ticket.querySelector('.lolla-tipo').textContent = tipo
+        ticket.querySelector('.lolla-num').textContent = code
+        ticket.querySelector('.lolla-lugar').textContent = lugar
+        ticket.querySelector('.lolla-fecha').textContent = '21 MAR 2026'
+        ticket.querySelector('.lolla-precio').textContent = '$85.000'
+        const stage = ticket.querySelector('.lolla-stage-img')
+        if (stage) stage.style.backgroundImage = `url(${src})`
+      }
     }
     const computeStaggerDelays = (clickedItem, items) => {
       const baseCenter = getElementCenter(clickedItem)
@@ -315,19 +346,26 @@ function ShaneWeberStrip() {
     apiRef.current = { open: onGridItemClick, close: resetView }
     document.addEventListener('keydown', onKeydown)
     panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
-    const lenis = new Lenis({ lerp: 0.1 })
+    const     lenis = new Lenis({ lerp: 0.1 })
     const raf = (time) => lenis.raf(time * 1000)
     gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
-    const reveal = () => { if (cancelled) return; root.classList.remove('loading') }
+    const reveal = () => { if (cancelled) return; root.classList.remove('loading'); requestAnimationFrame(updateArrows) }
     const fallback = window.setTimeout(reveal, 1200)
     imagesLoaded(root.querySelectorAll('.grid__item-image'), { background: true }, reveal)
+    const gridEl = gridRef.current
+    gridEl?.addEventListener('scroll', updateArrows, { passive: true })
+    window.addEventListener('resize', updateArrows)
+    // inicial
+    setTimeout(updateArrows, 400)
     return () => {
       cancelled = true
       apiRef.current = null
       window.clearTimeout(fallback)
       document.removeEventListener('keydown', onKeydown)
       panelContent.querySelector('.panel__close')?.removeEventListener('click', onClose)
+      gridEl?.removeEventListener('scroll', updateArrows)
+      window.removeEventListener('resize', updateArrows)
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(500, 33)
       lenis.destroy()
@@ -347,26 +385,75 @@ function ShaneWeberStrip() {
         <div className="heading">
           <h2 className="heading__title">Eventos</h2>
         </div>
-        <div className="grid">
-          {SHANE_ITEMS.map((item, i) => {
-            const src = SHANE_IMAGES[i % SHANE_IMAGES.length]
-            return (
-              <figure key={`${item.title}-${i}`} className="grid__item" role="img" aria-labelledby={`shane-cap-${i}`} onClick={handleItemClick}>
-                <div className="grid__item-image" style={{ backgroundImage: `url(${src})` }} />
-                <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </figcaption>
-              </figure>
-            )
-          })}
+        <div className="event-slider-wrap">
+          <button
+            className="slider-arrow slider-arrow--prev"
+            onClick={() => scroll('prev')}
+            aria-label="Ver anteriores"
+            type="button"
+            style={{ opacity: 1 }}
+          >
+            ‹
+          </button>
+          <div className="grid" ref={gridRef}>
+            {SHANE_ITEMS.map((item, i) => {
+              const src = SHANE_IMAGES[i % SHANE_IMAGES.length]
+              return (
+                <figure key={`${item.title}-${i}`} className="grid__item" role="img" aria-labelledby={`shane-cap-${i}`} onClick={handleItemClick}>
+                  <div className="grid__item-image" style={{ backgroundImage: `url(${src})` }} />
+                  <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
+                    <h3>{item.title}</h3>
+                    <p>{item.desc}</p>
+                  </figcaption>
+                </figure>
+              )
+            })}
+          </div>
+          <button
+            className="slider-arrow slider-arrow--next"
+            onClick={() => scroll('next')}
+            aria-label="Ver siguientes"
+            type="button"
+            style={{ opacity: 1 }}
+          >
+            ›
+          </button>
         </div>
       </div>
       <figure className="panel" role="img" aria-labelledby="shane-panel-cap">
         <img className="panel__img" alt="" />
         <figcaption className="panel__content" id="shane-panel-cap">
-          <h3 />
-          <p />
+          <h3 style={{ display: 'none' }} />
+          <p style={{ display: 'none' }} />
+          <div className="lolla-ticket" aria-hidden="false">
+            <div className="lolla-header">
+              <h2 className="lolla-title">LOLLAPALOOZA</h2>
+              <div className="lolla-entrada">ENTRADA</div>
+              <span className="lolla-ga">GA</span>
+            </div>
+            <div className="lolla-body">
+              <div className="lolla-left">
+                <div className="lolla-field"><span>FECHA:</span><b className="lolla-fecha">21 MAR 2026</b></div>
+                <div className="lolla-field"><span>LUGAR:</span><b className="lolla-lugar">—</b></div>
+                <div className="lolla-field"><span>TIPO DE ENTRADA:</span><b className="lolla-tipo">General</b></div>
+                <div className="lolla-field"><span>PRECIO:</span><b className="lolla-precio">$85.000</b></div>
+              </div>
+              <div className="lolla-right">
+                <div className="lolla-n">N° ENTRADA:</div>
+                <div className="lolla-num">—</div>
+                <div className="lolla-barcode" aria-hidden="true" />
+                <div className="lolla-scissors">✂</div>
+              </div>
+            </div>
+            <div className="lolla-stage">
+              <div className="lolla-stage-img" />
+              <div className="lolla-access">ACCESS</div>
+            </div>
+            <div className="lolla-footer">
+              <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
+              <span className="lolla-cut">✂</span>
+            </div>
+          </div>
           <button type="button" className="panel__close" aria-label="Close preview">Close</button>
         </figcaption>
       </figure>
@@ -549,6 +636,34 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
         <ShaneWeberStrip />
 
         <TiltFooter />
+
+        <footer className="dash-legal-footer" aria-label="Footer legal y redes">
+          <div className="legal-inner">
+            <div className="legal-copy">
+              <span>© 2026 TimeQR — Sencillo y rápido</span>
+              <span>Hecho con ♥ en Chaco · Todos los derechos reservados</span>
+            </div>
+            <div className="legal-links">
+              <a href="#" onClick={(e) => e.preventDefault()}>Privacidad</a>
+              <a href="#" onClick={(e) => e.preventDefault()}>Términos</a>
+              <a href="#" onClick={(e) => e.preventDefault()}>Contacto</a>
+            </div>
+            <div className="legal-social" aria-label="Redes sociales">
+              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" /></svg>
+              </a>
+              <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X" className="social-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 3H22l-6.9 7.9L23 21h-6.2l-4.8-6.3L6.5 21H3.4l7.4-8.5L3 3h6.4l4.3 5.7L18.9 3Z" /></svg>
+              </a>
+              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="social-btn">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V3h-3c-2.76 0-5 2.24-5 5v3H6v4h3v5h4v-5h3l1-4h-4V8c0-.55.45-1 1-1Z" /></svg>
+              </a>
+              <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok" className="social-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M16 8a4 4 0 0 1 3 1.5V5a6 6 0 0 0-3-1 6 6 0 0 0-6 6v8a4 4 0 1 0 4-4V8Z" /></svg>
+              </a>
+            </div>
+          </div>
+        </footer>
       </section>
     </main>
   )
