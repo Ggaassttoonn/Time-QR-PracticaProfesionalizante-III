@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import Lenis from 'lenis'
+import imagesLoaded from 'imagesloaded'
 import Brand from './Brand'
-import BentoGrid from './BentoGrid'
 import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
+import './styles/repeating.css'
 
 function Icon({ d }) {
   return (
@@ -27,6 +30,316 @@ const PHONE_SCREEN = '/Diseños/app-login-timeqr.png'
 
 function PhoneMockup() {
   return <img className="dash-app" src={PHONE_SCREEN} alt="App de login" />
+}
+
+// ── Shane Weber · effect 01 (de Dashboard.prub.jsx) ──
+const SHANE_IMAGES = [
+  '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg',
+  '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg',
+  '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg',
+  '/Diseños/watermarked_img_9784656567511527941.jpg',
+  '/Diseños/watermarked_img_8175126653370964177.jpg',
+  '/Diseños/portal-del-impenetrable.jpg',
+  '/Diseños/footer.jpg',
+  '/Diseños/app-login-timeqr.png',
+]
+
+const SHANE_ITEMS = [
+  { title: 'drift — a04', desc: 'Model: Amelia Hart' },
+  { title: 'veil — k18', desc: 'Model: Irina Volkova' },
+  { title: 'ember — m45', desc: 'Model: Charlotte Byrne' },
+  { title: 'gleam — s12', desc: 'Model: Anastasia Morozova' },
+  { title: 'bloom — j29', desc: 'Model: Eva Ramirez' },
+  { title: 'whisper — v87', desc: 'Model: Milana Petrova' },
+  { title: 'trace — z05', desc: 'Model: Sofia Carter' },
+  { title: 'flicker — q62', desc: 'Model: Alina Kuznetsova' },
+]
+
+const SHANE_CONFIG = {
+  clipPathDirection: 'top-bottom',
+  autoAdjustHorizontalClipPath: true,
+  steps: 6,
+  stepDuration: 0.35,
+  stepInterval: 0.05,
+  moverPauseBeforeExit: 0.14,
+  rotationRange: 0,
+  wobbleStrength: 0,
+  panelRevealEase: 'sine.inOut',
+  gridItemEase: 'sine',
+  moverEnterEase: 'sine.in',
+  moverExitEase: 'sine',
+  panelRevealDurationFactor: 2,
+  clickedItemDurationFactor: 2,
+  gridItemStaggerFactor: 0.3,
+  moverBlendMode: false,
+  pathMotion: 'linear',
+  sineAmplitude: 50,
+  sineFrequency: Math.PI,
+}
+
+const lerp = (a, b, t) => a + (b - a) * t
+
+function ShaneWeberStrip() {
+  const ripRef = useRef(null)
+  const apiRef = useRef(null)
+
+  useEffect(() => {
+    const root = ripRef.current
+    if (!root) return
+    const originalConfig = { ...SHANE_CONFIG }
+    const config = { ...SHANE_CONFIG }
+    const frame = root.querySelectorAll('.frame, .heading')
+    const panel = root.querySelector('.panel')
+    const panelContent = panel.querySelector('.panel__content')
+    const panelImg = panel.querySelector('.panel__img')
+    let isAnimating = false
+    let isPanelOpen = false
+    let currentItem = null
+    let cancelled = false
+
+    const getElementCenter = (el) => {
+      const rect = el.getBoundingClientRect()
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    }
+    const getClipPathsForDirection = (direction) => {
+      switch (direction) {
+        case 'bottom-top':
+          return { from: 'inset(0% 0% 100% 0%)', reveal: 'inset(0% 0% 0% 0%)', hide: 'inset(100% 0% 0% 0%)' }
+        case 'left-right':
+          return { from: 'inset(0% 100% 0% 0%)', reveal: 'inset(0% 0% 0% 0%)', hide: 'inset(0% 0% 0% 100%)' }
+        case 'right-left':
+          return { from: 'inset(0% 0% 0% 100%)', reveal: 'inset(0% 0% 0% 0%)', hide: 'inset(0% 100% 0% 0%)' }
+        case 'top-bottom':
+        default:
+          return { from: 'inset(100% 0% 0% 0%)', reveal: 'inset(0% 0% 0% 0%)', hide: 'inset(0% 0% 100% 0%)' }
+      }
+    }
+    const extractItemConfigOverrides = (item) => {
+      const overrides = {}
+      if (item.dataset.clipPathDirection) overrides.clipPathDirection = item.dataset.clipPathDirection
+      if (item.dataset.steps) overrides.steps = parseInt(item.dataset.steps)
+      if (item.dataset.stepDuration) overrides.stepDuration = parseFloat(item.dataset.stepDuration)
+      if (item.dataset.stepInterval) overrides.stepInterval = parseFloat(item.dataset.stepInterval)
+      if (item.dataset.rotationRange) overrides.rotationRange = parseFloat(item.dataset.rotationRange)
+      if (item.dataset.wobbleStrength) overrides.wobbleStrength = parseFloat(item.dataset.wobbleStrength)
+      if (item.dataset.moverPauseBeforeExit) overrides.moverPauseBeforeExit = parseFloat(item.dataset.moverPauseBeforeExit)
+      if (item.dataset.panelRevealEase) overrides.panelRevealEase = item.dataset.panelRevealEase
+      if (item.dataset.gridItemEase) overrides.gridItemEase = item.dataset.gridItemEase
+      if (item.dataset.moverEnterEase) overrides.moverEnterEase = item.dataset.moverEnterEase
+      if (item.dataset.moverExitEase) overrides.moverExitEase = item.dataset.moverExitEase
+      if (item.dataset.panelRevealDurationFactor) overrides.panelRevealDurationFactor = parseFloat(item.dataset.panelRevealDurationFactor)
+      if (item.dataset.clickedItemDurationFactor) overrides.clickedItemDurationFactor = parseFloat(item.dataset.clickedItemDurationFactor)
+      if (item.dataset.gridItemStaggerFactor) overrides.gridItemStaggerFactor = parseFloat(item.dataset.gridItemStaggerFactor)
+      if (item.dataset.moverBlendMode) overrides.moverBlendMode = item.dataset.moverBlendMode
+      if (item.dataset.pathMotion) overrides.pathMotion = item.dataset.pathMotion
+      if (item.dataset.sineAmplitude) overrides.sineAmplitude = parseFloat(item.dataset.sineAmplitude)
+      if (item.dataset.sineFrequency) overrides.sineFrequency = parseFloat(item.dataset.sineFrequency)
+      if (item.dataset.autoAdjustHorizontalClipPath) overrides.autoAdjustHorizontalClipPath = item.dataset.autoAdjustHorizontalClipPath === 'true'
+      return overrides
+    }
+    const hideFrame = () => {
+      gsap.to(frame, { opacity: 0, duration: 0.5, ease: 'sine.inOut', pointerEvents: 'none' })
+    }
+    const showFrame = () => {
+      gsap.to(frame, { opacity: 1, duration: 0.5, ease: 'sine.inOut', pointerEvents: 'auto' })
+    }
+    const positionPanelBasedOnClick = (clickedItem) => {
+      const centerX = getElementCenter(clickedItem).x
+      const windowHalf = window.innerWidth / 2
+      const isLeftSide = centerX < windowHalf
+      if (isLeftSide) panel.classList.add('panel--right')
+      else panel.classList.remove('panel--right')
+      if (config.autoAdjustHorizontalClipPath) {
+        if (config.clipPathDirection === 'left-right' || config.clipPathDirection === 'right-left') {
+          config.clipPathDirection = isLeftSide ? 'left-right' : 'right-left'
+        }
+      }
+    }
+    const extractItemData = (item) => {
+      const imgDiv = item.querySelector('.grid__item-image')
+      const caption = item.querySelector('figcaption')
+      return {
+        imgURL: imgDiv.style.backgroundImage,
+        title: caption.querySelector('h3').textContent,
+        desc: caption.querySelector('p').textContent,
+      }
+    }
+    const setPanelContent = ({ imgURL, title, desc }) => {
+      panelImg.style.backgroundImage = imgURL
+      panel.querySelector('h3').textContent = title
+      panel.querySelector('p').textContent = desc
+    }
+    const computeStaggerDelays = (clickedItem, items) => {
+      const baseCenter = getElementCenter(clickedItem)
+      const distances = Array.from(items).map((el) => {
+        const center = getElementCenter(el)
+        return Math.hypot(center.x - baseCenter.x, center.y - baseCenter.y)
+      })
+      const max = Math.max(...distances) || 1
+      return distances.map((d) => (d / max) * config.gridItemStaggerFactor)
+    }
+    const animateGridItems = (items, clickedItem, delays) => {
+      const clipPaths = getClipPathsForDirection(config.clipPathDirection)
+      gsap.to(items, {
+        opacity: 0,
+        scale: (i, el) => (el === clickedItem ? 1 : 0.8),
+        duration: (i, el) => (el === clickedItem ? config.stepDuration * config.clickedItemDurationFactor : 0.3),
+        ease: config.gridItemEase,
+        clipPath: (i, el) => (el === clickedItem ? clipPaths.from : 'none'),
+        delay: (i) => delays[i],
+      })
+    }
+    const createMoverStyle = (step, index, imgURL) => {
+      const style = {
+        backgroundImage: imgURL,
+        position: 'fixed',
+        left: step.left,
+        top: step.top,
+        width: step.width,
+        height: step.height,
+        clipPath: getClipPathsForDirection(config.clipPathDirection).from,
+        zIndex: 1000 + index,
+        backgroundPosition: '50% 50%',
+        rotationZ: gsap.utils.random(-config.rotationRange, config.rotationRange),
+      }
+      if (config.moverBlendMode) style.mixBlendMode = config.moverBlendMode
+      return style
+    }
+    const scheduleCleanup = (movers) => {
+      const cleanupDelay = config.steps * config.stepInterval + config.stepDuration * 2 + config.moverPauseBeforeExit
+      gsap.delayedCall(cleanupDelay, () => movers.forEach((m) => m.remove()))
+    }
+    const generateMotionPath = (startRect, endRect, steps) => {
+      const path = []
+      const fullSteps = steps + 2
+      const startCenter = { x: startRect.left + startRect.width / 2, y: startRect.top + startRect.height / 2 }
+      const endCenter = { x: endRect.left + endRect.width / 2, y: endRect.top + endRect.height / 2 }
+      for (let i = 0; i < fullSteps; i++) {
+        const t = i / (fullSteps - 1)
+        const width = lerp(startRect.width, endRect.width, t)
+        const height = lerp(startRect.height, endRect.height, t)
+        const centerX = lerp(startCenter.x, endCenter.x, t)
+        const centerY = lerp(startCenter.y, endCenter.y, t)
+        const sineOffset = config.pathMotion === 'sine' ? Math.sin(t * config.sineFrequency) * config.sineAmplitude : 0
+        const wobbleX = (Math.random() - 0.5) * config.wobbleStrength
+        const wobbleY = (Math.random() - 0.5) * config.wobbleStrength
+        path.push({ left: centerX - width / 2 + wobbleX, top: centerY - height / 2 + sineOffset + wobbleY, width, height })
+      }
+      return path.slice(1, -1)
+    }
+    const revealPanel = (endImg) => {
+      const clipPaths = getClipPathsForDirection(config.clipPathDirection)
+      panel.classList.add('is-open')
+      gsap.set(panelContent, { opacity: 0 })
+      gsap.set(panel, { opacity: 1, pointerEvents: 'auto' })
+      gsap
+        .timeline({ defaults: { duration: config.stepDuration * config.panelRevealDurationFactor, ease: config.panelRevealEase } })
+        .fromTo(endImg, { clipPath: clipPaths.hide }, { clipPath: clipPaths.reveal, pointerEvents: 'auto', delay: config.steps * config.stepInterval })
+        .fromTo(panelContent, { y: 25 }, { duration: 1, ease: 'expo', opacity: 1, y: 0, delay: config.steps * config.stepInterval, onComplete: () => { isAnimating = false; isPanelOpen = true } }, '<-=.2')
+    }
+    const animateTransition = (startEl, endEl, imgURL) => {
+      hideFrame()
+      const path = generateMotionPath(startEl.getBoundingClientRect(), endEl.getBoundingClientRect(), config.steps)
+      const fragment = document.createDocumentFragment()
+      const clipPaths = getClipPathsForDirection(config.clipPathDirection)
+      path.forEach((step, index) => {
+        const mover = document.createElement('div')
+        mover.className = 'mover'
+        gsap.set(mover, createMoverStyle(step, index, imgURL))
+        fragment.appendChild(mover)
+        const delay = index * config.stepInterval
+        gsap.timeline({ delay }).fromTo(mover, { opacity: 0.4, clipPath: clipPaths.hide }, { opacity: 1, clipPath: clipPaths.reveal, duration: config.stepDuration, ease: config.moverEnterEase }).to(mover, { clipPath: clipPaths.from, duration: config.stepDuration, ease: config.moverExitEase }, `+=${config.moverPauseBeforeExit}`)
+      })
+      document.body.appendChild(fragment)
+      scheduleCleanup(document.querySelectorAll('.mover'))
+      revealPanel(endEl)
+    }
+    const onGridItemClick = (item) => {
+      if (isAnimating) return
+      isAnimating = true
+      currentItem = item
+      const overrides = extractItemConfigOverrides(item)
+      Object.assign(config, overrides)
+      positionPanelBasedOnClick(item)
+      const { imgURL, title, desc } = extractItemData(item)
+      setPanelContent({ imgURL, title, desc })
+      const allItems = root.querySelectorAll('.grid__item')
+      const delays = computeStaggerDelays(item, allItems)
+      animateGridItems(allItems, item, delays)
+      animateTransition(item.querySelector('.grid__item-image'), panelImg, imgURL)
+    }
+    const resetView = () => {
+      if (isAnimating) return
+      isAnimating = true
+      const allItems = root.querySelectorAll('.grid__item')
+      const delays = computeStaggerDelays(currentItem, allItems)
+      gsap.timeline({
+        defaults: { duration: config.stepDuration, ease: 'expo' },
+        onComplete: () => { panel.classList.remove('panel--right', 'is-open'); isAnimating = false; isPanelOpen = false },
+      }).to(panel, { opacity: 0 }).add(showFrame, 0).set(panel, { opacity: 0, pointerEvents: 'none' }).set(panelImg, { clipPath: 'inset(0% 0% 100% 0%)' }).set(allItems, { clipPath: 'none', opacity: 0, scale: 0.8 }, 0).to(allItems, { opacity: 1, scale: 1, delay: (i) => delays[i] }, '>')
+      Object.assign(config, originalConfig)
+    }
+    const onClose = (e) => { e.preventDefault(); e.stopPropagation(); resetView() }
+    const onKeydown = (e) => { if (e.key === 'Escape' && isPanelOpen && !isAnimating) resetView() }
+    apiRef.current = { open: onGridItemClick, close: resetView }
+    document.addEventListener('keydown', onKeydown)
+    panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
+    const lenis = new Lenis({ lerp: 0.1 })
+    const raf = (time) => lenis.raf(time * 1000)
+    gsap.ticker.add(raf)
+    gsap.ticker.lagSmoothing(0)
+    const reveal = () => { if (cancelled) return; root.classList.remove('loading') }
+    const fallback = window.setTimeout(reveal, 1200)
+    imagesLoaded(root.querySelectorAll('.grid__item-image'), { background: true }, reveal)
+    return () => {
+      cancelled = true
+      apiRef.current = null
+      window.clearTimeout(fallback)
+      document.removeEventListener('keydown', onKeydown)
+      panelContent.querySelector('.panel__close')?.removeEventListener('click', onClose)
+      gsap.ticker.remove(raf)
+      gsap.ticker.lagSmoothing(500, 33)
+      lenis.destroy()
+      root.classList.remove('loading')
+      document.querySelectorAll('.mover').forEach((m) => m.remove())
+      panel.classList.remove('panel--right', 'is-open')
+    }
+  }, [])
+
+  const handleItemClick = (e) => { apiRef.current?.open(e.currentTarget) }
+
+  return (
+    <section className="rip loading dash-rip-strip" ref={ripRef} aria-label="Shane Weber — Repeating Image Transition">
+      <div className="rip-gallery">
+        <div className="heading">
+          <h2 className="heading__title">SHANE WEBER</h2>
+          <span className="heading__meta">effect 01: straight linear paths, smooth easing, clean timing, minimal rotation.</span>
+        </div>
+        <div className="grid">
+          {SHANE_ITEMS.map((item, i) => {
+            const src = SHANE_IMAGES[i % SHANE_IMAGES.length]
+            return (
+              <figure key={`${item.title}-${i}`} className="grid__item" role="img" aria-labelledby={`shane-cap-${i}`} onClick={handleItemClick}>
+                <div className="grid__item-image" style={{ backgroundImage: `url(${src})` }} />
+                <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </figcaption>
+              </figure>
+            )
+          })}
+        </div>
+      </div>
+      <figure className="panel" role="img" aria-labelledby="shane-panel-cap">
+        <div className="panel__img" />
+        <figcaption className="panel__content" id="shane-panel-cap">
+          <h3 />
+          <p />
+          <button type="button" className="panel__close" aria-label="Close preview">Close</button>
+        </figcaption>
+      </figure>
+    </section>
+  )
 }
 
 const HOME_TILT_MAX = 14
@@ -89,19 +402,21 @@ function TiltFooter() {
   )
 }
 
-export default function DashboardView({ user, onLogout, theme }) {
-  const name = user.name ?? user.email
+export default function DashboardView({ user: _user, onLogout, theme, onOpenPalette }) {
   const scrollParallax = useScrollParallax(0.22)
   const mouse = useMouseParallax(10)
+  const [isFlipping, setIsFlipping] = useState(false)
+  const [circle, setCircle] = useState({ x: 50, y: 50 })
 
-  // Confetti global desde CommandPalette
-  useEffect(() => {
-    function onConfetti() {
-      document.querySelector('.bento-qr')?.click()
-    }
-    window.addEventListener('timeqr:confetti', onConfetti)
-    return () => window.removeEventListener('timeqr:confetti', onConfetti)
-  }, [])
+  function handleThemeToggle(e) {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width) * 100
+    const y = ((e.clientY - rect.top) / rect.height) * 100
+    setCircle({ x, y })
+    setIsFlipping(true)
+    theme?.toggle(e)
+    window.setTimeout(() => setIsFlipping(false), 700)
+  }
 
   return (
     <main className="dash-wrap">
@@ -113,17 +428,56 @@ export default function DashboardView({ user, onLogout, theme }) {
 
       <nav className="dash-nav glass-nav" aria-label="Navegación">
         <div className="dash-nav-inner">
-          {NAV.map((item) => (
-            <a
-              key={item.label}
-              className={`dash-link${item.active ? ' active' : ''}`}
-              href={item.href}
-              onClick={(e) => item.href === '#' && e.preventDefault()}
-            >
-              <Icon d={item.d} />
-              {item.label}
-            </a>
-          ))}
+          <div className="dash-nav-links">
+            {NAV.map((item) => (
+              <a
+                key={item.label}
+                className={`dash-link${item.active ? ' active' : ''}`}
+                href={item.href}
+                onClick={(e) => item.href === '#' && e.preventDefault()}
+              >
+                <Icon d={item.d} />
+                {item.label}
+              </a>
+            ))}
+          </div>
+          <div className="dash-nav-actions">
+            {theme && (
+              <button
+                className={`theme-toggle${isFlipping ? ' is-flipping' : ''}`}
+                onClick={handleThemeToggle}
+                aria-label="Cambiar tema"
+                style={{ '--circle-x': `${circle.x}%`, '--circle-y': `${circle.y}%` }}
+              >
+                <span className="theme-toggle__icon-wrap" aria-hidden="true">
+                  <svg
+                    key={theme.isDark ? 'dark' : 'light'}
+                    className="theme-toggle__icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    {theme.isDark ? (
+                      <path d="M12 3a6 6 0 0 0 9 9c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9z" />
+                    ) : (
+                      <g>
+                        <circle cx="12" cy="12" r="5" />
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                      </g>
+                    )}
+                  </svg>
+                </span>
+                <span className="theme-toggle__label">{theme.isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+              </button>
+            )}
+            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
+              <span>⌘</span> <kbd>Ctrl+K</kbd>
+            </button>
+            <button className="btn-glass" onClick={onLogout}>
+              Cerrar sesión
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -154,34 +508,7 @@ export default function DashboardView({ user, onLogout, theme }) {
           </div>
         </div>
 
-        <header className="topbar glass">
-          <div className="topbar-title">
-            <h1>Panel admin</h1>
-            <p>{name} · Administración y prueba del flujo QR</p>
-          </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {theme && (
-              <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  {theme.isDark ? (
-                    <path d="M12 3a6 6 0 0 0 9 9c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9z" />
-                  ) : (
-                    <g>
-                      <circle cx="12" cy="12" r="5" />
-                      <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-                    </g>
-                  )}
-                </svg>
-                {theme.isDark ? 'Modo claro' : 'Modo oscuro'}
-              </button>
-            )}
-            <button className="btn-glass" onClick={onLogout}>
-              Cerrar sesión
-            </button>
-          </div>
-        </header>
-
-        <BentoGrid />
+        <ShaneWeberStrip />
 
         <TiltFooter />
       </section>

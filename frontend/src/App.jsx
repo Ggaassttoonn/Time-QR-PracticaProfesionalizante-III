@@ -129,7 +129,7 @@ function App() {
   if (route.name === 'entrada') {
     view = <EntranceView token={route.extra} theme={theme} />
   } else if (route.name === 'dashboard' && auth.user) {
-    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} />
+    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} />
   } else if (route.name === 'prub') {
     view = <DashboardPrub theme={theme} />
   } else {
@@ -149,14 +149,16 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      <button
-        className="kbd-hint"
-        onClick={() => setPaletteOpen(true)}
-        aria-label="Abrir paleta de comandos Ctrl+K"
-        type="button"
-      >
-        <span>⌘</span> <kbd>Ctrl+K</kbd>
-      </button>
+      {route.name !== 'dashboard' && (
+        <button
+          className="kbd-hint"
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Abrir paleta de comandos Ctrl+K"
+          type="button"
+        >
+          <span>⌘</span> <kbd>Ctrl+K</kbd>
+        </button>
+      )}
     </>
   )
 }

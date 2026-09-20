@@ -192,20 +192,24 @@
 
 .dash-app {
   position: absolute;
-  top: 50%;
+  top: auto;
+  bottom: 14px;
   right: clamp(14px, 4.5vw, 64px);
-  transform: translateY(-50%);
+  transform: none;
   z-index: 3;
-  height: clamp(220px, 24vw, 320px);
+  height: clamp(240px, 26vw, 340px);
+  max-height: calc(100% - 28px);
   border-radius: 20px;
   object-fit: contain;
+  object-position: bottom center;
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
   transition: transform 0.35s ease;
   cursor: pointer;
+  transform-origin: bottom center;
 }
 
 .dash-app:hover {
-  transform: translateY(-50%) scale(1.07);
+  transform: scale(1.07);
 }
 
 @media (max-width: 760px) {
@@ -255,11 +259,27 @@
 .dash-nav-inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 12px;
   max-width: 1220px;
   margin: 0 auto;
   padding: 14px 32px;
+}
+
+.dash-nav-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dash-nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .dash-link {
@@ -411,6 +431,67 @@
   .dash-footer {
     transform: none;
     transition: none;
+  }
+}
+
+/* ---------- Shane Weber strip (effect 01) — entre hero y footer ---------- */
+.dash-rip-strip {
+  margin: 32px 0 0;
+  width: calc(100% + 48px);
+  margin-left: -24px;
+  margin-right: -24px;
+  max-width: none;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--card-bg);
+  padding-bottom: 12px;
+}
+
+.dash-rip-strip.rip {
+  --page-padding: 26px;
+  --font-size-xl: clamp(3.4rem, 11vw, 8.8rem);
+  --column: 140px;
+  --c-gap: 0.9rem;
+  --aspect: 1/2.05;
+}
+
+.dash-rip-strip .heading__title {
+  letter-spacing: -0.04em;
+  font-size: var(--font-size-xl);
+  font-weight: 900;
+  line-height: 0.82;
+  transform: scaleY(1.06);
+}
+
+.dash-rip-strip .grid {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  grid-row-gap: 1.2rem;
+  padding: 0 0 2px 0;
+}
+
+.dash-rip-strip .grid__item-image {
+  border-radius: 12px;
+  transform: none;
+  box-shadow: 0 10px 36px rgba(0,0,0,0.35);
+}
+
+.dash-rip-strip .grid__item-caption h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.dash-rip-strip .grid {
+  grid-row-gap: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .dash-rip-strip {
+    margin-top: 18px;
   }
 }
 
