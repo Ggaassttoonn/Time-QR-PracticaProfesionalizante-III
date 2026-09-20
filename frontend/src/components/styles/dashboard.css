@@ -437,27 +437,35 @@
 /* ---------- Shane Weber strip (effect 01) — entre hero y footer ---------- */
 .dash-rip-strip {
   margin: 32px 0 0;
-  width: calc(100% + 48px);
-  margin-left: -24px;
-  margin-right: -24px;
+  width: calc(100% + 96px);
+  margin-left: -48px;
+  margin-right: -48px;
   max-width: none;
   box-sizing: border-box;
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
   background: var(--card-bg);
-  padding-bottom: 12px;
+  padding-bottom: 20px;
+  padding-top: 10px;
 }
 
 .dash-rip-strip.rip {
   --page-padding: 26px;
   --font-size-xl: clamp(3.4rem, 11vw, 8.8rem);
-  --column: 140px;
+  --column: 170px;
   --c-gap: 0.9rem;
   --aspect: 1/2.05;
 }
 
+.dash-rip-strip .heading {
+  justify-content: center;
+  text-align: center;
+}
+
 .dash-rip-strip .heading__title {
+  width: 100%;
+  text-align: center;
   letter-spacing: -0.04em;
   font-size: var(--font-size-xl);
   font-weight: 900;

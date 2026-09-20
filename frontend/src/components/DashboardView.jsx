@@ -19,7 +19,7 @@ function Icon({ d }) {
 
 const NAV = [
   { label: 'Panel', href: '/dashboard', active: true, d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
-  { label: 'Eventos', href: '#', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
+  { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Entradas', href: '#', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
   { label: 'Admins', href: '#', d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
@@ -147,25 +147,27 @@ function ShaneWeberStrip() {
       const centerX = getElementCenter(clickedItem).x
       const windowHalf = window.innerWidth / 2
       const isLeftSide = centerX < windowHalf
-      if (isLeftSide) panel.classList.add('panel--right')
-      else panel.classList.remove('panel--right')
       if (config.autoAdjustHorizontalClipPath) {
         if (config.clipPathDirection === 'left-right' || config.clipPathDirection === 'right-left') {
           config.clipPathDirection = isLeftSide ? 'left-right' : 'right-left'
         }
       }
     }
+    const extractSrcFromImgURL = (imgURL) => imgURL.slice(4, -1).replace(/["']/g, '')
     const extractItemData = (item) => {
       const imgDiv = item.querySelector('.grid__item-image')
       const caption = item.querySelector('figcaption')
+      const imgURL = imgDiv.style.backgroundImage
       return {
-        imgURL: imgDiv.style.backgroundImage,
+        imgURL,
+        src: extractSrcFromImgURL(imgURL),
         title: caption.querySelector('h3').textContent,
         desc: caption.querySelector('p').textContent,
       }
     }
-    const setPanelContent = ({ imgURL, title, desc }) => {
-      panelImg.style.backgroundImage = imgURL
+    const setPanelContent = ({ src, title, desc }) => {
+      panelImg.src = src
+      panelImg.alt = title
       panel.querySelector('h3').textContent = title
       panel.querySelector('p').textContent = desc
     }
@@ -254,19 +256,43 @@ function ShaneWeberStrip() {
       scheduleCleanup(document.querySelectorAll('.mover'))
       revealPanel(endEl)
     }
+    const lockScroll = () => {
+      lenis.stop()
+      document.body.style.overflow = 'hidden'
+      document.body.style.touchAction = 'none'
+    }
+    const unlockScroll = () => {
+      lenis.start()
+      document.body.style.overflow = ''
+      document.body.style.touchAction = ''
+    }
     const onGridItemClick = (item) => {
       if (isAnimating) return
       isAnimating = true
-      currentItem = item
+      lockScroll()
       const overrides = extractItemConfigOverrides(item)
       Object.assign(config, overrides)
       positionPanelBasedOnClick(item)
-      const { imgURL, title, desc } = extractItemData(item)
-      setPanelContent({ imgURL, title, desc })
-      const allItems = root.querySelectorAll('.grid__item')
-      const delays = computeStaggerDelays(item, allItems)
-      animateGridItems(allItems, item, delays)
-      animateTransition(item.querySelector('.grid__item-image'), panelImg, imgURL)
+      const { imgURL, src, title, desc } = extractItemData(item)
+      const img = new Image()
+      img.onload = () => {
+        if (cancelled) {
+          isAnimating = false
+          unlockScroll()
+          return
+        }
+        currentItem = item
+        setPanelContent({ src, title, desc })
+        const allItems = root.querySelectorAll('.grid__item')
+        const delays = computeStaggerDelays(item, allItems)
+        animateGridItems(allItems, item, delays)
+        animateTransition(item.querySelector('.grid__item-image'), panelImg, imgURL)
+      }
+      img.onerror = () => {
+        isAnimating = false
+        unlockScroll()
+      }
+      img.src = src
     }
     const resetView = () => {
       if (isAnimating) return
@@ -275,7 +301,12 @@ function ShaneWeberStrip() {
       const delays = computeStaggerDelays(currentItem, allItems)
       gsap.timeline({
         defaults: { duration: config.stepDuration, ease: 'expo' },
-        onComplete: () => { panel.classList.remove('panel--right', 'is-open'); isAnimating = false; isPanelOpen = false },
+        onComplete: () => {
+          panel.classList.remove('is-open')
+          isAnimating = false
+          isPanelOpen = false
+          unlockScroll()
+        },
       }).to(panel, { opacity: 0 }).add(showFrame, 0).set(panel, { opacity: 0, pointerEvents: 'none' }).set(panelImg, { clipPath: 'inset(0% 0% 100% 0%)' }).set(allItems, { clipPath: 'none', opacity: 0, scale: 0.8 }, 0).to(allItems, { opacity: 1, scale: 1, delay: (i) => delays[i] }, '>')
       Object.assign(config, originalConfig)
     }
@@ -300,20 +331,21 @@ function ShaneWeberStrip() {
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(500, 33)
       lenis.destroy()
+      document.body.style.overflow = ''
+      document.body.style.touchAction = ''
       root.classList.remove('loading')
       document.querySelectorAll('.mover').forEach((m) => m.remove())
-      panel.classList.remove('panel--right', 'is-open')
+      panel.classList.remove('is-open')
     }
   }, [])
 
   const handleItemClick = (e) => { apiRef.current?.open(e.currentTarget) }
 
   return (
-    <section className="rip loading dash-rip-strip" ref={ripRef} aria-label="Shane Weber — Repeating Image Transition">
+    <section id="eventos" className="rip loading dash-rip-strip" ref={ripRef} aria-label="Eventos — Repeating Image Transition">
       <div className="rip-gallery">
         <div className="heading">
-          <h2 className="heading__title">SHANE WEBER</h2>
-          <span className="heading__meta">effect 01: straight linear paths, smooth easing, clean timing, minimal rotation.</span>
+          <h2 className="heading__title">Eventos</h2>
         </div>
         <div className="grid">
           {SHANE_ITEMS.map((item, i) => {
@@ -331,7 +363,7 @@ function ShaneWeberStrip() {
         </div>
       </div>
       <figure className="panel" role="img" aria-labelledby="shane-panel-cap">
-        <div className="panel__img" />
+        <img className="panel__img" alt="" />
         <figcaption className="panel__content" id="shane-panel-cap">
           <h3 />
           <p />
@@ -434,7 +466,13 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
                 key={item.label}
                 className={`dash-link${item.active ? ' active' : ''}`}
                 href={item.href}
-                onClick={(e) => item.href === '#' && e.preventDefault()}
+                onClick={(e) => {
+                  if (item.href.startsWith('#')) {
+                    e.preventDefault()
+                    if (item.href === '#') return
+                    document.querySelector(item.href)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                }}
               >
                 <Icon d={item.d} />
                 {item.label}
