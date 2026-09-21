@@ -6,6 +6,7 @@
 
 | Archivo | Contenido | Estado |
 |---|---|---|
+| [anteproyecto.md](anteproyecto.md) | Anteproyecto — Entrega 1 | Completado (S2) |
 | [relevamiento.md](relevamiento.md) | Entrevistas simuladas, minutas y trazabilidad a RF | Completado (S1) |
 | [fundamentacion.md](fundamentacion.md) | Problema, usuarios, alcance y valor esperado | Completado (S1) |
 | [requerimientos.md](requerimientos.md) | Requerimientos funcionales (RF) y no funcionales (RNF) | Completado (S1) |
@@ -15,13 +16,13 @@
 | [diseno-interfaz.md](diseno-interfaz.md) | Wireframes y mapa de navegación por rol | Completado (S2) |
 | [backlog.md](backlog.md) | Product backlog y planificación de sprints | Completado (S2) |
 | [matriz-responsabilidades.md](matriz-responsabilidades.md) | Matriz RACI (modalidad individual) | Completado (S2) |
-| [stack.md](stack.md) | Stack tecnológico y justificación | En elaboración |
-| [instalacion.md](instalacion.md) | Instalación, configuración y despliegue | Pendiente (S6) |
+| [stack.md](stack.md) | Stack tecnológico y justificación | Completado (S2) |
+| [decisiones.md](decisiones.md) | Registro de decisiones de diseño (ADR) | Completado (S2) |
+| [instalacion.md](instalacion.md) | Instalación local; Docker en S6 | Completado (S2, se amplia en S6) |
 | [pruebas.md](pruebas.md) | Plan de pruebas y suite automatizada | Pendiente (S4–S6) |
-| [decisiones.md](decisiones.md) | Registro de decisiones de diseño | En elaboración |
 
 ## Estado de avance
 
-- **Sprint 1 — Anteproyecto (I):** relevamiento, fundamentación, RF/RNF, roles.
-- **Sprint 2 — Anteproyecto (II):** modelo de datos, API, interfaz, backlog, RACI.
+- **Sprint 1 — Anteproyecto (I):** relevamiento, fundamentación, RF/RNF, roles. Cerrado.
+- **Sprint 2 — Anteproyecto (II) + Entrega 1:** modelo, API, interfaz, backlog, stack, anteproyecto. Cerrado.
 - Cada archivo se completa a lo largo de los sprints según el dispositivo de la PP III — Parte B y sus rúbricas.

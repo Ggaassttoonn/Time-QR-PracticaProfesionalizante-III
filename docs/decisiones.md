@@ -1,6 +1,7 @@
 # Registro de decisiones (ADR)
 
-Registro de las decisiones técnicas significativas del proyecto: contexto, opciones consideradas y decisión tomada.
+> Sprint 2 — Anteproyecto (II) · Time QR.
+> Registro de las decisiones técnicas significativas: contexto, opciones y decisión.
 
 ## ADR-001 · Organización del monorepo (npm workspaces)
 

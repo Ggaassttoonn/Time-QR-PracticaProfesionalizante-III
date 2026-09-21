@@ -263,6 +263,19 @@ flowchart LR
 | Escanear | ✓ | △ | ✓ | — | — |
 | Usuarios y roles | ✓ | — | — | — | — |
 
+## Capturas en `frontend/public/Diseños/`
+
+Referencias visuales del prototipo usadas para los wireframes:
+
+| Archivo | Uso |
+|---|---|
+| `app-login-timeqr.png` | Login |
+| `Captura de pantalla 2026-09-08 192032.png` | Dashboard / panel |
+| `Captura de pantalla 2026-09-08 195047.png` | Variante de panel |
+| `2026-09-09_21-31-24_Lumina.gif` | Brand / motion |
+| `footer.jpg` | Pie de dashboard |
+| Resto de `.jpg` | Moodboard de eventos / estética |
+
 ## Estado del prototipo (Sprint 2)
 
 | Vista | En el código hoy | Anteproyecto |

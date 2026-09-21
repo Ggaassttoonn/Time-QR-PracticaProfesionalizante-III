@@ -65,17 +65,20 @@ Cada sprint = 2 semanas. Definición de terminado: código en `main`, RF cubiert
 | Entregable | Estado |
 |---|---|
 | Fundamentación, RF/RNF (≥ 12), roles y permisos | Hecho |
-| `docs/fundamentacion.md`, `requerimientos.md`, `roles-y-permisos.md` | Hecho |
+| Relevamiento (entrevistas simuladas) | Hecho |
+| `docs/fundamentacion.md`, `requerimientos.md`, `roles-y-permisos.md`, `relevamiento.md` | Hecho |
 
-### Sprint 2 — Anteproyecto (II) · actual
+### Sprint 2 — Anteproyecto (II) · cerrado
 
-| Entregable | Historias / artefactos |
+| Entregable | Estado |
 |---|---|
-| Modelo de datos (DER + diccionario) | `docs/modelo-de-datos.md` |
-| Diseño de la API | `docs/diseno-api.md` |
-| Wireframes y mapa de navegación por rol | `docs/diseno-interfaz.md` |
-| Product backlog y sprints | este documento |
-| Matriz de responsabilidades | `docs/matriz-responsabilidades.md` |
+| Modelo de datos (DER + diccionario) | Hecho · `modelo-de-datos.md` |
+| Diseño de la API | Hecho · `diseno-api.md` |
+| Wireframes y mapa de navegación por rol | Hecho · `diseno-interfaz.md` |
+| Product backlog y sprints 3–6 | Hecho · este documento |
+| Matriz de responsabilidades | Hecho · `matriz-responsabilidades.md` |
+| Stack, instalación inicial, ADR | Hecho · `stack.md`, `instalacion.md`, `decisiones.md` |
+| Anteproyecto (Entrega 1) | Hecho · `anteproyecto.md` |
 
 ### Sprint 3 — Cimientos (persistencia + auth)
 
