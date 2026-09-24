@@ -1,0 +1,37 @@
+import { ExtractJwt, Strategy } from 'passport-jwt'
+import { PassportStrategy } from '@nestjs/passport'
+import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { Request } from 'express'
+import { JwtPayload } from '../common/domain.types'
+import { UsersRepository } from '../users/users.repository'
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly usersRepository: UsersRepository,
+  ) {
+    super({
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        (req: Request) => {
+          if (req?.cookies?.token) {
+            return req.cookies.token
+          }
+          return null
+        },
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
+      ignoreExpiration: false,
+      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+    })
+  }
+
+  async validate(payload: JwtPayload) {
+    const user = await this.usersRepository.findById(payload.sub)
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado')
+    }
+    return user
+  }
+}

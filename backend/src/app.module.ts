@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common'
+import { ConfigModule } from '@nestjs/config'
+import { DatabaseModule } from './database/database.module'
+import { AuthModule } from './auth/auth.module'
+import { UsersModule } from './users/users.module'
+import { EventosModule } from './eventos/eventos.module'
+import { EntradasModule } from './entradas/entradas.module'
+import { QrLoginModule } from './qr-login/qr-login.module'
+import { TimeModule } from './time/time.module'
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      envFilePath: ['.env.local', '.env'],
+      isGlobal: true,
+    }),
+    DatabaseModule,
+    UsersModule,
+    AuthModule,
+    EventosModule,
+    EntradasModule,
+    QrLoginModule,
+    TimeModule,
+  ],
+})
+export class AppModule {}
