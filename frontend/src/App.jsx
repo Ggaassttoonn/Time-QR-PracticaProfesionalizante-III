@@ -3,6 +3,7 @@ import useAuth from './hooks/useAuth'
 import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
+import UsuariosView from './components/UsuariosView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
 import CommandPalette from './components/CommandPalette'
@@ -17,6 +18,7 @@ function getRoute() {
   const token = getEntradaTokenFromPath()
   if (token) return { name: 'entrada', extra: token }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
+  if (window.location.pathname === '/usuarios') return { name: 'usuarios' }
   if (window.location.pathname === '/prub') return { name: 'prub' }
   return { name: 'login' }
 }
@@ -32,16 +34,23 @@ function App() {
     forceRender((n) => n + 1)
   }
 
-  function handleFormSubmit(event) {
+  async function handleFormSubmit(event) {
     event.preventDefault()
-    auth.login(auth.email)
-    navigate('/dashboard')
+    await auth.login(auth.email)
+    if (auth.user) {
+      navigate('/dashboard')
+    }
   }
 
   function handleLogout() {
     auth.logout()
     navigate('/')
   }
+
+  // Restaurar sesion al montar
+  useEffect(() => {
+    auth.refreshSession()
+  }, [])
 
   // Ctrl+K / Cmd+K global
   useEffect(() => {
@@ -84,6 +93,14 @@ function App() {
         icon: '🎨',
         keywords: ['prub', 'prueba', 'diseño', 'test', 'experimentos'],
         action: () => navigate('/prub'),
+      },
+      {
+        id: 'usuarios',
+        label: 'Ir a Usuarios (Admins)',
+        desc: '/usuarios — gestión de roles de usuarios',
+        icon: '👥',
+        keywords: ['usuarios', 'roles', 'admins', 'admin'],
+        action: () => navigate('/usuarios'),
       },
       {
         id: 'login',
@@ -129,7 +146,9 @@ function App() {
   if (route.name === 'entrada') {
     view = <EntranceView token={route.extra} theme={theme} />
   } else if (route.name === 'dashboard' && auth.user) {
-    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} />
+    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+  } else if (route.name === 'usuarios' && auth.user) {
+    view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'prub') {
     view = <DashboardPrub theme={theme} />
   } else {
@@ -140,6 +159,7 @@ function App() {
         auth={auth}
         onSubmit={handleFormSubmit}
         onLogout={handleLogout}
+        onGoDashboard={() => navigate('/dashboard')}
         theme={theme}
       />
     )
@@ -149,7 +169,7 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      {route.name !== 'dashboard' && (
+      {route.name !== 'dashboard' && route.name !== 'usuarios' && (
         <button
           className="kbd-hint"
           onClick={() => setPaletteOpen(true)}

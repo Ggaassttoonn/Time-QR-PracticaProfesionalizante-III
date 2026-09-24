@@ -6,6 +6,7 @@ import { RegisterDto } from './dto/register.dto'
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
 import { Usuario } from '../common/domain.types'
+import { toPublicUser } from '../common/helpers/user.helper'
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -44,7 +45,7 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: Usuario) {
-    return { user: this.authService.toPublicUser(user) }
+    return { user: toPublicUser(user) }
   }
 
   @Post('logout')

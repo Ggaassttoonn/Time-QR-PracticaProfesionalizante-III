@@ -4,7 +4,8 @@ import * as bcrypt from 'bcryptjs'
 import * as jwt from 'jsonwebtoken'
 import { SignOptions } from 'jsonwebtoken'
 import { UsersRepository } from '../users/users.repository'
-import { Usuario, UsuarioPublico, JwtPayload } from '../common/domain.types'
+import { Usuario, JwtPayload } from '../common/domain.types'
+import { toPublicUser } from '../common/helpers/user.helper'
 
 @Injectable()
 export class AuthService {
@@ -36,22 +37,13 @@ export class AuthService {
     return jwt.verify(token, this.jwtSecret) as JwtPayload
   }
 
-  toPublicUser(user: Usuario): UsuarioPublico {
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.nombre,
-      rol: user.rol,
-    }
-  }
-
   async login(email: string, password: string) {
     const user = await this.usersRepository.findByEmail(email)
     if (!user || !this.comparePassword(password, user.password_hash)) {
       throw new UnauthorizedException('Credenciales invalidas')
     }
     const token = this.signToken(user)
-    return { token, user: this.toPublicUser(user) }
+    return { token, user: toPublicUser(user) }
   }
 
   async register(email: string, password: string, nombre: string) {
@@ -66,6 +58,6 @@ export class AuthService {
       'participant',
     )
     const token = this.signToken(user)
-    return { token, user: this.toPublicUser(user) }
+    return { token, user: toPublicUser(user) }
   }
 }

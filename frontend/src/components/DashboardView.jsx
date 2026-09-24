@@ -3,25 +3,18 @@ import gsap from 'gsap'
 import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import Brand from './Brand'
+import AdminNav from './AdminNav'
 import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
 import './styles/repeating.css'
 
-function Icon({ d }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  )
-}
-
 const NAV = [
-  { label: 'Panel', href: '/dashboard', active: true, d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
+  { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Entradas', href: '#', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
-  { label: 'Admins', href: '#', d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
+  { label: 'Admins', href: '/usuarios', d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
@@ -521,7 +514,7 @@ function TiltFooter() {
   )
 }
 
-export default function DashboardView({ user: _user, onLogout, theme, onOpenPalette }) {
+export default function DashboardView({ user: _user, onLogout, theme, onOpenPalette, onNavigate }) {
   const scrollParallax = useScrollParallax(0.22)
   const mouse = useMouseParallax(10)
   const [isFlipping, setIsFlipping] = useState(false)
@@ -537,6 +530,12 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
     window.setTimeout(() => setIsFlipping(false), 700)
   }
 
+  const pathname = window.location.pathname
+  const navItems = NAV.map((item) => ({
+    ...item,
+    active: item.href.startsWith('/') ? pathname === item.href : false,
+  }))
+
   return (
     <main className="dash-wrap">
       <div className="dash-bg" aria-hidden="true">
@@ -545,28 +544,11 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
         <span className="rondel rondel-3" />
       </div>
 
-      <nav className="dash-nav glass-nav" aria-label="Navegación">
-        <div className="dash-nav-inner">
-          <div className="dash-nav-links">
-            {NAV.map((item) => (
-              <a
-                key={item.label}
-                className={`dash-link${item.active ? ' active' : ''}`}
-                href={item.href}
-                onClick={(e) => {
-                  if (item.href.startsWith('#')) {
-                    e.preventDefault()
-                    if (item.href === '#') return
-                    document.querySelector(item.href)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  }
-                }}
-              >
-                <Icon d={item.d} />
-                {item.label}
-              </a>
-            ))}
-          </div>
-          <div className="dash-nav-actions">
+      <AdminNav
+        items={navItems}
+        onNavigate={onNavigate}
+        actions={
+          <>
             {theme && (
               <button
                 className={`theme-toggle${isFlipping ? ' is-flipping' : ''}`}
@@ -602,9 +584,9 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>
-          </div>
-        </div>
-      </nav>
+          </>
+        }
+      />
 
       <section className="dash-main">
         <div className="dash-hero parallax">

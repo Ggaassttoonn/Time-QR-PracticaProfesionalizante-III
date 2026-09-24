@@ -11,7 +11,7 @@ const PANEL_IMAGE = '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg'
 const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
 const PANEL_IMAGE_TERCERA = '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg'
 
-export default function LoginView({ mode, user, auth, onSubmit, onLogout, theme }) {
+export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDashboard, theme }) {
   const { entrada, url, qr, busy, generar } = useEntradaQr()
   const [celebrate, setCelebrate] = useState(false)
   const mouse = useMouseParallax(8)
@@ -66,9 +66,9 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, theme 
                 Cerrar sesión
               </button>
 
-              <a className="btn btn-primary" href="/dashboard" style={{ marginTop: 12 }}>
+              <button className="btn btn-primary" onClick={onGoDashboard} style={{ marginTop: 12 }}>
                 Panel admin
-              </a>
+              </button>
             </>
           ) : (
             <>
