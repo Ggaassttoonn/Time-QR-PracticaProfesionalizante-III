@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: time-qr-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-timeqr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-timeqr}
+      POSTGRES_DB: ${POSTGRES_DB:-timeqr}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - time-qr-postgres:/var/lib/postgresql/data
+      - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  time-qr-postgres:

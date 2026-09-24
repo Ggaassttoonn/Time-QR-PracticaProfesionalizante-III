@@ -80,17 +80,19 @@ Cada sprint = 2 semanas. Definición de terminado: código en `main`, RF cubiert
 | Stack, instalación inicial, ADR | Hecho · `stack.md`, `instalacion.md`, `decisiones.md` |
 | Anteproyecto (Entrega 1) | Hecho · `anteproyecto.md` |
 
-### Sprint 3 — Cimientos (persistencia + auth)
+### Sprint 3 — Cimientos (persistencia + auth) · en curso
 
-| Historia | Notas |
-|---|---|
-| US-22 | PostgreSQL + capa de datos; baja `_store.ts` |
-| US-01, US-02, US-03, US-04 | Registro, login JWT, logout, recordar |
-| US-07 | Middleware de rol en todos los endpoints protegidos |
-| US-25 | Conservar `/api/time` |
-| — | Semilla: 1 usuario por rol para pruebas |
+| Historia | Notas | Estado |
+|---|---|---|
+| US-22 | PostgreSQL + capa de datos; baja `_store.ts` | Hecho |
+| US-01, US-02, US-03, US-04 | Registro, login JWT, logout, recordar | Hecho |
+| US-07 | Middleware de rol en todos los endpoints protegidos | Hecho |
+| US-25 | Conservar `/api/time` | Hecho |
+| — | Semilla: 1 usuario por rol para pruebas | Hecho |
 
 **DoD:** login real; 401/403 según matriz; datos sobreviven un restart.
+
+**Documentación:** `docs/sprint-3.md`.
 
 ### Sprint 4 — Eventos + entradas + QR
 

@@ -1,17 +1,39 @@
 import { NextResponse } from 'next/server'
-import { approveQrSession } from '../../_store'
+import { ApiError, handleApiError } from '@/lib/api-helpers'
+import { verifyToken } from '@/lib/auth'
+import { findUserById } from '@/lib/repositories/users'
+import { approveQrSession } from '@/lib/repositories/qr-sessions'
 
 export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ id: string }> }
 
 export async function GET(req: Request, { params }: Params) {
-  const { id } = await params
-  const url = new URL(req.url)
-  const token = url.searchParams.get('token') ?? ''
-  const session = approveQrSession(id, token)
+  return handleApiError(async () => {
+    const { id } = await params
+    const url = new URL(req.url)
+    const token = url.searchParams.get('token') ?? ''
+    const authToken = url.searchParams.get('auth_token') ?? ''
 
-  const html = `<!doctype html>
+    if (!authToken) {
+      throw new ApiError('Se requiere autenticacion movil', 401)
+    }
+
+    let payload
+    try {
+      payload = verifyToken(authToken)
+    } catch {
+      throw new ApiError('Token de autenticacion invalido', 401)
+    }
+
+    const user = await findUserById(payload.sub)
+    if (!user) {
+      throw new ApiError('Usuario no encontrado', 404)
+    }
+
+    const session = await approveQrSession(id, token, user.id)
+
+    const successHtml = `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
@@ -34,12 +56,11 @@ export async function GET(req: Request, { params }: Params) {
 </body>
 </html>`
 
-  const body = session
-    ? html
-    : `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`
+    const errorHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`
 
-  return new NextResponse(body, {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    return new NextResponse(session ? successHtml : errorHtml, {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    })
   })
 }

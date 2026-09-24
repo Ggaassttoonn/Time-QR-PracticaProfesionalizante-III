@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server'
-import { createQrSession } from './_store'
+import { handleApiError } from '@/lib/api-helpers'
+import { createQrSession } from '@/lib/repositories/qr-sessions'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
-  const origin = new URL(request.url).origin
-  const session = createQrSession(origin)
-  return NextResponse.json(session, { status: 201 })
+  return handleApiError(async () => {
+    const origin = new URL(request.url).origin
+    const session = await createQrSession()
+    return NextResponse.json(
+      {
+        id: session.id,
+        status: session.status,
+        expiresAt: session.expires_at.toISOString(),
+        approveUrl: `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`,
+      },
+      { status: 201 },
+    )
+  })
 }
