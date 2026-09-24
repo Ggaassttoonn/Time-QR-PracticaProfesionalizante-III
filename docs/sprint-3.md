@@ -56,6 +56,7 @@
 - El token JWT se devuelve en el body y se setea en una cookie `httpOnly`.
 - La autorizacion por rol se aplica en cada endpoint protegido.
 - QR-login ahora vincula la sesion a un usuario real mediante `auth_token`.
+- Recuperacion de contrasena (tokens_recuperacion) queda para el Sprint 6 (US-05); no se crea tabla ni repositorio muerto en este sprint.
 
 ## Pruebas realizadas
 
@@ -68,3 +69,5 @@
 - `POST /api/entrada/:token/usar` marca como usada e idempotente.
 - `GET /api/entrada/:token` publico.
 - Participant recibe 403 al intentar crear evento.
+- Entrada vencida por `expires_at` se marca como `expirada` al intentar usarla.
+- Intervalos SQL (`ttlHours`, `ttlMinutes`) se pasan por parametros, sin interpolacion.

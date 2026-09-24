@@ -162,6 +162,16 @@
   transform: scale(1.06);
 }
 
+[data-theme='light'] .dash-brand .brand-name {
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='light'] .dash-brand .dash-tagline {
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
 @media (max-width: 860px) {
   .dash-brand {
     gap: 14px;

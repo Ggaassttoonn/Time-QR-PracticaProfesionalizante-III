@@ -98,16 +98,6 @@ CREATE TABLE IF NOT EXISTS sesiones_qr (
 
 CREATE INDEX IF NOT EXISTS idx_sesiones_qr_status ON sesiones_qr(status);
 
--- Tabla: tokens_recuperacion
-CREATE TABLE IF NOT EXISTS tokens_recuperacion (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-  token VARCHAR(64) NOT NULL UNIQUE,
-  usado BOOLEAN NOT NULL DEFAULT false,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Funcion para actualizar updated_at
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$

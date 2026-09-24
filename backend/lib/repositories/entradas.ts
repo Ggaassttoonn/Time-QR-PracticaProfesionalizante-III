@@ -30,9 +30,9 @@ export async function createEntrada(
 
     const result = await client.query<Entrada>(
       `INSERT INTO entradas (token, evento_id, titular_id, expires_at)
-       VALUES (gen_random_uuid(), $1, $2, NOW() + INTERVAL '${ttlHours} hours')
+       VALUES (gen_random_uuid(), $1, $2, NOW() + ($3 * interval '1 hour'))
        RETURNING *`,
-      [evento_id, titular_id],
+      [evento_id, titular_id, ttlHours],
     )
     return result.rows[0]
   })
@@ -120,7 +120,14 @@ export async function marcarEntradaUsada(
       return { entrada, yaEstabaUsada: true }
     }
 
-    if (entrada.status === 'expirada') {
+    if (entrada.status === 'expirada' || new Date() > new Date(entrada.expires_at)) {
+      if (entrada.status !== 'expirada') {
+        await client.query(
+          `UPDATE entradas SET status = 'expirada' WHERE id = $1`,
+          [id],
+        )
+        entrada.status = 'expirada'
+      }
       await client.query(
         `INSERT INTO accesos (entrada_id, evento_id, operador_id, resultado, detalle)
          VALUES ($1, $2, $3, 'expirada', 'La entrada esta expirada')`,

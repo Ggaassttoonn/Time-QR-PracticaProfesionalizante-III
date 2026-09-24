@@ -6,8 +6,9 @@ const TTL_MINUTES = 2
 export async function createQrSession(): Promise<SesionQr> {
   const result = await query<SesionQr>(
     `INSERT INTO sesiones_qr (token, expires_at)
-     VALUES (gen_random_uuid(), NOW() + INTERVAL '${TTL_MINUTES} minutes')
+     VALUES (gen_random_uuid(), NOW() + ($1 * interval '1 minute'))
      RETURNING *`,
+    [TTL_MINUTES],
   )
   return result.rows[0]
 }
