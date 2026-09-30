@@ -1,0 +1,401 @@
+import { randomUUID } from 'crypto';
+import * as bcrypt from 'bcryptjs';
+import { Evento, Usuario } from '../../src/common/domain.types';
+
+type Row = Record<string, unknown>;
+
+const HORA_MS = 60 * 60 * 1000;
+
+function normalizar(sql: string): string {
+  return sql.replace(/\s+/g, ' ').trim();
+}
+
+/** Divide una clausula WHERE en condiciones unidas por AND de nivel superior. */
+function separarPorAnd(condiciones: string): string[] {
+  const partes: string[] = [];
+  let actual = '';
+  let profundidad = 0;
+
+  for (const caracter of condiciones) {
+    if (caracter === '(') profundidad++;
+    if (caracter === ')') profundidad--;
+
+    if (caracter === ' ' && profundidad === 0 && actual.endsWith(' AND')) {
+      partes.push(actual.slice(0, -' AND'.length));
+      actual = '';
+      continue;
+    }
+    actual += caracter;
+  }
+  if (actual) partes.push(actual);
+
+  return partes.map((p) => p.trim()).filter(Boolean);
+}
+
+/**
+ * Evalua las condiciones que arman los repositorios: `col = $n` y el grupo
+ * `(col = $n OR col = $m)` que usa el listado de eventos para el organizador.
+ */
+function cumple(fila: Row, condiciones: string, params: unknown[]): boolean {
+  const igualdad = (texto: string) => {
+    const [, columna, indice] = texto.match(/^(\w+) = \$(\d+)$/) ?? [];
+    return columna ? fila[columna] === params[Number(indice) - 1] : true;
+  };
+
+  return separarPorAnd(condiciones).every((condicion) => {
+    const grupo = condicion.match(/^\((.+)\)$/);
+    if (grupo) {
+      return grupo[1]
+        .split(' OR ')
+        .some((alternativa) => igualdad(alternativa.trim()));
+    }
+    return igualdad(condicion);
+  });
+}
+
+/**
+ * Pool de PostgreSQL falso, en memoria, que implementa las consultas que usan
+ * los repositorios reales. Permite correr los tests e2e de la API sin levantar
+ * la base de datos, manteniendo los repositorios y las reglas de negocio reales.
+ *
+ * Si alguna consulta no esta implementada se lanza un error, para que un cambio
+ * en el SQL no pase inadvertido.
+ */
+export class FakePool {
+  readonly usuarios: Row[] = [];
+  readonly eventos: Row[] = [];
+  readonly entradas: Row[] = [];
+  readonly accesos: Row[] = [];
+  readonly sesiones_qr: Row[] = [];
+
+  async connect() {
+    return {
+      query: (text: string, params?: unknown[]) => this.query(text, params),
+      release: () => undefined,
+    };
+  }
+
+  async query(text: string, params: unknown[] = []): Promise<{ rows: Row[] }> {
+    const sql = normalizar(text);
+    const p = params;
+
+    if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)) {
+      return { rows: [] };
+    }
+
+    if (sql.startsWith('INSERT INTO usuarios')) {
+      return { rows: [this.insertUsuario(p)] };
+    }
+    if (sql.startsWith('UPDATE usuarios SET rol')) {
+      const user = this.usuarios.find(
+        (u) => u.id === p[1] && u.activo === true,
+      );
+      if (user) user.rol = p[0];
+      return { rows: user ? [user] : [] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM usuarios')) {
+      return { rows: this.consultaUsuarios(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO eventos')) {
+      return { rows: [this.insertEvento(p)] };
+    }
+    if (sql.startsWith('UPDATE eventos SET estado')) {
+      const evento = this.eventos.find((e) => e.id === p[1]);
+      if (evento) evento.estado = p[0];
+      return { rows: evento ? [evento] : [] };
+    }
+    if (sql.startsWith('UPDATE eventos SET')) {
+      const evento = this.updateEvento(sql, p);
+      return { rows: evento ? [evento] : [] };
+    }
+    if (sql.startsWith('DELETE FROM eventos')) {
+      const index = this.eventos.findIndex((e) => e.id === p[0]);
+      if (index === -1) return { rows: [] };
+      const [eliminado] = this.eventos.splice(index, 1);
+      return { rows: [eliminado] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM eventos')) {
+      return { rows: this.consultaEventos(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO accesos')) {
+      // resultado y detalle llegan como literales en el VALUES, no como params
+      const literales =
+        sql
+          .slice(sql.indexOf('VALUES'))
+          .match(/'([^']*)'/g)
+          ?.map((valor) => valor.slice(1, -1)) ?? [];
+      const acceso = {
+        id: randomUUID(),
+        entrada_id: p[0],
+        evento_id: p[1],
+        operador_id: p[2],
+        resultado: literales[0],
+        detalle: literales[1] ?? null,
+        created_at: new Date(),
+      };
+      this.accesos.push(acceso);
+      return { rows: [] };
+    }
+    if (sql.startsWith('INSERT INTO entradas')) {
+      return { rows: [this.insertEntrada(p)] };
+    }
+    if (sql.startsWith('UPDATE entradas SET status')) {
+      const entrada = this.updateEntrada(sql, p);
+      return { rows: entrada ? [entrada] : [] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM entradas')) {
+      return { rows: this.consultaEntradas(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO sesiones_qr')) {
+      return { rows: [this.insertSesionQr(p)] };
+    }
+    if (sql.startsWith('UPDATE sesiones_qr SET status =')) {
+      if (sql.includes("'approved'")) {
+        const sesion = this.sesiones_qr.find(
+          (s) =>
+            s.id === p[1] &&
+            s.token === p[2] &&
+            s.status === 'pending' &&
+            new Date(s.expires_at as string) > new Date(),
+        );
+        if (sesion) {
+          sesion.status = 'approved';
+          sesion.usuario_id = p[0];
+        }
+        return { rows: sesion ? [sesion] : [] };
+      }
+      const sesion = this.sesiones_qr.find((s) => s.id === p[0]);
+      if (sesion) sesion.status = 'expired';
+      return { rows: [] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM sesiones_qr')) {
+      const sesion = this.sesiones_qr.find((s) => s.id === p[0]) ?? null;
+      if (
+        sesion &&
+        sesion.status === 'pending' &&
+        new Date() > new Date(sesion.expires_at as string)
+      ) {
+        sesion.status = 'expired';
+      }
+      return { rows: sesion ? [sesion] : [] };
+    }
+
+    throw new Error(`FakePool: consulta no implementada -> ${sql}`);
+  }
+
+  private consultaUsuarios(sql: string, p: unknown[]): Row[] {
+    const activos = this.usuarios.filter((u) => u.activo === true);
+
+    if (sql.includes('WHERE email = $1')) {
+      const user = activos.find((u) => u.email === String(p[0]).toLowerCase());
+      return user ? [user] : [];
+    }
+    if (sql.includes('WHERE id = $1')) {
+      const user = activos.find((u) => u.id === p[0]);
+      return user ? [user] : [];
+    }
+    const filtro = sql.match(/rol = \$(\d+)/);
+    const filtrados = filtro
+      ? activos.filter((u) => u.rol === p[Number(filtro[1]) - 1])
+      : activos;
+    return [...filtrados].sort(
+      (a, b) =>
+        (b.created_at as Date).getTime() - (a.created_at as Date).getTime(),
+    );
+  }
+
+  private insertUsuario(p: unknown[]): Row {
+    const user: Row = {
+      id: randomUUID(),
+      email: String(p[0]).toLowerCase(),
+      password_hash: p[1],
+      nombre: p[2],
+      rol: p[3],
+      activo: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    this.usuarios.push(user);
+    return user;
+  }
+
+  private insertEvento(p: unknown[]): Row {
+    const evento: Row = {
+      id: randomUUID(),
+      organizador_id: p[0],
+      nombre: p[1],
+      descripcion: p[2],
+      lugar: p[3],
+      fecha_hora: p[4],
+      aforo: p[5],
+      imagen_url: p[6],
+      estado: 'borrador',
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    this.eventos.push(evento);
+    return evento;
+  }
+
+  private updateEvento(sql: string, p: unknown[]): Row | null {
+    const id = p[p.length - 1];
+    const evento = this.eventos.find((e) => e.id === id);
+    if (!evento) return null;
+
+    for (const [, columna, indice] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
+      evento[columna] = p[Number(indice) - 1];
+    }
+    evento.updated_at = new Date();
+    return evento;
+  }
+
+  private insertEntrada(p: unknown[]): Row {
+    const ttlHoras = Number(p[2] ?? 24);
+    const entrada: Row = {
+      id: randomUUID(),
+      token: randomUUID(),
+      evento_id: p[0],
+      titular_id: p[1],
+      status: 'valida',
+      created_at: new Date(),
+      expires_at: new Date(Date.now() + ttlHoras * HORA_MS),
+      used_at: null,
+    };
+    this.entradas.push(entrada);
+    return entrada;
+  }
+
+  private updateEntrada(sql: string, p: unknown[]): Row | null {
+    const entrada = this.entradas.find((e) => e.id === p[0]);
+    if (!entrada) return null;
+    if (sql.includes('used_at')) {
+      entrada.status = 'usada';
+      entrada.used_at = new Date();
+    } else {
+      entrada.status = 'expirada';
+    }
+    return entrada;
+  }
+
+  private consultaEventos(sql: string, p: unknown[]): Row[] {
+    if (sql.includes('FROM eventos WHERE id = $1')) {
+      const evento = this.eventos.find((e) => e.id === p[0]);
+      return evento ? [evento] : [];
+    }
+    if (sql.includes('COUNT(*)::text')) {
+      const count = this.entradas.filter((e) => e.evento_id === p[0]).length;
+      return [{ count: String(count) }];
+    }
+
+    const condiciones = sql.includes('WHERE')
+      ? sql.slice(sql.indexOf('WHERE') + 5, sql.indexOf('ORDER BY'))
+      : '';
+    const eventos = this.eventos.filter((evento) =>
+      cumple(evento, condiciones, p),
+    );
+
+    return eventos.sort(
+      (a, b) =>
+        new Date(a.fecha_hora as string).getTime() -
+        new Date(b.fecha_hora as string).getTime(),
+    );
+  }
+
+  private consultaEntradas(sql: string, p: unknown[]): Row[] {
+    if (sql.includes('WHERE token = $1')) {
+      const entrada = this.entradas.find((e) => e.token === p[0]);
+      return entrada ? [entrada] : [];
+    }
+    if (sql.includes('WHERE id = $1')) {
+      const entrada = this.entradas.find((e) => e.id === p[0]);
+      return entrada ? [entrada] : [];
+    }
+    if (sql.includes('COUNT(*)::int AS emitidas')) {
+      const delEvento = this.entradas.filter((e) => e.evento_id === p[0]);
+      return [
+        {
+          emitidas: delEvento.length,
+          validas: delEvento.filter((e) => e.status === 'valida').length,
+          usadas: delEvento.filter((e) => e.status === 'usada').length,
+          expiradas: delEvento.filter((e) => e.status === 'expirada').length,
+        },
+      ];
+    }
+    if (sql.includes('COUNT(*)::text')) {
+      const count = this.entradas.filter((e) => e.evento_id === p[0]).length;
+      return [{ count: String(count) }];
+    }
+
+    const condiciones = sql.includes('WHERE')
+      ? sql.slice(sql.indexOf('WHERE') + 5, sql.indexOf('ORDER BY'))
+      : '';
+    const entradas = this.entradas.filter((entrada) =>
+      cumple(entrada, condiciones, p),
+    );
+
+    return entradas.sort(
+      (a, b) =>
+        (b.created_at as Date).getTime() - (a.created_at as Date).getTime(),
+    );
+  }
+
+  private insertSesionQr(p: unknown[]): Row {
+    const ttlMinutos = Number(p[0] ?? 2);
+    const sesion: Row = {
+      id: randomUUID(),
+      token: randomUUID(),
+      usuario_id: null,
+      status: 'pending',
+      created_at: new Date(),
+      expires_at: new Date(Date.now() + ttlMinutos * 60 * 1000),
+    };
+    this.sesiones_qr.push(sesion);
+    return sesion;
+  }
+
+  async crearUsuario(params: {
+    email: string;
+    password: string;
+    nombre?: string;
+    rol?: string;
+  }): Promise<Usuario> {
+    const { rows } = await this.query(
+      'INSERT INTO usuarios (email, password_hash, nombre, rol) VALUES ($1, $2, $3, $4) RETURNING *',
+      [
+        params.email.toLowerCase(),
+        bcrypt.hashSync(params.password, 10),
+        params.nombre ?? params.email.split('@')[0],
+        params.rol ?? 'participant',
+      ],
+    );
+    return rows[0] as unknown as Usuario;
+  }
+
+  async crearEvento(params: {
+    organizador_id: string;
+    nombre?: string;
+    lugar?: string;
+    fecha_hora?: string;
+    aforo?: number;
+    estado?: string;
+  }): Promise<Evento> {
+    const { rows } = await this.query(
+      'INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, aforo, imagen_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      [
+        params.organizador_id,
+        params.nombre ?? 'Evento de prueba',
+        null,
+        params.lugar ?? 'Aula 1',
+        new Date(params.fecha_hora ?? '2030-06-01T18:00:00Z'),
+        params.aforo ?? 10,
+        null,
+      ],
+    );
+    const evento = rows[0];
+    evento.estado = params.estado ?? 'borrador';
+    return evento as unknown as Evento;
+  }
+}

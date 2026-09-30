@@ -22,7 +22,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       throw new UnauthorizedException('No autenticado');
     }
     const request = context.switchToHttp().getRequest<Request>();
-    request.user = user;
-    return user;
+    request.user = user as Express.User;
+    return user as TUser;
   }
 }

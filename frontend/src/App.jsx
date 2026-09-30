@@ -48,9 +48,10 @@ function App() {
   }
 
   // Restaurar sesion al montar
+  const { refreshSession } = auth
   useEffect(() => {
-    auth.refreshSession()
-  }, [])
+    refreshSession()
+  }, [refreshSession])
 
   // Ctrl+K / Cmd+K global
   useEffect(() => {

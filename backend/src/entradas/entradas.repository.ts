@@ -21,10 +21,12 @@ export class EntradasRepository {
     ttlHours = 24,
   ): Promise<Entrada> {
     return transaction(this.pool, async (client: PoolClient) => {
-      const evento = await client.query(
-        'SELECT aforo, estado FROM eventos WHERE id = $1 FOR UPDATE',
-        [evento_id],
-      );
+      const evento = await client.query<{
+        aforo: number;
+        estado: string;
+      }>('SELECT aforo, estado FROM eventos WHERE id = $1 FOR UPDATE', [
+        evento_id,
+      ]);
       if (evento.rows.length === 0) {
         throw new Error('EVENTO_NO_ENCONTRADO');
       }
@@ -32,12 +34,12 @@ export class EntradasRepository {
         throw new Error('EVENTO_NO_PUBLICADO');
       }
 
-      const aforo = evento.rows[0].aforo as number;
-      const countResult = await client.query(
+      const aforo = evento.rows[0].aforo;
+      const countResult = await client.query<{ emitidas: number }>(
         'SELECT COUNT(*)::int AS emitidas FROM entradas WHERE evento_id = $1',
         [evento_id],
       );
-      const emitidas = countResult.rows[0].emitidas as number;
+      const emitidas = countResult.rows[0].emitidas;
       if (emitidas >= aforo) {
         throw new Error('AFORO_COMPLETO');
       }

@@ -19,7 +19,7 @@
 | [stack.md](stack.md) | Stack tecnológico y justificación | Completado (S2) |
 | [decisiones.md](decisiones.md) | Registro de decisiones de diseño (ADR) | Completado (S2) |
 | [instalacion.md](instalacion.md) | Instalación local; Docker en S6 | Completado (S2, se amplia en S6) |
-| [pruebas.md](pruebas.md) | Plan de pruebas y suite automatizada | Pendiente (S4–S6) |
+| [pruebas.md](pruebas.md) | Plan de pruebas y suite automatizada | En curso (backend cubierto en S3) |
 
 ## Estado de avance
 

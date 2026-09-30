@@ -18,8 +18,6 @@ const NAV = [
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
-
 const PHONE_SCREEN = '/Diseños/app-login-timeqr.png'
 
 function PhoneMockup() {
@@ -258,8 +256,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
-  const [canScrollPrev, setCanScrollPrev] = useState(false)
-  const [canScrollNext, setCanScrollNext] = useState(true)
+  const [, setCanScrollPrev] = useState(false)
+  const [, setCanScrollNext] = useState(true)
 
   const updateArrows = () => {
     const [prev, next] = computeArrowState(gridRef.current)
@@ -936,6 +934,9 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
   }, [])
 
   useEffect(() => {
+    // Carga inicial de datos desde la API: setState ocurre tras el await,
+    // por lo que no hay render en cascada sincronico.
+    // oxlint-disable-next-line react/set-state-in-effect
     loadEventos()
   }, [loadEventos])
 
