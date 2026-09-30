@@ -1,9 +1,9 @@
-import { Module } from '@nestjs/common'
-import { QrLoginService } from './qr-login.service'
-import { QrLoginController } from './qr-login.controller'
-import { QrLoginRepository } from './qr-login.repository'
-import { UsersModule } from '../users/users.module'
-import { AuthModule } from '../auth/auth.module'
+import { Module } from '@nestjs/common';
+import { QrLoginService } from './qr-login.service';
+import { QrLoginController } from './qr-login.controller';
+import { QrLoginRepository } from './qr-login.repository';
+import { UsersModule } from '../users/users.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [UsersModule, AuthModule],

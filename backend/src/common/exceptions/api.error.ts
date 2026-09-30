@@ -1,8 +1,8 @@
 export class ApiError extends Error {
-  status: number
+  status: number;
   constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-    this.name = 'ApiError'
+    super(message);
+    this.status = status;
+    this.name = 'ApiError';
   }
 }

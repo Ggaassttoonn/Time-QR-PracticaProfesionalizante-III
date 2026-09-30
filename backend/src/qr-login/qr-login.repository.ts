@@ -1,16 +1,19 @@
-import { Injectable, Inject } from '@nestjs/common'
-import { Pool, QueryResultRow } from 'pg'
-import { SesionQr } from '../common/domain.types'
+import { Injectable, Inject } from '@nestjs/common';
+import { Pool, QueryResultRow } from 'pg';
+import { SesionQr } from '../common/domain.types';
 
-const TTL_MINUTES = 2
+const TTL_MINUTES = 2;
 
 @Injectable()
 export class QrLoginRepository {
   constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
 
-  private async query<T extends QueryResultRow>(text: string, params?: unknown[]): Promise<T[]> {
-    const result = await this.pool.query<T>(text, params)
-    return result.rows
+  private async query<T extends QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ): Promise<T[]> {
+    const result = await this.pool.query<T>(text, params);
+    return result.rows;
   }
 
   async create(): Promise<SesionQr> {
@@ -19,32 +22,42 @@ export class QrLoginRepository {
        VALUES (gen_random_uuid(), NOW() + ($1 * interval '1 minute'))
        RETURNING *`,
       [TTL_MINUTES],
-    )
-    return rows[0]
+    );
+    return rows[0];
   }
 
   async findById(id: string): Promise<SesionQr | null> {
     const rows = await this.query<SesionQr>(
       `SELECT * FROM sesiones_qr WHERE id = $1`,
       [id],
-    )
-    const session = rows[0]
-    if (!session) return null
-    if (session.status === 'pending' && new Date() > new Date(session.expires_at)) {
-      await this.query(`UPDATE sesiones_qr SET status = 'expired' WHERE id = $1`, [id])
-      return { ...session, status: 'expired' }
+    );
+    const session = rows[0];
+    if (!session) return null;
+    if (
+      session.status === 'pending' &&
+      new Date() > new Date(session.expires_at)
+    ) {
+      await this.query(
+        `UPDATE sesiones_qr SET status = 'expired' WHERE id = $1`,
+        [id],
+      );
+      return { ...session, status: 'expired' };
     }
-    return session
+    return session;
   }
 
-  async approve(id: string, token: string, usuario_id: string): Promise<SesionQr | null> {
+  async approve(
+    id: string,
+    token: string,
+    usuario_id: string,
+  ): Promise<SesionQr | null> {
     const rows = await this.query<SesionQr>(
       `UPDATE sesiones_qr
        SET status = 'approved', usuario_id = $1
        WHERE id = $2 AND token = $3 AND status = 'pending' AND expires_at > NOW()
        RETURNING *`,
       [usuario_id, id, token],
-    )
-    return rows[0] ?? null
+    );
+    return rows[0] ?? null;
   }
 }

@@ -1091,3 +1091,434 @@
     align-items: flex-start;
   }
 }
+
+/* — Buscador de eventos · adaptado de Uiverse.io (DipeshPun91) — */
+.dash-rip-strip .event-search {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 420px;
+  background: var(--panel-bg);
+  padding: 0.4rem 0.75rem;
+  border-radius: 30px;
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: all 0.3s ease;
+  font-family: var(--sans);
+}
+
+.dash-rip-strip .event-search:hover {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px var(--text-faint);
+}
+
+.dash-rip-strip .event-search:focus-within {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 15px rgba(0, 0, 0, 0.25);
+}
+
+.dash-rip-strip .event-search .InputContainer {
+  display: flex;
+  align-items: center;
+  flex-grow: 1;
+  gap: 0.6rem;
+}
+
+.dash-rip-strip .event-search .input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 0.95rem;
+  background: none;
+  color: var(--text);
+  padding: 0.4rem 0;
+  font-family: var(--sans);
+  text-transform: none;
+}
+
+.dash-rip-strip .event-search .input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.dash-rip-strip .event-search .input:focus::placeholder {
+  opacity: 0.5;
+}
+
+.dash-rip-strip .event-search .searchIcon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: var(--text-faint);
+  transition: fill 0.2s ease;
+}
+
+.dash-rip-strip .event-search:focus-within .searchIcon {
+  fill: var(--accent);
+}
+
+.dash-rip-strip .event-search .border {
+  width: 1px;
+  height: 20px;
+  flex: none;
+  background-color: var(--border);
+  margin: 0 0.5rem;
+}
+
+.dash-rip-strip .event-search .micButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.dash-rip-strip .event-search .micButton:hover {
+  background-color: var(--accent-soft);
+}
+
+.dash-rip-strip .event-search .micIcon {
+  width: 15px;
+  height: 15px;
+  fill: var(--text-faint);
+  transition: fill 0.2s ease;
+}
+
+.dash-rip-strip .event-search .micButton:hover .micIcon {
+  fill: var(--accent);
+}
+
+.dash-rip-strip .event-search .micButton.is-listening .micIcon {
+  fill: var(--accent);
+  animation: micPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.event-search-error {
+  flex-basis: 100%;
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+[data-theme='light'] .dash-rip-strip .event-search {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px #c4c4c4, 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='light'] .dash-rip-strip .event-search:hover,
+[data-theme='light'] .dash-rip-strip .event-search:focus-within {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 1px #9a9a9a, 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 760px) {
+  .dash-rip-strip .event-search {
+    max-width: 100%;
+  }
+}
+
+/* — Botón editar imagen por tarjeta — */
+.dash-rip-strip .grid__item {
+  position: relative;
+}
+
+.event-edit-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+  padding: 0;
+}
+
+.event-edit-btn:hover {
+  background: var(--accent);
+  color: var(--bg);
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+/* — Modal editar imagen de evento — */
+.event-edit-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.event-edit-modal__card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 1.5rem;
+  color: var(--text);
+}
+
+.event-edit-modal__close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s ease, color 0.2s ease;
+  padding: 0;
+}
+
+.event-edit-modal__close:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.event-edit-modal__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.event-edit-modal__name {
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.event-edit-modal__preview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
+.event-edit-modal__file {
+  display: none;
+}
+
+.event-edit-modal__file-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.event-edit-modal__file-label:hover {
+  border-color: var(--accent);
+}
+
+.event-edit-modal__error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 0.75rem 0 0;
+}
+
+.event-edit-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.event-edit-modal .confirm-btn,
+.event-edit-modal .cancel-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.event-edit-modal .confirm-btn {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.event-edit-modal .confirm-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.event-edit-modal .cancel-btn {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.event-edit-modal .cancel-btn:hover {
+  background: var(--border);
+}
+
+/* — Botón de alta en el heading del contenedor — */
+.rip .heading__group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.event-new-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.95rem;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.event-new-btn:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+/* — Acciones por tarjeta (editar imagen / borrar) — */
+.event-item-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.event-item-actions .event-edit-btn {
+  position: static;
+  width: 34px;
+  height: 34px;
+}
+
+.event-delete-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  opacity: 0.85;
+  padding: 0;
+  transition: background 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.event-delete-btn:hover {
+  background: var(--danger);
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+/* — Formulario del modal de alta — */
+.event-form-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  margin-bottom: 0.75rem;
+}
+
+.event-form-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--panel-bg);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.event-form-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.event-edit-modal__card {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.event-edit-modal .confirm-btn--danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.event-delete-warning {
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  margin: 0 0 0.5rem;
+}
+
+.event-search-empty {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  color: var(--text-faint);
+  font-size: 0.9rem;
+  text-align: center;
+}

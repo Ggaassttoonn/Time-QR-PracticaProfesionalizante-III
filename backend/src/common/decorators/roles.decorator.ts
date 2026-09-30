@@ -1,5 +1,5 @@
-import { SetMetadata } from '@nestjs/common'
-import { Rol } from '../domain.types'
+import { SetMetadata } from '@nestjs/common';
+import { Rol } from '../domain.types';
 
-export const ROLES_KEY = 'roles'
-export const Roles = (...roles: Rol[]) => SetMetadata(ROLES_KEY, roles)
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: Rol[]) => SetMetadata(ROLES_KEY, roles);

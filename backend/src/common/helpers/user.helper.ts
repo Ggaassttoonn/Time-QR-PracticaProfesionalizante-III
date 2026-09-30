@@ -1,4 +1,4 @@
-import { Usuario, UsuarioPublico } from '../domain.types'
+import { Usuario, UsuarioPublico } from '../domain.types';
 
 export function toPublicUser(user: Usuario): UsuarioPublico {
   return {
@@ -6,5 +6,5 @@ export function toPublicUser(user: Usuario): UsuarioPublico {
     email: user.email,
     name: user.nombre,
     rol: user.rol,
-  }
+  };
 }

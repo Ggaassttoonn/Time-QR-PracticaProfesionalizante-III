@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import Brand from './Brand'
 import AdminNav from './AdminNav'
+import { listEventos, uploadEventoImagen, createEvento, deleteEvento } from '../api/client'
 import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -14,7 +15,7 @@ const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Entradas', href: '#', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
-  { label: 'Admins', href: '/usuarios', d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
+  { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
@@ -72,18 +73,198 @@ const SHANE_CONFIG = {
 
 const lerp = (a, b, t) => a + (b - a) * t
 
-function ShaneWeberStrip() {
+const normalizeText = (value) =>
+  (value ?? '')
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+const computeArrowState = (el) => {
+  if (!el) return [false, false]
+  return [el.scrollLeft > 8, el.scrollLeft + el.clientWidth < el.scrollWidth - 8]
+}
+
+const SpeechRecognitionAPI =
+  typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
+
+function ImageEditModal({ evento, onClose, onSaved }) {
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(evento.imagen_url || '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  function onFileSelected(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (!f.type.startsWith('image/')) {
+      setError('Solo se permiten imágenes')
+      return
+    }
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    setError('')
+  }
+
+  async function handleSave() {
+    if (!file) return
+    setBusy(true)
+    setError('')
+    try {
+      await uploadEventoImagen(evento.id, file)
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'No se pudo subir la imagen')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`Editar imagen de ${evento.nombre}`}>
+      <div className="event-edit-modal__card">
+        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">✕</button>
+        <h3 className="event-edit-modal__title">Cambiar imagen</h3>
+        <p className="event-edit-modal__name">{evento.nombre}</p>
+        {preview ? (
+          <img className="event-edit-modal__preview" src={preview} alt={evento.nombre} />
+        ) : (
+          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+        )}
+        <label className="event-edit-modal__file-label">
+          Elegir archivo
+          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
+        </label>
+        {error && <p className="event-edit-modal__error">{error}</p>}
+        <div className="event-edit-modal__actions">
+          <button type="button" className="confirm-btn" onClick={handleSave} disabled={!file || busy}>
+            {busy ? 'Subiendo…' : 'Guardar'}
+          </button>
+          <button type="button" className="cancel-btn" onClick={onClose}>Cancelar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CreateEventoModal({ onClose, onCreated }) {
+  const [form, setForm] = useState({ nombre: '', lugar: '', fecha_hora: '', aforo: '' })
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  function setField(name) {
+    return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
+  }
+
+  function onFileSelected(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (!f.type.startsWith('image/')) {
+      setError('Solo se permiten imágenes')
+      return
+    }
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    setError('')
+  }
+
+  async function handleSave() {
+    if (!form.nombre.trim() || !form.lugar.trim() || !form.fecha_hora || !form.aforo) {
+      setError('Completá nombre, lugar, fecha y aforo')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const { evento } = await createEvento({
+        nombre: form.nombre.trim(),
+        lugar: form.lugar.trim(),
+        fecha_hora: new Date(form.fecha_hora).toISOString(),
+        aforo: Number(form.aforo),
+      })
+      if (file) {
+        try {
+          await uploadEventoImagen(evento.id, file)
+        } catch {
+          setError('Evento creado, pero la imagen no se pudo subir')
+          setBusy(false)
+          onCreated()
+          return
+        }
+      }
+      onCreated()
+    } catch (err) {
+      setError(err.message || 'No se pudo crear el evento')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label="Nuevo evento">
+      <div className="event-edit-modal__card">
+        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">✕</button>
+        <h3 className="event-edit-modal__title">Nuevo evento</h3>
+
+        {preview ? (
+          <img className="event-edit-modal__preview" src={preview} alt="Vista previa" />
+        ) : (
+          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+        )}
+
+        <label className="event-form-label">
+          Nombre *
+          <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={160} />
+        </label>
+        <label className="event-form-label">
+          Lugar *
+          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} />
+        </label>
+        <label className="event-form-label">
+          Fecha y hora *
+          <input className="event-form-input" type="datetime-local" value={form.fecha_hora} onChange={setField('fecha_hora')} />
+        </label>
+        <label className="event-form-label">
+          Aforo *
+          <input className="event-form-input" type="number" min="1" value={form.aforo} onChange={setField('aforo')} />
+        </label>
+
+        <label className="event-edit-modal__file-label">
+          Imagen
+          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
+        </label>
+        {error && <p className="event-edit-modal__error">{error}</p>}
+        <div className="event-edit-modal__actions">
+          <button type="button" className="confirm-btn" onClick={handleSave} disabled={busy}>
+            {busy ? 'Guardando…' : 'Crear evento'}
+          </button>
+          <button type="button" className="cancel-btn" onClick={onClose}>Cancelar</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {} }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
+  const [editTarget, setEditTarget] = useState(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [query, setQuery] = useState('')
+  const [listening, setListening] = useState(false)
+  const [voiceError, setVoiceError] = useState('')
   const [canScrollPrev, setCanScrollPrev] = useState(false)
   const [canScrollNext, setCanScrollNext] = useState(true)
 
   const updateArrows = () => {
-    const el = gridRef.current
-    if (!el) return
-    setCanScrollPrev(el.scrollLeft > 8)
-    setCanScrollNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 8)
+    const [prev, next] = computeArrowState(gridRef.current)
+    setCanScrollPrev(prev)
+    setCanScrollNext(next)
   }
 
   const scroll = (dir) => {
@@ -372,11 +553,161 @@ function ShaneWeberStrip() {
 
   const handleItemClick = (e) => { apiRef.current?.open(e.currentTarget) }
 
+  const recognitionRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort?.()
+      recognitionRef.current = null
+    }
+  }, [])
+
+  function stopListening() {
+    recognitionRef.current?.stop?.()
+    recognitionRef.current = null
+    setListening(false)
+  }
+
+  function toggleVoiceSearch() {
+    if (!SpeechRecognitionAPI) {
+      setVoiceError('La búsqueda por voz no está soportada en este navegador')
+      return
+    }
+    if (listening) {
+      stopListening()
+      return
+    }
+
+    const recognition = new SpeechRecognitionAPI()
+    recognition.lang = 'es-AR'
+    recognition.continuous = false
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript ?? ''
+      setQuery(transcript.trim())
+      setVoiceError('')
+    }
+    recognition.onerror = (event) => {
+      setVoiceError(
+        event.error === 'not-allowed'
+          ? 'Necesitás permitir el uso del micrófono'
+          : 'No se pudo escuchar, probá de nuevo',
+      )
+    }
+    recognition.onend = () => {
+      recognitionRef.current = null
+      setListening(false)
+    }
+
+    recognitionRef.current = recognition
+    setVoiceError('')
+    setListening(true)
+    try {
+      recognition.start()
+    } catch {
+      recognitionRef.current = null
+      setListening(false)
+      setVoiceError('No se pudo iniciar la búsqueda por voz')
+    }
+  }
+
+  const canManage = (ownerId) =>
+    Boolean(user) && (user.rol === 'admin' || user.id === ownerId)
+
+  async function handleDelete() {
+    if (!confirmDelete) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteEvento(confirmDelete.id)
+      setConfirmDelete(null)
+      setDeleting(false)
+      onEventosUpdated()
+    } catch (err) {
+      setDeleteError(err.message || 'No se pudo borrar el evento')
+      setDeleting(false)
+    }
+  }
+
+  const allItems =
+    eventos.length > 0
+      ? eventos.map((ev, i) => ({
+          key: ev.id,
+          id: ev.id,
+          ownerId: ev.organizador_id,
+          title: ev.nombre,
+          desc: ev.lugar
+            ? `${ev.lugar} · ${new Date(ev.fecha_hora).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`
+            : '',
+          img: ev.imagen_url || SHANE_IMAGES[i % SHANE_IMAGES.length],
+        }))
+      : SHANE_ITEMS.map((item, i) => ({
+          key: `demo-${i}`,
+          id: null,
+          ownerId: null,
+          title: item.title,
+          desc: item.desc,
+          img: SHANE_IMAGES[i % SHANE_IMAGES.length],
+        }))
+
+  const search = normalizeText(query)
+  const items = search
+    ? allItems.filter((item) => normalizeText(item.title).includes(search))
+    : allItems
+
+  useEffect(() => {
+    const el = gridRef.current
+    if (!el) return
+    el.scrollLeft = 0
+    const [prev, next] = computeArrowState(el)
+    setCanScrollPrev(prev)
+    setCanScrollNext(next)
+  }, [query])
+
   return (
     <section id="eventos" className="rip loading dash-rip-strip" ref={ripRef} aria-label="Eventos — Repeating Image Transition">
       <div className="rip-gallery">
         <div className="heading">
-          <h2 className="heading__title">Eventos</h2>
+          <div className="heading__group">
+            <h2 className="heading__title">Eventos</h2>
+            {canEdit && (
+              <button type="button" className="event-new-btn" onClick={() => setCreateOpen(true)}>
+                + Nuevo evento
+              </button>
+            )}
+          </div>
+          <div className="event-search" role="search">
+            <div className="InputContainer">
+              <svg className="searchIcon" width="20px" viewBox="0 0 24 24" height="20px" xmlns="http://www.w3.org/2000/svg">
+                <path fill="none" d="M0 0h24v24H0z"></path>
+                <path d="M15.5 14h-.79l-.28-.27A6.518 6.518 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
+              </svg>
+              <input
+                className="input"
+                id="search-input"
+                placeholder="Buscar por nombre..."
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Buscar evento por nombre"
+              />
+            </div>
+            <div className="border"></div>
+            <button
+              aria-label={listening ? 'Detener búsqueda por voz' : 'Búsqueda por voz'}
+              aria-pressed={listening}
+              className={`micButton${listening ? ' is-listening' : ''}`}
+              onClick={toggleVoiceSearch}
+              type="button"
+            >
+              <svg width="20px" viewBox="0 0 384 512" height="20px" className="micIcon" xmlns="http://www.w3.org/2000/svg">
+                <path d="M192 0C139 0 96 43 96 96V256c0 53 43 96 96 96s96-43 96-96V96c0-53-43-96-96-96zM64 216c0-13.3-10.7-24-24-24s-24 10.7-24 24v40c0 89.1 66.2 162.7 152 174.4V464H120c-13.3 0-24 10.7-24 24s10.7 24 24 24h72 72c13.3 0 24-10.7 24-24s-10.7-24-24-24H216V430.4c85.8-11.7 152-85.3 152-174.4V216z"></path>
+              </svg>
+            </button>
+          </div>
+          {voiceError && <p className="event-search-error">{voiceError}</p>}
         </div>
         <div className="event-slider-wrap">
           <button
@@ -389,18 +720,57 @@ function ShaneWeberStrip() {
             ‹
           </button>
           <div className="grid" ref={gridRef}>
-            {SHANE_ITEMS.map((item, i) => {
-              const src = SHANE_IMAGES[i % SHANE_IMAGES.length]
-              return (
-                <figure key={`${item.title}-${i}`} className="grid__item" role="img" aria-labelledby={`shane-cap-${i}`} onClick={handleItemClick}>
-                  <div className="grid__item-image" style={{ backgroundImage: `url(${src})` }} />
-                  <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
-                    <h3>{item.title}</h3>
-                    <p>{item.desc}</p>
-                  </figcaption>
-                </figure>
-              )
-            })}
+            {items.length === 0 && (
+              <p className="event-search-empty">Sin resultados para “{query.trim()}”</p>
+            )}
+            {items.map((item, i) => (
+              <figure
+                key={item.key}
+                className="grid__item"
+                role="img"
+                aria-labelledby={`shane-cap-${i}`}
+                onClick={handleItemClick}
+              >
+                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})` }} />
+                {canEdit && item.id && canManage(item.ownerId) && (
+                  <div className="event-item-actions">
+                    <button
+                      type="button"
+                      className="event-edit-btn"
+                      aria-label={`Editar imagen de ${item.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        const target = eventos.find((ev) => ev.id === item.id) ?? { id: item.id, nombre: item.title, imagen_url: item.img }
+                        setEditTarget(target)
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="event-delete-btn"
+                      aria-label={`Borrar ${item.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDeleteError('')
+                        setConfirmDelete(eventos.find((ev) => ev.id === item.id) ?? { id: item.id, nombre: item.title })
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                  </div>
+                )}
+                <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </figcaption>
+              </figure>
+            ))}
           </div>
           <button
             className="slider-arrow slider-arrow--next"
@@ -450,6 +820,41 @@ function ShaneWeberStrip() {
           <button type="button" className="panel__close" aria-label="Close preview">Close</button>
         </figcaption>
       </figure>
+      {editTarget && (
+        <ImageEditModal
+          evento={editTarget}
+          onClose={() => setEditTarget(null)}
+          onSaved={() => {
+            setEditTarget(null)
+            onImagenUpdated()
+          }}
+        />
+      )}
+      {createOpen && (
+        <CreateEventoModal
+          onClose={() => setCreateOpen(false)}
+          onCreated={() => {
+            setCreateOpen(false)
+            onEventosUpdated()
+          }}
+        />
+      )}
+      {confirmDelete && (
+        <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label="Borrar evento">
+          <div className="event-edit-modal__card">
+            <h3 className="event-edit-modal__title">Borrar evento</h3>
+            <p className="event-edit-modal__name">{confirmDelete.nombre}</p>
+            <p className="event-delete-warning">Esta acción no se puede deshacer.</p>
+            {deleteError && <p className="event-edit-modal__error">{deleteError}</p>}
+            <div className="event-edit-modal__actions">
+              <button type="button" className="confirm-btn confirm-btn--danger" onClick={handleDelete} disabled={deleting}>
+                {deleting ? 'Borrando…' : 'Borrar'}
+              </button>
+              <button type="button" className="cancel-btn" onClick={() => setConfirmDelete(null)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -514,11 +919,27 @@ function TiltFooter() {
   )
 }
 
-export default function DashboardView({ user: _user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function DashboardView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const scrollParallax = useScrollParallax(0.22)
   const mouse = useMouseParallax(10)
   const [isFlipping, setIsFlipping] = useState(false)
   const [circle, setCircle] = useState({ x: 50, y: 50 })
+  const [eventos, setEventos] = useState([])
+
+  const loadEventos = useCallback(async () => {
+    try {
+      const res = await listEventos()
+      setEventos(res.eventos ?? [])
+    } catch {
+      setEventos([])
+    }
+  }, [])
+
+  useEffect(() => {
+    loadEventos()
+  }, [loadEventos])
+
+  const canEditEventos = user?.rol === 'admin' || user?.rol === 'organizer'
 
   function handleThemeToggle(e) {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -531,7 +952,7 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
   }
 
   const pathname = window.location.pathname
-  const navItems = NAV.map((item) => ({
+  const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
@@ -615,7 +1036,13 @@ export default function DashboardView({ user: _user, onLogout, theme, onOpenPale
           </div>
         </div>
 
-        <ShaneWeberStrip />
+        <ShaneWeberStrip
+          eventos={eventos}
+          canEdit={canEditEventos}
+          user={user}
+          onImagenUpdated={loadEventos}
+          onEventosUpdated={loadEventos}
+        />
 
         <TiltFooter />
 

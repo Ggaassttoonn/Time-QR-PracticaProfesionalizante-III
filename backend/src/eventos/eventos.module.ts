@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common'
-import { EventosService } from './eventos.service'
-import { EventosController } from './eventos.controller'
-import { EventosRepository } from './eventos.repository'
+import { Module } from '@nestjs/common';
+import { EventosService } from './eventos.service';
+import { EventosController } from './eventos.controller';
+import { EventosRepository } from './eventos.repository';
 
 @Module({
   providers: [EventosService, EventosRepository],

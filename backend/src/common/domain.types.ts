@@ -1,75 +1,75 @@
-export type Rol = 'admin' | 'organizer' | 'staff' | 'participant'
-export type EventoEstado = 'borrador' | 'publicado' | 'cancelado'
-export type EntradaStatus = 'valida' | 'usada' | 'expirada'
-export type AccesoResultado = 'aceptada' | 'rechazada' | 'usada' | 'expirada'
-export type SesionQrStatus = 'pending' | 'approved' | 'expired'
+export type Rol = 'admin' | 'organizer' | 'staff' | 'participant';
+export type EventoEstado = 'borrador' | 'publicado' | 'cancelado';
+export type EntradaStatus = 'valida' | 'usada' | 'expirada';
+export type AccesoResultado = 'aceptada' | 'rechazada' | 'usada' | 'expirada';
+export type SesionQrStatus = 'pending' | 'approved' | 'expired';
 
 export type Usuario = {
-  id: string
-  email: string
-  password_hash: string
-  nombre: string
-  rol: Rol
-  activo: boolean
-  created_at: Date
-  updated_at: Date
-}
+  id: string;
+  email: string;
+  password_hash: string;
+  nombre: string;
+  rol: Rol;
+  activo: boolean;
+  created_at: Date;
+  updated_at: Date;
+};
 
 export type UsuarioPublico = {
-  id: string
-  email: string
-  name: string
-  rol: Rol
-}
+  id: string;
+  email: string;
+  name: string;
+  rol: Rol;
+};
 
 export type Evento = {
-  id: string
-  organizador_id: string
-  nombre: string
-  descripcion: string | null
-  lugar: string
-  fecha_hora: Date
-  aforo: number
-  imagen_url: string | null
-  estado: EventoEstado
-  created_at: Date
-  updated_at: Date
-}
+  id: string;
+  organizador_id: string;
+  nombre: string;
+  descripcion: string | null;
+  lugar: string;
+  fecha_hora: Date;
+  aforo: number;
+  imagen_url: string | null;
+  estado: EventoEstado;
+  created_at: Date;
+  updated_at: Date;
+};
 
 export type Entrada = {
-  id: string
-  token: string
-  evento_id: string
-  titular_id: string
-  status: EntradaStatus
-  created_at: Date
-  expires_at: Date
-  used_at: Date | null
-}
+  id: string;
+  token: string;
+  evento_id: string;
+  titular_id: string;
+  status: EntradaStatus;
+  created_at: Date;
+  expires_at: Date;
+  used_at: Date | null;
+};
 
 export type Acceso = {
-  id: string
-  entrada_id: string
-  evento_id: string
-  operador_id: string
-  resultado: AccesoResultado
-  detalle: string | null
-  created_at: Date
-}
+  id: string;
+  entrada_id: string;
+  evento_id: string;
+  operador_id: string;
+  resultado: AccesoResultado;
+  detalle: string | null;
+  created_at: Date;
+};
 
 export type SesionQr = {
-  id: string
-  token: string
-  usuario_id: string | null
-  status: SesionQrStatus
-  created_at: Date
-  expires_at: Date
-}
+  id: string;
+  token: string;
+  usuario_id: string | null;
+  status: SesionQrStatus;
+  created_at: Date;
+  expires_at: Date;
+};
 
 export type JwtPayload = {
-  sub: string
-  email: string
-  rol: Rol
-  iat: number
-  exp: number
-}
+  sub: string;
+  email: string;
+  rol: Rol;
+  iat: number;
+  exp: number;
+};

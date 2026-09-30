@@ -32,10 +32,15 @@ export function readSession() {
 export async function apiRequest(path, options = {}) {
   const url = `${API_BASE}${path}`
   const token = getToken()
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
   const headers = {
-    'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
+  }
+  if (isFormData) {
+    delete headers['Content-Type']
+  } else if (headers['Content-Type'] == null) {
+    headers['Content-Type'] = 'application/json'
   }
 
   const res = await fetch(url, {
@@ -76,5 +81,29 @@ export async function updateUserRol(id, rol) {
   return apiRequest(`/usuarios/${id}`, {
     method: 'PATCH',
     body: JSON.stringify({ rol }),
+  })
+}
+
+export async function listEventos() {
+  return apiRequest('/eventos')
+}
+
+export async function createEvento(payload) {
+  return apiRequest('/eventos', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteEvento(id) {
+  return apiRequest(`/eventos/${id}`, { method: 'DELETE' })
+}
+
+export async function uploadEventoImagen(id, file) {
+  const formData = new FormData()
+  formData.append('imagen', file)
+  return apiRequest(`/eventos/${id}/imagen`, {
+    method: 'POST',
+    body: formData,
   })
 }

@@ -95,14 +95,6 @@ function App() {
         action: () => navigate('/prub'),
       },
       {
-        id: 'usuarios',
-        label: 'Ir a Usuarios (Admins)',
-        desc: '/usuarios — gestión de roles de usuarios',
-        icon: '👥',
-        keywords: ['usuarios', 'roles', 'admins', 'admin'],
-        action: () => navigate('/usuarios'),
-      },
-      {
         id: 'login',
         label: 'Ir al Login',
         desc: '/ — glassmorphism + QR glow',
@@ -110,15 +102,25 @@ function App() {
         keywords: ['login', 'inicio', 'auth'],
         action: () => navigate('/'),
       },
-      {
-        id: 'confetti',
-        label: '¡Celebrar! 🎉',
-        desc: 'Lanza confetti premium',
-        icon: '🎉',
-        keywords: ['confetti', 'celebrar', 'fiesta'],
-        action: () => window.dispatchEvent(new CustomEvent('timeqr:confetti')),
-      },
     ]
+    if (auth.user?.rol === 'admin') {
+      base.push({
+        id: 'usuarios',
+        label: 'Ir a Usuarios (Admins)',
+        desc: '/usuarios — gestión de roles de usuarios',
+        icon: '👥',
+        keywords: ['usuarios', 'roles', 'admins', 'admin'],
+        action: () => navigate('/usuarios'),
+      })
+    }
+    base.push({
+      id: 'confetti',
+      label: '¡Celebrar! 🎉',
+      desc: 'Lanza confetti premium',
+      icon: '🎉',
+      keywords: ['confetti', 'celebrar', 'fiesta'],
+      action: () => window.dispatchEvent(new CustomEvent('timeqr:confetti')),
+    })
     if (auth.user) {
       base.push({
         id: 'logout',
@@ -148,7 +150,11 @@ function App() {
   } else if (route.name === 'dashboard' && auth.user) {
     view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'usuarios' && auth.user) {
-    view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    if (auth.user.rol !== 'admin') {
+      view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    } else {
+      view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    }
   } else if (route.name === 'prub') {
     view = <DashboardPrub theme={theme} />
   } else {

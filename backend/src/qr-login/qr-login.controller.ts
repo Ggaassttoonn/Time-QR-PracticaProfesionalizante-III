@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Param, Query, Req, Res } from '@nestjs/common'
-import { Request, Response } from 'express'
-import { QrLoginService } from './qr-login.service'
+import { Controller, Get, Post, Param, Query, Req, Res } from '@nestjs/common';
+import { Request, Response } from 'express';
+import { QrLoginService } from './qr-login.service';
 
 const SUCCESS_HTML = `<!doctype html>
 <html lang="es">
@@ -23,9 +23,9 @@ const SUCCESS_HTML = `<!doctype html>
     <p>Ya puedes iniciar sesion en la computadora.</p>
   </div>
 </body>
-</html>`
+</html>`;
 
-const ERROR_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`
+const ERROR_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`;
 
 @Controller('qr-login')
 export class QrLoginController {
@@ -33,13 +33,13 @@ export class QrLoginController {
 
   @Post()
   async create(@Req() req: Request) {
-    const origin = `${req.protocol}://${req.get('host')}`
-    return this.qrLoginService.create(origin)
+    const origin = `${req.protocol}://${req.get('host')}`;
+    return this.qrLoginService.create(origin);
   }
 
   @Get(':id')
   async getStatus(@Param('id') id: string) {
-    return this.qrLoginService.getStatus(id)
+    return this.qrLoginService.getStatus(id);
   }
 
   @Get(':id/approve')
@@ -49,8 +49,8 @@ export class QrLoginController {
     @Query('auth_token') authToken: string,
     @Res() res: Response,
   ) {
-    const session = await this.qrLoginService.approve(id, token, authToken)
-    res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML)
+    const session = await this.qrLoginService.approve(id, token, authToken);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
   }
 }

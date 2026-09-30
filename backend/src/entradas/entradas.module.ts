@@ -1,8 +1,8 @@
-import { Module } from '@nestjs/common'
-import { EntradasService } from './entradas.service'
-import { EntradasController } from './entradas.controller'
-import { EntradasRepository } from './entradas.repository'
-import { EventosModule } from '../eventos/eventos.module'
+import { Module } from '@nestjs/common';
+import { EntradasService } from './entradas.service';
+import { EntradasController } from './entradas.controller';
+import { EntradasRepository } from './entradas.repository';
+import { EventosModule } from '../eventos/eventos.module';
 
 @Module({
   imports: [EventosModule],
