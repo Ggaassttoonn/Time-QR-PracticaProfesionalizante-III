@@ -36,6 +36,18 @@ export type Evento = {
   updated_at: Date;
 };
 
+export type Catering = {
+  id: string;
+  evento_id: string;
+  categoria: string;
+  nombre: string;
+  descripcion: string | null;
+  precio: string | number;
+  activo: boolean;
+  created_at: Date;
+  updated_at: Date;
+};
+
 export type Entrada = {
   id: string;
   token: string;

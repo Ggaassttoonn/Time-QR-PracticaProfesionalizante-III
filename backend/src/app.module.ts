@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { EventosModule } from './eventos/eventos.module';
 import { EntradasModule } from './entradas/entradas.module';
+import { CateringModule } from './catering/catering.module';
 import { QrLoginModule } from './qr-login/qr-login.module';
 import { TimeModule } from './time/time.module';
 
@@ -19,6 +20,7 @@ import { TimeModule } from './time/time.module';
     AuthModule,
     EventosModule,
     EntradasModule,
+    CateringModule,
     QrLoginModule,
     TimeModule,
   ],

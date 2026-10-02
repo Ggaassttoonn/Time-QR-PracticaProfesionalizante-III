@@ -11,9 +11,9 @@
 |---|---|
 | Claves primarias | `uuid` (UUID v4) |
 | Fechas | `timestamptz` (UTC) |
-| Nombres | `snake_case`, plural para tablas |
+| Nombres | `snake_case`, plural para tablas (`catering` queda en singular: es un sustantivo massivo) |
 | Borrado | Lógico en `usuarios.activo`; físico no se usa en el MVP |
-| Moneda / pagos | Fuera de alcance (no hay tablas de cobro) |
+| Moneda / pagos | Fuera de alcance (no hay tablas de cobro). `catering.precio` es un **precio de referencia** en pesos por persona, no un cobro |
 
 ## Diagrama entidad-relación
 
@@ -27,6 +27,7 @@ erDiagram
     EVENTOS ||--o{ ACCESOS : audita
     USUARIOS ||--o{ SESIONES_QR : aprueba
     USUARIOS ||--o{ TOKENS_RECUPERACION : solicita
+    EVENTOS ||--o{ CATERING : ofrece
 
     USUARIOS {
         uuid id PK
@@ -91,6 +92,18 @@ erDiagram
         timestamptz expires_at
         timestamptz created_at
     }
+
+    CATERING {
+        uuid id PK
+        uuid evento_id FK
+        varchar categoria
+        varchar nombre
+        text descripcion
+        numeric precio
+        boolean activo
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 ## Cardinalidades y reglas
@@ -104,6 +117,7 @@ erDiagram
 | Usuario → Accesos | 1:N | El operador es admin, organizador o controlador (RF-17). |
 | Usuario → Sesiones QR | 1:N | Sesión de login por QR, TTL 2 min (RF-06). |
 | Usuario → Tokens recuperación | 1:N | Token de un solo uso para reset de contraseña (RF-05). |
+| Evento → Catering | 1:N | Cada evento define su propio menú; el catálogo de `/catering` es la unión de todos. |
 
 El **rol** vive como enumeración en `usuarios` (no hay tabla `roles`): los cuatro valores son fijos
 (`admin`, `organizer`, `staff`, `participant`) y no tienen atributos propios (RF-07).
@@ -178,6 +192,32 @@ Entrada digital con token QR. RF-14 a RF-18.
 - `valida → expirada` por TTL o anulación manual (RF-18).
 - Evento debe estar `publicado` para emitir.
 
+### Entidad: `catering`
+
+Menú que ofrece **un** evento. No se comparte entre eventos: cada uno define su propia selección y `/catering` es el catálogo maestro.
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| id | uuid | Sí (PK) | Identificador único. |
+| evento_id | uuid | Sí (FK → eventos.id) | Evento al que pertenece el item. |
+| categoria | varchar(60) | Sí | `Entradas` \| `Platos` \| `Bebidas` \| `Postres` \| `Transporte` \| `Otro`. |
+| nombre | varchar(160) | Sí | Nombre del producto o servicio. |
+| descripcion | text | No | Detalle libre. |
+| precio | numeric(12,2) | Sí | Precio de referencia **por persona**, en pesos. Check: `precio >= 0`. Default: `0`. |
+| activo | boolean | Sí | `true` por defecto. Si es `false` el item queda fuera del menú publicado. |
+| created_at | timestamptz | Sí | Alta. |
+| updated_at | timestamptz | Sí | Última edición. |
+
+**Índices:** `evento_id`; compuesto `(evento_id, activo)`.
+
+**Reglas:**
+
+- Solo el propietario del evento o un admin escriben; el resto solo lee (RF-07).
+- La lectura hereda la visibilidad del evento: evento `publicado` para todos, cualquier estado para el owner y el admin.
+- Un item `activo = false` solo lo ve quien gestiona el evento (para poder reactivarlo).
+- Se puede cargar catering en un evento `borrador`; no requiere `publicado`.
+- `precio` es informativo: no hay cobro, ni reservas, ni tabla de pagos.
+
 ### Entidad: `accesos`
 
 Historial / auditoría de cada intento de validación o anulación. RF-19, O5.
@@ -244,6 +284,9 @@ Reset de contraseña. RF-05.
 
 Todas las FK con `ON DELETE RESTRICT` (no se borra un usuario/evento con historial).
 Excepción: `sesiones_qr.usuario_id` y `tokens_recuperacion` pueden `ON DELETE CASCADE`.
+Segunda excepción: `catering.evento_id` es `ON DELETE CASCADE`. El catering es configuración del
+evento, no historial: si se elimina un evento, su menú deja de tener sentido y se va con él
+(el borrado de eventos ya está bloqueado si existen `entradas`, que sí son historial).
 
 ## Métricas derivadas (no son tablas)
 
@@ -266,5 +309,11 @@ Se calculan por consulta (RF-20), no se persisten:
 | `eventos` | Mock en `frontend/src/data/eventos.js` (sin persistencia) |
 | `accesos` | No existe |
 | `tokens_recuperacion` | No existe |
+| `catering` | No existía en el modelo; hoy `backend/db/migrations/004_catering.sql` + `backend/src/catering/` |
 
 La migración a PostgreSQL (y el reemplazo de `_store.ts`) se ejecuta en el Sprint 3. Ver ADR-002 y ADR-003 en `decisiones.md`.
+
+El esquema real se construye con los `.sql` de `backend/db/migrations/` (`001_schema.sql`,
+`002_seed.sql`, `003_demo_eventos.sql`, `004_catering.sql`, `005_catering_demo.sql`), que se aplican
+con `npm run db:migrate -w backend`. Cada migración es idempotente porque **no hay tabla de control**:
+se reejecutan todas en orden en cada corrida.

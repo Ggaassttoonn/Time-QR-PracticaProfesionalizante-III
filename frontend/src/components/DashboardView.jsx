@@ -4,7 +4,7 @@ import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import Brand from './Brand'
 import AdminNav from './AdminNav'
-import { listEventos, uploadEventoImagen, createEvento, deleteEvento } from '../api/client'
+import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento, listCateringByEvento } from '../api/client'
 import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -14,6 +14,7 @@ import './styles/repeating.css'
 const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
+  { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
   { label: 'Entradas', href: '#', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
@@ -244,7 +245,7 @@ function CreateEventoModal({ onClose, onCreated }) {
   )
 }
 
-function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {} }) {
+function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {}, onNavigate = () => {} }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
@@ -253,6 +254,10 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [publishingId, setPublishingId] = useState(null)
+  const [publishError, setPublishError] = useState('')
+  const [panelEventoId, setPanelEventoId] = useState(null)
+  const [panelCateringByEvento, setPanelCateringByEvento] = useState({})
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -271,6 +276,30 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const amount = el.clientWidth * 0.82
     el.scrollBy({ left: dir === 'next' ? amount : -amount, behavior: 'smooth' })
   }
+
+  useEffect(() => {
+    if (!panelEventoId) return
+    let cancelled = false
+    listCateringByEvento(panelEventoId)
+      .then((res) => {
+        if (cancelled) return
+        setPanelCateringByEvento((prev) => ({ ...prev, [panelEventoId]: res.catering }))
+      })
+      .catch(() => {
+        if (cancelled) return
+        setPanelCateringByEvento((prev) => ({ ...prev, [panelEventoId]: null }))
+      })
+    return () => { cancelled = true }
+  }, [panelEventoId])
+
+  const panelCatering = (panelEventoId && panelCateringByEvento[panelEventoId]) || undefined
+  const panelCateringState = !panelEventoId
+    ? 'idle'
+    : panelCateringByEvento[panelEventoId] === undefined
+      ? 'loading'
+      : panelCatering
+        ? 'ready'
+        : 'error'
 
   useEffect(() => {
     const root = ripRef.current
@@ -486,6 +515,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         }
         currentItem = item
         setPanelContent({ src, title, desc })
+        setPanelEventoId(item.dataset.eventoId || null)
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
         animateGridItems(allItems, item, delays)
@@ -500,6 +530,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const resetView = () => {
       if (isAnimating) return
       isAnimating = true
+      setPanelEventoId(null)
       const allItems = root.querySelectorAll('.grid__item')
       const delays = computeStaggerDelays(currentItem, allItems)
       gsap.timeline({
@@ -614,6 +645,20 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const canManage = (ownerId) =>
     Boolean(user) && (user.rol === 'admin' || user.id === ownerId)
 
+  async function handlePublish(evento) {
+    if (!evento?.id || publishingId) return
+    setPublishingId(evento.id)
+    setPublishError('')
+    try {
+      await publicarEvento(evento.id)
+      setPublishingId(null)
+      onEventosUpdated()
+    } catch (err) {
+      setPublishError(err.message || 'No se pudo publicar el evento')
+      setPublishingId(null)
+    }
+  }
+
   async function handleDelete() {
     if (!confirmDelete) return
     setDeleting(true)
@@ -635,6 +680,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           key: ev.id,
           id: ev.id,
           ownerId: ev.organizador_id,
+          estado: ev.estado,
           title: ev.nombre,
           desc: ev.lugar
             ? `${ev.lugar} · ${new Date(ev.fecha_hora).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`
@@ -645,6 +691,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           key: `demo-${i}`,
           id: null,
           ownerId: null,
+          estado: null,
           title: item.title,
           desc: item.desc,
           img: SHANE_IMAGES[i % SHANE_IMAGES.length],
@@ -706,6 +753,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
             </button>
           </div>
           {voiceError && <p className="event-search-error">{voiceError}</p>}
+          {publishError && <p className="event-search-error">{publishError}</p>}
         </div>
         <div className="event-slider-wrap">
           <button
@@ -727,11 +775,28 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 className="grid__item"
                 role="img"
                 aria-labelledby={`shane-cap-${i}`}
+                data-evento-id={item.id ?? ''}
                 onClick={handleItemClick}
               >
                 <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})` }} />
                 {canEdit && item.id && canManage(item.ownerId) && (
                   <div className="event-item-actions">
+                    {item.estado === 'borrador' && (
+                      <button
+                        type="button"
+                        className="event-publish-btn"
+                        aria-label={`Publicar ${item.title}`}
+                        title="Publicar evento (visible para participantes)"
+                        disabled={publishingId === item.id}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPublishError('')
+                          handlePublish(eventos.find((ev) => ev.id === item.id) ?? { id: item.id, nombre: item.title })
+                        }}
+                      >
+                        {publishingId === item.id ? '…' : 'Publicar'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="event-edit-btn"
@@ -763,6 +828,11 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                     </button>
                   </div>
                 )}
+                {item.estado && item.estado !== 'publicado' && (
+                  <span className={`event-state-badge event-state-badge--${item.estado}`}>
+                    {item.estado}
+                  </span>
+                )}
                 <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
                   <h3>{item.title}</h3>
                   <p>{item.desc}</p>
@@ -786,6 +856,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         <figcaption className="panel__content" id="shane-panel-cap">
           <h3 style={{ display: 'none' }} />
           <p style={{ display: 'none' }} />
+          <button type="button" className="panel__close" aria-label="Close preview">Close</button>
           <div className="lolla-ticket" aria-hidden="false">
             <div className="lolla-header">
               <h2 className="lolla-title">LOLLAPALOOZA</h2>
@@ -815,7 +886,44 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               <span className="lolla-cut">✂</span>
             </div>
           </div>
-          <button type="button" className="panel__close" aria-label="Close preview">Close</button>
+          {panelEventoId && (
+            <div className="panel-catering">
+              <h4 className="panel-catering__title">Catering de este evento</h4>
+              {panelCateringState === 'loading' && (
+                <p className="panel-catering__note">Cargando catering…</p>
+              )}
+              {panelCateringState === 'error' && (
+                <p className="panel-catering__note">No se pudo cargar el catering.</p>
+              )}
+              {panelCateringState === 'ready' && panelCatering.length === 0 && (
+                <p className="panel-catering__note">Este evento todavia no tiene catering.</p>
+              )}
+              {panelCateringState === 'ready' && panelCatering.length > 0 && (
+                <ul className="panel-catering__list">
+                  {panelCatering.map((c) => (
+                    <li key={c.id} className="panel-catering__item">
+                      <span className="panel-catering__name">
+                        {c.categoria} · {c.nombre}
+                      </span>
+                      <span className="panel-catering__price">
+                        ${Number(c.precio ?? 0).toLocaleString('es-AR')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                type="button"
+                className="panel-catering__detail-btn"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onNavigate(`/eventos/${panelEventoId}`)
+                }}
+              >
+                Ver detalle del evento →
+              </button>
+            </div>
+          )}
         </figcaption>
       </figure>
       {editTarget && (
@@ -1043,6 +1151,7 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           user={user}
           onImagenUpdated={loadEventos}
           onEventosUpdated={loadEventos}
+          onNavigate={onNavigate}
         />
 
         <TiltFooter />

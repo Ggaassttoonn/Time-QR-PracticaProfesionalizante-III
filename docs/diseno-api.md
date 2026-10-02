@@ -106,6 +106,34 @@ Leyenda Auth: **Público** · **JWT**. Rol: el mínimo requerido (`*` = cualquie
 
 El QR en el cliente representa la URL `{origin}/entrada/{token}` (RF-15). No se genera en el servidor.
 
+### Catering
+
+| Método | Ruta | Auth | Rol | Request | Response | Códigos |
+|---|---|---|---|---|---|---|
+| GET | `/api/eventos/:id/catering` | JWT | * | — | `{ catering: [] }` | 200, 403, 404 |
+| POST | `/api/eventos/:id/catering` | JWT | admin, organizer△ | ver body abajo | `{ catering }` | 201, 400, 403, 404 |
+| GET | `/api/catering` | JWT | * | `?evento_id=&categoria=` | `{ catering: [] }` | 200, 403 |
+| PATCH | `/api/catering/:id` | JWT | admin, organizer△ | campos parciales | `{ catering }` | 200, 400, 403, 404 |
+| DELETE | `/api/catering/:id` | JWT | admin, organizer△ | — | `{ id }` | 200, 403, 404 |
+
+△ = solo el propietario del evento, salvo admin.
+
+**Body de alta:** `{ categoria, nombre, descripcion?, precio, activo? }`. `PATCH` acepta los mismos campos, todos opcionales.
+
+`catering` = `{ id, evento_id, categoria, nombre, descripcion, precio, activo, created_at, updated_at }`. `precio` es un precio de referencia en pesos por persona; **no hay cobro ni tabla de pagos** (ver `modelo-de-datos.md`).
+
+**Visibilidad.** Cada item pertenece a un evento y hereda su regla de lectura, más el flag `activo`:
+
+| Rol | Lectura |
+|---|---|
+| admin | Todos los items, de cualquier estado de evento, activos e inactivos |
+| organizer△ | Items de sus propios eventos (cualquier estado, activos e inactivos) + items **activos** de eventos publicados de terceros |
+| staff / participant | Solo items **activos** de eventos **publicados** |
+
+Un item con `activo = false` queda fuera del menú del evento sin perder su carga: el owner lo sigue viendo para poder reactivarlo, el resto no. La escritura (`POST`, `PATCH`, `DELETE`) es exclusiva del owner del evento y del admin.
+
+`GET /api/eventos/:id` y `GET /api/eventos/:id/catering` son las dos fuentes de `/eventos/:id`: la vista de detalle carga ambas en paralelo.
+
 ### Control de acceso y métricas
 
 | Método | Ruta | Auth | Rol | Request | Response | Códigos | RF |
@@ -195,5 +223,6 @@ Rol `participant` → `403`.
 | `POST/GET /api/qr-login…` | Implementado (memoria, usuario fijo) | Vincular a usuario real |
 | `GET /api/time` | Implementado | Sin cambios |
 | Eventos, usuarios, accesos, stats por evento | No existen | Alta en S3–S5 |
+| `/api/eventos/:id/catering`, `/api/catering` | Implementados con JWT, roles y PostgreSQL | Sin brecha |
 
 Los endpoints actuales se mantienen como base; se endurecen (auth/roles) y se agregan los de eventos/usuarios sin romper el flujo `/entrada/:token` ya usado por el frontend.

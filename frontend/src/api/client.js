@@ -88,6 +88,40 @@ export async function listEventos() {
   return apiRequest('/eventos')
 }
 
+export async function fetchEvento(id) {
+  return apiRequest(`/eventos/${id}`)
+}
+
+export async function listCatering({ eventoId, categoria } = {}) {
+  const params = new URLSearchParams()
+  if (eventoId) params.set('evento_id', eventoId)
+  if (categoria) params.set('categoria', categoria)
+  const qs = params.toString()
+  return apiRequest(`/catering${qs ? `?${qs}` : ''}`)
+}
+
+export async function listCateringByEvento(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/catering`)
+}
+
+export async function createCatering(eventoId, payload) {
+  return apiRequest(`/eventos/${eventoId}/catering`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateCatering(id, payload) {
+  return apiRequest(`/catering/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteCatering(id) {
+  return apiRequest(`/catering/${id}`, { method: 'DELETE' })
+}
+
 export async function createEvento(payload) {
   return apiRequest('/eventos', {
     method: 'POST',
@@ -97,6 +131,10 @@ export async function createEvento(payload) {
 
 export async function deleteEvento(id) {
   return apiRequest(`/eventos/${id}`, { method: 'DELETE' })
+}
+
+export async function publicarEvento(id) {
+  return apiRequest(`/eventos/${id}/publicar`, { method: 'POST' })
 }
 
 export async function uploadEventoImagen(id, file) {

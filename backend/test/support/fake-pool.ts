@@ -37,9 +37,22 @@ function separarPorAnd(condiciones: string): string[] {
  * `(col = $n OR col = $m)` que usa el listado de eventos para el organizador.
  */
 function cumple(fila: Row, condiciones: string, params: unknown[]): boolean {
+  const literal = (texto: string) => {
+    if (texto === 'true') return true;
+    if (texto === 'false') return false;
+    return texto.replace(/^'(.*)'$/, '$1');
+  };
+
   const igualdad = (texto: string) => {
-    const [, columna, indice] = texto.match(/^(\w+) = \$(\d+)$/) ?? [];
-    return columna ? fila[columna] === params[Number(indice) - 1] : true;
+    const conParam = texto.match(/^(\w+) = \$(\d+)$/);
+    if (conParam) {
+      return fila[conParam[1]] === params[Number(conParam[2]) - 1];
+    }
+    const conLiteral = texto.match(/^(\w+) = (.+)$/);
+    if (conLiteral) {
+      return fila[conLiteral[1]] === literal(conLiteral[2]);
+    }
+    return true;
   };
 
   return separarPorAnd(condiciones).every((condicion) => {
@@ -67,6 +80,7 @@ export class FakePool {
   readonly entradas: Row[] = [];
   readonly accesos: Row[] = [];
   readonly sesiones_qr: Row[] = [];
+  readonly catering: Row[] = [];
 
   async connect() {
     return {
@@ -95,6 +109,23 @@ export class FakePool {
     }
     if (sql.startsWith('SELECT') && sql.includes('FROM usuarios')) {
       return { rows: this.consultaUsuarios(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO catering')) {
+      return { rows: [this.insertCatering(p)] };
+    }
+    if (sql.startsWith('UPDATE catering SET')) {
+      const item = this.updateCatering(sql, p);
+      return { rows: item ? [item] : [] };
+    }
+    if (sql.startsWith('DELETE FROM catering')) {
+      const index = this.catering.findIndex((c) => c.id === p[0]);
+      if (index === -1) return { rows: [] };
+      const [eliminado] = this.catering.splice(index, 1);
+      return { rows: [{ id: eliminado.id }] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM catering')) {
+      return { rows: this.consultaCatering(sql, p) };
     }
 
     if (sql.startsWith('INSERT INTO eventos')) {
@@ -184,6 +215,78 @@ export class FakePool {
     }
 
     throw new Error(`FakePool: consulta no implementada -> ${sql}`);
+  }
+
+  private insertCatering(p: unknown[]): Row {
+    const now = new Date();
+    const item: Row = {
+      id: randomUUID(),
+      evento_id: p[0],
+      categoria: p[1],
+      nombre: p[2],
+      descripcion: p[3] ?? null,
+      precio: p[4],
+      activo: p[5] === null || p[5] === undefined ? true : p[5],
+      created_at: now,
+      updated_at: now,
+    };
+    this.catering.push(item);
+    return item;
+  }
+
+  private updateCatering(sql: string, p: unknown[]): Row | null {
+    const id = p[p.length - 1];
+    const item = this.catering.find((c) => c.id === id);
+    if (!item) return null;
+
+    for (const [, columna, indice] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
+      item[columna] = p[Number(indice) - 1];
+    }
+    item.updated_at = new Date();
+    return item;
+  }
+
+  /** Junta un item de catering con los datos de su evento para evaluar el filtro del catalogo. */
+  private filaConEvento(item: Row): Row {
+    const evento = this.eventos.find((e) => e.id === item.evento_id);
+    return {
+      ...item,
+      estado: evento?.estado,
+      organizador_id: evento?.organizador_id,
+    };
+  }
+
+  private consultaCatering(sql: string, p: unknown[]): Row[] {
+    if (sql.includes('WHERE id = $1')) {
+      const item = this.catering.find((c) => c.id === p[0]);
+      return item ? [item] : [];
+    }
+
+    // Listado por evento: WHERE evento_id = $1 [AND activo = true]
+    if (!sql.includes('JOIN')) {
+      const incluirInactivos = !sql.includes('AND activo = true');
+      const items = this.catering.filter(
+        (c) => c.evento_id === p[0] && (incluirInactivos || c.activo === true),
+      );
+      return [...items].sort((a, b) =>
+        `${String(a.categoria)} ${String(a.nombre)}`.localeCompare(
+          `${String(b.categoria)} ${String(b.nombre)}`,
+        ),
+      );
+    }
+
+    // Catalogo: SELECT catering.* FROM catering JOIN eventos ... WHERE ...
+    const condiciones = sql
+      .slice(sql.indexOf('WHERE') + 5, sql.indexOf('ORDER BY'))
+      .replace(/\b(catering|eventos)\./g, '');
+    const items = this.catering.filter((c) =>
+      cumple(this.filaConEvento(c), condiciones, p),
+    );
+
+    return [...items].sort(
+      (a, b) =>
+        (b.created_at as Date).getTime() - (a.created_at as Date).getTime(),
+    );
   }
 
   private consultaUsuarios(sql: string, p: unknown[]): Row[] {
@@ -397,5 +500,27 @@ export class FakePool {
     const evento = rows[0];
     evento.estado = params.estado ?? 'borrador';
     return evento as unknown as Evento;
+  }
+
+  async crearCatering(params: {
+    evento_id: string;
+    categoria?: string;
+    nombre?: string;
+    descripcion?: string | null;
+    precio?: number;
+    activo?: boolean;
+  }): Promise<Row> {
+    const { rows } = await this.query(
+      'INSERT INTO catering (evento_id, categoria, nombre, descripcion, precio, activo) VALUES ($1, $2, $3, $4, $5, COALESCE($6, true)) RETURNING *',
+      [
+        params.evento_id,
+        params.categoria ?? 'Platos',
+        params.nombre ?? 'Item de prueba',
+        params.descripcion ?? null,
+        params.precio ?? 1000,
+        params.activo ?? null,
+      ],
+    );
+    return rows[0];
   }
 }

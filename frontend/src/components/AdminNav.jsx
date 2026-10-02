@@ -26,6 +26,13 @@ export default function AdminNav({ items, onNavigate, actions }) {
                 if (item.href.startsWith('/')) {
                   e.preventDefault()
                   onNavigate?.(item.href)
+                  const hashIndex = item.href.indexOf('#')
+                  if (hashIndex !== -1) {
+                    const hash = item.href.slice(hashIndex)
+                    window.setTimeout(() => {
+                      document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }, 200)
+                  }
                 }
               }}
             >

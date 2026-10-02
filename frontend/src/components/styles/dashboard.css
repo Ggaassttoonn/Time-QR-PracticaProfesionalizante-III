@@ -628,7 +628,9 @@
 }
 
 .dash-rip-strip .panel__close {
-  margin-top: 8px;
+  order: -1;
+  margin-bottom: 8px;
+  align-self: flex-end;
   padding: 10px 18px;
   border-radius: 999px;
   background: var(--accent);
@@ -644,6 +646,62 @@
 .dash-rip-strip .panel__close:hover {
   background: var(--accent-hover);
   transform: translateY(-1px);
+}
+
+/* — Catering del evento dentro del panel — */
+.panel-catering {
+  width: 100%;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(12, 12, 12, 0.72);
+}
+
+.panel-catering__title {
+  margin: 0 0 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.panel-catering__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.panel-catering__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.panel-catering__name {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.panel-catering__price {
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.panel-catering__note {
+  margin: 0.7rem 0 0;
+  font-size: 0.66rem;
+  color: var(--text-soft);
+  opacity: 0.7;
 }
 
 /* — Ticket Lollapalooza dentro del contenedor lateral — */
@@ -1473,6 +1531,181 @@
   transform: scale(1.08);
 }
 
+/* — Botón publicar evento (borrador → publicado) — */
+.event-publish-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+  cursor: pointer;
+  opacity: 0.95;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.event-publish-btn:hover {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.event-publish-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+/* — Badge de estado por tarjeta — */
+.event-state-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.event-state-badge--borrador {
+  background: rgba(217, 119, 6, 0.85);
+}
+
+.event-state-badge--cancelado {
+  background: rgba(190, 18, 60, 0.85);
+}
+
+/* — Sección catering (demo visual) — */
+.catering {
+  position: relative;
+  padding: 6rem 4vw 4rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.catering__title {
+  font-family: 'owners-xnarrow', var(--sans), sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: var(--font-size-xl);
+  margin: 0;
+  line-height: 0.77;
+}
+
+.catering__sub {
+  margin: 0.6rem 0 2.2rem;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.catering__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.2rem;
+}
+
+.catering__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.4rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.catering__card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+
+.catering__tag {
+  align-self: flex-start;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.catering__name {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.catering__desc {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.catering__price {
+  margin: 0.4rem 0 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.catering--page {
+  min-height: 100vh;
+  padding-top: 8rem;
+}
+
+.catering__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2.4rem;
+}
+
+.catering__stat {
+  padding: 1rem 1.2rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.catering__stat-value {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.catering__stat-label {
+  margin: 0.15rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.catering__note {
+  margin: 2.4rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
 /* — Formulario del modal de alta — */
 .event-form-label {
   display: block;
@@ -1521,4 +1754,232 @@
   color: var(--text-faint);
   font-size: 0.9rem;
   text-align: center;
+}
+/* = Evento detail (/eventos/:id) = */
+.evento-detail {
+  padding: 8rem 4vw 4rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.evento-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-soft);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.evento-detail__back:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.evento-detail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.evento-detail__headtext {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.evento-detail__title {
+  font-family: 'owners-xnarrow', var(--sans), sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: var(--font-size-xl);
+  line-height: 0.82;
+  margin: 0.6rem 0 1.2rem;
+}
+
+.evento-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  margin: 0 0 1.2rem;
+}
+
+.evento-detail__metaitem dt {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 0.2rem;
+}
+
+.evento-detail__metaitem dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.evento-detail__desc {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.evento-detail__img {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+
+.evento-detail__catering {
+  padding-top: 2.5rem;
+}
+
+.evento-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.evento-detail__actions .confirm-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.evento-detail__actions .confirm-btn:hover {
+  background: var(--border);
+}
+
+/* = Formulario de catering = */
+.catering-form-wrap {
+  margin-bottom: 1.75rem;
+  padding: 1.4rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  max-width: 460px;
+}
+
+.catering-form .event-edit-modal__actions {
+  margin-top: 1rem;
+}
+
+.catering-form .confirm-btn,
+.catering-form .cancel-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.catering-form .confirm-btn {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.catering-form .confirm-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.catering-form .cancel-btn {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* = Cards de catering = */
+.catering__card {
+  position: relative;
+}
+
+.catering__card--inactive {
+  opacity: 0.5;
+}
+
+.catering__off {
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.catering__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.catering__actions .event-edit-btn,
+.catering__actions .event-delete-btn {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.catering__actions .event-delete-btn {
+  background: transparent;
+  color: var(--danger);
+}
+
+.catering__actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.catering__actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* = Boton de detalle dentro del panel RIP = */
+.panel-catering__detail-btn {
+  margin-top: 1rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.panel-catering__detail-btn:hover {
+  opacity: 0.85;
 }

@@ -20,8 +20,9 @@ Principios (RNF-07, RNF-08):
 | `/dashboard` | Panel y métricas | admin, organizer |
 | `/eventos` | Catálogo / gestión de eventos | todos (acciones según rol) |
 | `/eventos/nuevo` | Alta de evento | admin, organizer |
-| `/eventos/:id` | Detalle | todos (borrador solo dueño/admin) |
+| `/eventos/:id` | Detalle del evento + catering del evento | todos (borrador solo dueño/admin) |
 | `/eventos/:id/editar` | Edición | admin, organizer△ |
+| `/catering` | Catálogo maestro de catering | todos |
 | `/entradas` | Listado y filtros | admin, organizer△ |
 | `/entrada/:token` | Estado de la entrada + QR | Público (validar: staff/organizer/admin) |
 | `/usuarios` | Listado y cambio de rol | admin |
@@ -105,7 +106,79 @@ Alta / edición
 
 RF-09 a RF-13. El participante solo ve publicados y un CTA **Generar mi entrada**. El organizador ve sus borradores.
 
-### 4. Entrada / QR · `/entrada/:token`
+### 4. Detalle de evento · `/eventos/:id`
+
+Referencia: `EventoDetailView.jsx`. Se entra al tocar la tarjeta del evento en el panel, o con
+**Ver detalle del evento** desde el preview del panel y desde cada card de `/catering`.
+
+Carga `GET /api/eventos/:id` y `GET /api/eventos/:id/catering` en paralelo.
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  ‹ Volver a eventos                                    │
+│                                                         │
+│  [Publicado]  Festival de Verano                        │
+│                                                         │
+│  Lugar    Predio Costa Sur                              │
+│  Fecha    sábado, 21 de marzo de 2026, 20:00           │
+│  Aforo    250 personas                                  │
+│                                                         │
+│  Descripción del evento…              ┌─────────────┐   │
+│                                       │   imagen    │   │
+│  Catering de este evento              └─────────────┘   │
+│  4 items · estimado $ 16.200 por persona                │
+│                                                         │
+│  [ + Agregar catering ]  [ Recargar ]     ← solo dueño  │
+│  ┌───────────────────────────────────────────────────┐  │
+│  │ Categoría [ Entradas ▾ ]  Nombre [___________ ]   │  │
+│  │ Descripción [_________]  Precio [ 3500 ]          │  │
+│  │ [ Cancelar ]  [ Agregar ]                          │  │
+│  └───────────────────────────────────────────────────┘  │
+│                                                         │
+│  ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌─────────┐  │
+│  │ Entradas  │ │  Platos   │ │ Bebidas   │ │ Postres │  │
+│  │ Empanadas │ │ Milanesas │ │ Cerveza   │ │  Flan   │  │
+│  │ $ 3.500   │ │ $ 4.500   │ │ $ 6.000   │ │ $ 2.200 │  │
+│  │[Desactivar│ │[Desactivar│ │[Desactivar│ │         │  │
+│  │ [Borrar]] │ │ [Borrar]] │ │ [Borrar]] │ │         │  │
+│  └───────────┘ └───────────┘ └───────────┘ └─────────┘  │
+└─────────────────────────────────────────────────────────┘
+```
+
+El estimado suma el `precio` de los items activos: es un precio de referencia por persona, no un cobro.
+
+Quien no gestiona el evento (staff, participante, organizador ajeno) ve los mismos cards pero **sin**
+botones de agregar, desactivar ni borrar, y sin los items `activo = false`.
+
+### 5. Catering · `/catering`
+
+Referencia: `CateringView.jsx`. Catálogo maestro: la unión de todos los items de todos los eventos,
+según los mismos permisos de lectura. Filtra por el backend con `?categoria=` y `?evento_id=`.
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Catering                                               │
+│  Catálogo maestro — cada evento ofrece su propia        │
+│  selección                                             │
+│                                                         │
+│  ┌────────┐ ┌────────┐ ┌────────┐                      │
+│  │  Items │ │Categor.│ │ Eventos│                      │
+│  │   14   │ │   6    │ │   5    │                      │
+│  └────────┘ └────────┘ └────────┘                      │
+│                                                         │
+│  ┌───────────┐ ┌───────────┐ ┌───────────┐              │
+│  │ Entradas  │ │  Platos   │ │ Bebidas   │              │
+│  │ Empanadas │ │ Milanesas │ │ Cerveza   │              │
+│  │ $ 3.500   │ │ $ 4.500   │ │ $ 6.000   │              │
+│  │[Ver evento]│[Ver evento]│[Ver evento]│              │
+│  └───────────┘ └───────────┘ └───────────┘              │
+└─────────────────────────────────────────────────────────┘
+```
+
+Cada card lleva **Ver evento** → `/eventos/:id`. El catálogo es de consulta: la edición de un item
+siempre se hace desde el detalle de su evento.
+
+### 6. Entrada / QR · `/entrada/:token`
 
 Referencia: `EntranceView.jsx`. Estados: `loading` · `valida` · `usada` · `expirada` · `no-existe` · `error`.
 
@@ -128,7 +201,7 @@ Referencia: `EntranceView.jsx`. Estados: `loading` · `valida` · `usada` · `ex
 
 RF-15, RF-16, RF-17. El participante ve el QR; el controlador confirma el acceso. Segunda validación: mensaje **ya fue usada**, sin volver a contar.
 
-### 5. Validación en puerta · `/escanear`
+### 7. Validación en puerta · `/escanear`
 
 ```
 ┌────────────────────────────────────────┐
@@ -146,7 +219,7 @@ RF-15, RF-16, RF-17. El participante ve el QR; el controlador confirma el acceso
 
 Flujo en 3 pasos: elegir evento → escanear/abrir QR → confirmar. RF-17, RF-19.
 
-### 6. Entradas (gestión) · `/entradas`
+### 8. Entradas (gestión) · `/entradas`
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -160,7 +233,7 @@ Flujo en 3 pasos: elegir evento → escanear/abrir QR → confirmar. RF-17, RF-1
 
 RF-18, RF-21. **Expirar** solo admin / organizador dueño.
 
-### 7. Usuarios · `/usuarios` (solo admin)
+### 9. Usuarios · `/usuarios` (solo admin)
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -255,6 +328,9 @@ flowchart LR
 | Dashboard | ✓ | △ | — | — | — |
 | Eventos (catálogo) | ✓ | ✓ | ○ | ○ | — |
 | Nuevo / editar evento | ✓ | △ | — | — | — |
+| `/eventos/:id` detalle | ✓ | △ | ○ | ○ | — |
+| `/catering` catálogo maestro | ✓ | ✓ | ○ | ○ | — |
+| Agregar / editar items de catering | ✓ | △ | — | — | — |
 | Emitir entrada | ✓ | △ | — | △ | — |
 | `/entrada/:token` consultar | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Marcar usada | ✓ | ✓ | ✓ | — | — |
@@ -284,3 +360,5 @@ Referencias visuales del prototipo usadas para los wireframes:
 | Dashboard | Implementada (métricas de demostración, nav Eventos/Entradas/Admins sin ruta) | Métricas reales + rutas por rol |
 | `/entrada/:token` | Implementada contra API en memoria | Se mantiene; se suma auth al **usar** |
 | Eventos CRUD, escanear, usuarios | No existen | Se construyen en S3–S5 según estos wireframes |
+| `/eventos/:id` | Implementada (`EventoDetailView.jsx`) contra `GET /api/eventos/:id` | Se le suma emitir entradas y editar el evento |
+| `/catering` | Implementada (`CateringView.jsx`) contra `GET /api/catering` | Selección de ítems por evento (tabla `eventos_catering`) |
