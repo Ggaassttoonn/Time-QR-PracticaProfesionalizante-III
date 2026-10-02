@@ -205,7 +205,8 @@
   justify-content: center;
   overflow-y: auto;
   overscroll-behavior: contain;
-  grid-template-rows: minmax(0, auto) min-content;
+  touch-action: pan-y;
+  grid-template-rows: auto min-content;
   grid-template-columns: 100%;
   grid-template-areas: 'panel-image' 'panel-content';
 }

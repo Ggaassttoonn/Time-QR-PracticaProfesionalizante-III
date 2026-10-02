@@ -491,12 +491,10 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const lockScroll = () => {
       lenis.stop()
       document.body.style.overflow = 'hidden'
-      document.body.style.touchAction = 'none'
     }
     const unlockScroll = () => {
       lenis.start()
       document.body.style.overflow = ''
-      document.body.style.touchAction = ''
     }
     const onGridItemClick = (item) => {
       if (isAnimating) return
@@ -549,7 +547,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     apiRef.current = { open: onGridItemClick, close: resetView }
     document.addEventListener('keydown', onKeydown)
     panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
-    const     lenis = new Lenis({ lerp: 0.1 })
+    // allowNestedScroll deja scrollear nativo dentro del panel y de la grilla,
+    // en vez de que Lenis se quede con el wheel y mueva la pagina.
+    const lenis = new Lenis({ lerp: 0.1, allowNestedScroll: true })
     const raf = (time) => lenis.raf(time * 1000)
     gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
@@ -573,7 +573,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       gsap.ticker.lagSmoothing(500, 33)
       lenis.destroy()
       document.body.style.overflow = ''
-      document.body.style.touchAction = ''
       root.classList.remove('loading')
       document.querySelectorAll('.mover').forEach((m) => m.remove())
       panel.classList.remove('is-open')
