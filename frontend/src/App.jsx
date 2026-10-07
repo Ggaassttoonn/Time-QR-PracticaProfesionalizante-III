@@ -5,6 +5,7 @@ import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
 import UsuariosView from './components/UsuariosView'
 import CateringView from './components/CateringView'
+import EntradasView from './components/EntradasView'
 import EventoDetailView from './components/EventoDetailView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
@@ -28,6 +29,7 @@ function getRoute() {
   if (eventoId) return { name: 'evento', extra: eventoId }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
   if (window.location.pathname === '/catering') return { name: 'catering' }
+  if (window.location.pathname === '/entradas') return { name: 'entradas' }
   if (window.location.pathname === '/usuarios') return { name: 'usuarios' }
   if (window.location.pathname === '/prub') return { name: 'prub' }
   return { name: 'login' }
@@ -106,6 +108,14 @@ function App() {
         action: () => navigate('/catering'),
       },
       {
+        id: 'entradas',
+        label: 'Ir a Entradas',
+        desc: '/entradas — entradas emitidas y QR',
+        icon: '🎟️',
+        keywords: ['entradas', 'tickets', 'qr', 'acceso'],
+        action: () => navigate('/entradas'),
+      },
+      {
         id: 'prub',
         label: 'Ir a pruebas de diseño',
         desc: '/prub — banco de diseño',
@@ -132,14 +142,6 @@ function App() {
         action: () => navigate('/usuarios'),
       })
     }
-    base.push({
-      id: 'confetti',
-      label: '¡Celebrar! 🎉',
-      desc: 'Lanza confetti premium',
-      icon: '🎉',
-      keywords: ['confetti', 'celebrar', 'fiesta'],
-      action: () => window.dispatchEvent(new CustomEvent('timeqr:confetti')),
-    })
     if (auth.user) {
       base.push({
         id: 'logout',
@@ -168,6 +170,8 @@ function App() {
     view = <EntranceView token={route.extra} theme={theme} />
   } else if (route.name === 'dashboard' && auth.user) {
     view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+  } else if (route.name === 'entradas' && auth.user) {
+    view = <EntradasView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'catering' && auth.user) {
     view = <CateringView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'evento' && auth.user) {
@@ -198,7 +202,7 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'evento' && (
+      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'evento' && route.name !== 'entradas' && (
         <button
           className="kbd-hint"
           onClick={() => setPaletteOpen(true)}

@@ -92,6 +92,14 @@ export async function fetchEvento(id) {
   return apiRequest(`/eventos/${id}`)
 }
 
+export async function listEntradas({ eventoId, status } = {}) {
+  const params = new URLSearchParams()
+  if (eventoId) params.set('evento_id', eventoId)
+  if (status) params.set('status', status)
+  const qs = params.toString()
+  return apiRequest(`/entradas${qs ? `?${qs}` : ''}`)
+}
+
 export async function listCatering({ eventoId, categoria } = {}) {
   const params = new URLSearchParams()
   if (eventoId) params.set('evento_id', eventoId)

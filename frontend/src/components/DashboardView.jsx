@@ -15,7 +15,7 @@ const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
-  { label: 'Entradas', href: '#', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
+  { label: 'Entradas', href: '/entradas', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
@@ -389,6 +389,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       panel.querySelector('h3').textContent = title
       panel.querySelector('p').textContent = desc
       const ticket = panelContent.querySelector('.lolla-ticket')
+      const titleEl = panelContent.querySelector('.lolla-title')
+      if (titleEl) titleEl.textContent = title
       if (ticket) {
         const parts = title.split('—')
         const tipo = parts[0]?.trim() || 'General'
@@ -856,12 +858,12 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           <h3 style={{ display: 'none' }} />
           <p style={{ display: 'none' }} />
           <button type="button" className="panel__close" aria-label="Close preview">Close</button>
+          <div className="lolla-header">
+            <h2 className="lolla-title" />
+            <div className="lolla-entrada">ENTRADA</div>
+            <span className="lolla-ga">GA</span>
+          </div>
           <div className="lolla-ticket" aria-hidden="false">
-            <div className="lolla-header">
-              <h2 className="lolla-title">LOLLAPALOOZA</h2>
-              <div className="lolla-entrada">ENTRADA</div>
-              <span className="lolla-ga">GA</span>
-            </div>
             <div className="lolla-body">
               <div className="lolla-left">
                 <div className="lolla-field"><span>FECHA:</span><b className="lolla-fecha">21 MAR 2026</b></div>
