@@ -240,3 +240,176 @@
     padding-right: 16px;
   }
 }
+
+/* ---------- Estilo Verity & Co ---------- */
+.verity {
+  background: #f6f2ea;
+  color: #2b2f28;
+  padding: 48px 32px 56px;
+  text-align: center;
+}
+
+.verity__kicker {
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  margin: 0 0 18px;
+}
+
+.verity__title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(30px, 5vw, 56px);
+  line-height: 1.1;
+  margin: 0 0 20px;
+}
+
+.verity__lead {
+  max-width: 640px;
+  margin: 0 auto 28px;
+  font-size: 15px;
+  line-height: 1.7;
+  opacity: 0.75;
+}
+
+.verity__cta {
+  display: inline-block;
+  padding: 12px 28px;
+  border: 1px solid #2b2f28;
+  border-radius: 999px;
+  color: #2b2f28;
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.verity__stories {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 1000px;
+  margin: 32px auto 40px;
+}
+
+.verity__story {
+  margin: 0;
+  text-align: left;
+}
+
+.verity__story div {
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.verity__story:hover div {
+  transform: scale(1.02);
+}
+
+.verity__story h3 {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  margin: 12px 0 2px;
+}
+
+.verity__story p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.verity__values {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+  border-top: 1px solid rgba(43, 47, 40, 0.15);
+  padding-top: 40px;
+  text-align: left;
+}
+
+.verity__value h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.verity__value p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .verity__stories,
+  .verity__values {
+    grid-template-columns: 1fr;
+  }
+}
+
+.verity__h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(24px, 3vw, 34px);
+  margin: 0 0 24px;
+  text-align: left;
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.verity__homes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 1000px;
+  margin: 0 auto 28px;
+  text-align: left;
+}
+
+.verity__home {
+  margin: 0;
+}
+
+.verity__home div {
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+}
+
+.verity__home h3 {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  margin: 12px 0 2px;
+}
+
+.verity__home p {
+  margin: 0 0 4px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.verity__wide {
+  max-width: 1000px;
+  margin: 0 auto 40px;
+}
+
+.verity__wide div {
+  height: 260px;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+}
+
+@media (max-width: 720px) {
+  .verity__homes-grid {
+    grid-template-columns: 1fr;
+  }
+}

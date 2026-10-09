@@ -577,6 +577,68 @@ export default function DashboardPrub({ theme }) {
 
   return (
     <main className="prub-wrap">
+      <section className="verity" aria-label="Estilo Verity & Co">
+        <p className="verity__kicker">Crafted with care. Designed to last.</p>
+        <h2 className="verity__title">Un organizador de fiestas,<br />creado con corazón.</h2>
+        <p className="verity__lead">
+          Durante generaciones, crear experiencias fue parte de nuestra historia. Hoy el equipo sigue
+          construyendo eventos pensados para durar, con oficio y sentido del lugar.
+        </p>
+        <a className="verity__cta" href="#">Encontrá tu próximo evento</a>
+
+        <div className="verity__stories">
+          {[
+            { img: '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg', name: 'Pamela', place: 'St Stephens Place, Skipton' },
+            { img: '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg', name: 'Bethany', place: 'The Grosvenor, Worsthorne' },
+            { img: '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg', name: 'Ana', place: 'Oaks, Skipton' },
+          ].map((s) => (
+            <figure key={s.name} className="verity__story">
+              <div style={{ backgroundImage: `url(${s.img})` }} />
+              <figcaption>
+                <h3>{s.name}</h3>
+                <p>{s.place}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="verity__homes">
+          <h2 className="verity__h2">Destacados del mes</h2>
+          <div className="verity__homes-grid">
+            {[
+              { img: '/Diseños/watermarked_img_8175126653370964177.jpg', t: 'The Iris', d: 'Birchley Fold, Silsden', price: '$625.000' },
+              { img: '/Diseños/portal-del-impenetrable.jpg', t: 'The Elliot', d: 'The Oaks, Skipton', price: '$390.000' },
+              { img: '/Diseños/watermarked_img_9784656567511527941.jpg', t: 'The Hawcliffe', d: 'The Carriages, Oxenhope', price: '$380.000' },
+            ].map((h) => (
+              <figure key={h.t} className="verity__home">
+                <div style={{ backgroundImage: `url(${h.img})` }} />
+                <figcaption>
+                  <h3>{h.t}</h3>
+                  <p>{h.d}</p>
+                  <strong>{h.price}</strong>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+
+        <figure className="verity__wide">
+          <div style={{ backgroundImage: 'url(/Diseños/footer.jpg)' }} />
+        </figure>
+
+        <div className="verity__values">
+          {[
+            { t: 'Family built, with heart.', d: 'Cuidamos personas, equipos, clientes y comunidad.' },
+            { t: 'Tomorrow in mind, today in focus.', d: 'Evolucionamos con propósito, mejorando lo que no funciona.' },
+            { t: 'Inspired by tradition, defined by quality.', d: 'Del diseño a los materiales, orgullo de hacerlo bien.' },
+          ].map((v) => (
+            <div key={v.t} className="verity__value">
+              <h3>{v.t}</h3>
+              <p>{v.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <nav className="prub-nav" aria-label="Navegación">
         <div className="prub-nav-inner">
           <span className="prub-kicker">Planta de pruebas</span>
