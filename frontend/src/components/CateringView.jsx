@@ -106,7 +106,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
         {!loading && !error && items.length === 0 && (
           <p className="catering__note">
-            Todavia no hay catering cargado. Agregalo desde el detalle de un evento.
+            Todavia no hay catering cargado.
           </p>
         )}
 
@@ -121,15 +121,6 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
-                <div className="catering__actions">
-                  <button
-                    type="button"
-                    className="event-edit-btn"
-                    onClick={() => onNavigate(`/eventos/${item.evento_id}`)}
-                  >
-                    Ver evento
-                  </button>
-                </div>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
               </article>
             ))}

@@ -206,9 +206,16 @@
 @media (max-width: 560px) {
   .cmd-overlay {
     padding-top: 10vh;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .cmd-hotkey {
     display: none;
+  }
+  .cmd-panel {
+    max-height: 78vh;
+  }
+  .cmd-search input {
+    font-size: 16px;
   }
 }
 

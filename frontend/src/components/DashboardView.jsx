@@ -4,7 +4,7 @@ import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import Brand from './Brand'
 import AdminNav from './AdminNav'
-import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento, listCateringByEvento } from '../api/client'
+import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento } from '../api/client'
 import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -246,7 +246,7 @@ function CreateEventoModal({ onClose, onCreated }) {
   )
 }
 
-function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {}, onNavigate = () => {} }) {
+function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {} }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
@@ -257,8 +257,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [deleting, setDeleting] = useState(false)
   const [publishingId, setPublishingId] = useState(null)
   const [publishError, setPublishError] = useState('')
-  const [panelEventoId, setPanelEventoId] = useState(null)
-  const [panelCateringByEvento, setPanelCateringByEvento] = useState({})
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -277,30 +275,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const amount = el.clientWidth * 0.82
     el.scrollBy({ left: dir === 'next' ? amount : -amount, behavior: 'smooth' })
   }
-
-  useEffect(() => {
-    if (!panelEventoId) return
-    let cancelled = false
-    listCateringByEvento(panelEventoId)
-      .then((res) => {
-        if (cancelled) return
-        setPanelCateringByEvento((prev) => ({ ...prev, [panelEventoId]: res.catering }))
-      })
-      .catch(() => {
-        if (cancelled) return
-        setPanelCateringByEvento((prev) => ({ ...prev, [panelEventoId]: null }))
-      })
-    return () => { cancelled = true }
-  }, [panelEventoId])
-
-  const panelCatering = (panelEventoId && panelCateringByEvento[panelEventoId]) || undefined
-  const panelCateringState = !panelEventoId
-    ? 'idle'
-    : panelCateringByEvento[panelEventoId] === undefined
-      ? 'loading'
-      : panelCatering
-        ? 'ready'
-        : 'error'
 
   useEffect(() => {
     const root = ripRef.current
@@ -516,7 +490,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         }
         currentItem = item
         setPanelContent({ src, title, desc })
-        setPanelEventoId(item.dataset.eventoId || null)
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
         animateGridItems(allItems, item, delays)
@@ -531,7 +504,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const resetView = () => {
       if (isAnimating) return
       isAnimating = true
-      setPanelEventoId(null)
       const allItems = root.querySelectorAll('.grid__item')
       const delays = computeStaggerDelays(currentItem, allItems)
       gsap.timeline({
@@ -545,11 +517,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       }).to(panel, { opacity: 0 }).add(showFrame, 0).set(panel, { opacity: 0, pointerEvents: 'none' }).set(panelImg, { clipPath: 'inset(0% 0% 100% 0%)' }).set(allItems, { clipPath: 'none', opacity: 0, scale: 0.8 }, 0).to(allItems, { opacity: 1, scale: 1, delay: (i) => delays[i] }, '>')
       Object.assign(config, originalConfig)
     }
-    const onClose = (e) => { e.preventDefault(); e.stopPropagation(); resetView() }
     const onKeydown = (e) => { if (e.key === 'Escape' && isPanelOpen && !isAnimating) resetView() }
     apiRef.current = { open: onGridItemClick, close: resetView }
     document.addEventListener('keydown', onKeydown)
-    panelContent.querySelector('.panel__close')?.addEventListener('click', onClose)
     // allowNestedScroll deja scrollear nativo dentro del panel y de la grilla,
     // en vez de que Lenis se quede con el wheel y mueva la pagina.
     const lenis = new Lenis({ lerp: 0.1, allowNestedScroll: true })
@@ -569,7 +539,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       apiRef.current = null
       window.clearTimeout(fallback)
       document.removeEventListener('keydown', onKeydown)
-      panelContent.querySelector('.panel__close')?.removeEventListener('click', onClose)
       gridEl?.removeEventListener('scroll', updateArrows)
       window.removeEventListener('resize', updateArrows)
       gsap.ticker.remove(raf)
@@ -858,7 +827,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         <figcaption className="panel__content" id="shane-panel-cap">
           <h3 style={{ display: 'none' }} />
           <p style={{ display: 'none' }} />
-          <button type="button" className="panel__close" aria-label="Close preview">Close</button>
+          <button type="button" className="panel__close" aria-label="Close preview" onClick={(e) => { e.preventDefault(); e.stopPropagation(); apiRef.current?.close() }}>Close</button>
           <div className="lolla-header">
             <h2 className="lolla-title" />
             <div className="lolla-entrada">ENTRADA</div>
@@ -888,44 +857,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               <span className="lolla-cut">✂</span>
             </div>
           </div>
-          {panelEventoId && (
-            <div className="panel-catering">
-              <h4 className="panel-catering__title">Catering de este evento</h4>
-              {panelCateringState === 'loading' && (
-                <p className="panel-catering__note">Cargando catering…</p>
-              )}
-              {panelCateringState === 'error' && (
-                <p className="panel-catering__note">No se pudo cargar el catering.</p>
-              )}
-              {panelCateringState === 'ready' && panelCatering.length === 0 && (
-                <p className="panel-catering__note">Este evento todavia no tiene catering.</p>
-              )}
-              {panelCateringState === 'ready' && panelCatering.length > 0 && (
-                <ul className="panel-catering__list">
-                  {panelCatering.map((c) => (
-                    <li key={c.id} className="panel-catering__item">
-                      <span className="panel-catering__name">
-                        {c.categoria} · {c.nombre}
-                      </span>
-                      <span className="panel-catering__price">
-                        ${Number(c.precio ?? 0).toLocaleString('es-AR')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                type="button"
-                className="panel-catering__detail-btn"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onNavigate(`/eventos/${panelEventoId}`)
-                }}
-              >
-                Ver detalle del evento →
-              </button>
-            </div>
-          )}
         </figcaption>
       </figure>
       {editTarget && (
@@ -1153,7 +1084,6 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           user={user}
           onImagenUpdated={loadEventos}
           onEventosUpdated={loadEventos}
-          onNavigate={onNavigate}
         />
 
         <section className="catering" aria-label="Categorías">

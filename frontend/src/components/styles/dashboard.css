@@ -604,21 +604,19 @@
   justify-content: center;
   align-items: flex-start;
   text-align: left;
-  min-height: 420px;
   max-width: 580px;
   width: 100%;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  /* No centrar: si el contenido es mas alto que la fila, `align-self: center`
-     lo recorta por arriba y esa parte queda fuera del alcance del scroll,
-     incluido el boton Close. Estirando + scrolleando el contenido, todo queda
-     alcanzable. */
-  align-self: stretch;
+  /* La tarjeta se ajusta a su contenido y se centra en la fila, en vez de
+    estirarse a todo el alto del viewport (dejaba un bloque vacio debajo
+    del ultimo bloque cuando el contenido era corto). */
+  align-self: center;
+  min-height: 0;
   /* Tope en unidades de viewport (siempre definido) en vez de `100%`, que
      depende de que la altura de la fila del grid resuelva. Si no resuelve,
      el `overflow-y` nunca kicks in y el contenido se escapa del panel. */
   max-height: 100vh;
   max-height: 100dvh;
-  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   /* Este contenedor maneja el paneo vertical; body ya no debe bloquearlo. */
@@ -740,62 +738,6 @@
 .rip.dash-rip-strip .panel__close:active::before {
   background: #4a1f25;
   transition: background 0s;
-}
-
-/* — Catering del evento dentro del panel — */
-.panel-catering {
-  width: 100%;
-  margin-top: 4px;
-  padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  background: rgba(12, 12, 12, 0.72);
-}
-
-.panel-catering__title {
-  margin: 0 0 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-soft);
-}
-
-.panel-catering__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.panel-catering__item {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.panel-catering__name {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.panel-catering__price {
-  font-size: 0.78rem;
-  color: var(--text-soft);
-  white-space: nowrap;
-}
-
-.panel-catering__note {
-  margin: 0.7rem 0 0;
-  font-size: 0.66rem;
-  color: var(--text-soft);
-  opacity: 0.7;
 }
 
 /* — Ticket Lollapalooza dentro del contenedor lateral — */
@@ -1851,161 +1793,6 @@
   font-size: 0.9rem;
   text-align: center;
 }
-/* = Evento detail (/eventos/:id) = */
-.evento-detail {
-  padding: 8rem 4vw 4rem;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.evento-detail__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 1.5rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card-bg);
-  color: var(--text-soft);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.evento-detail__back:hover {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
-.evento-detail__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 2rem;
-  flex-wrap: wrap;
-  padding-bottom: 2rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.evento-detail__headtext {
-  flex: 1 1 420px;
-  min-width: 0;
-}
-
-.evento-detail__title {
-  font-family: 'owners-xnarrow', var(--sans), sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: var(--font-size-xl);
-  line-height: 0.82;
-  margin: 0.6rem 0 1.2rem;
-}
-
-.evento-detail__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem 2.5rem;
-  margin: 0 0 1.2rem;
-}
-
-.evento-detail__metaitem dt {
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-  margin-bottom: 0.2rem;
-}
-
-.evento-detail__metaitem dd {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.evento-detail__desc {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--text-soft);
-  font-size: 0.95rem;
-  line-height: 1.55;
-}
-
-.evento-detail__img {
-  width: 100%;
-  max-width: 380px;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--panel-bg);
-}
-
-.evento-detail__catering {
-  padding-top: 2.5rem;
-}
-
-.evento-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-
-.evento-detail__actions .confirm-btn {
-  border: none;
-  border-radius: 999px;
-  padding: 0.6rem 1.25rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-.evento-detail__actions .confirm-btn:hover {
-  background: var(--border);
-}
-
-/* = Formulario de catering = */
-.catering-form-wrap {
-  margin-bottom: 1.75rem;
-  padding: 1.4rem;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  max-width: 460px;
-}
-
-.catering-form .event-edit-modal__actions {
-  margin-top: 1rem;
-}
-
-.catering-form .confirm-btn,
-.catering-form .cancel-btn {
-  border: none;
-  border-radius: 999px;
-  padding: 0.6rem 1.25rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.catering-form .confirm-btn {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.catering-form .confirm-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.catering-form .cancel-btn {
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
 /* = Cards de catering = */
 .catering__card {
   position: relative;
@@ -2060,22 +1847,385 @@
   cursor: not-allowed;
 }
 
-/* = Boton de detalle dentro del panel RIP = */
-.panel-catering__detail-btn {
-  margin-top: 1rem;
-  padding: 0.55rem 1.1rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--bg);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
+/* ============================================================
+   RESPONSIVE MOBILE — toda la app en telefono (≤760px / ≤560px)
+   Se agrega al final para ganar la cascada sin tocar el desktop.
+   ============================================================ */
+
+/* — Buscador generico (catering, entradas, estacionamientos):
+   los estilos originales solo existen bajo .dash-rip-strip — */
+.event-search {
+  width: 100%;
 }
 
-.panel-catering__detail-btn:hover {
-  opacity: 0.85;
+.event-search .InputContainer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 0.6rem;
+}
+
+.event-search .input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.event-search .input:focus {
+  border-color: var(--accent);
+}
+
+.event-search .input::placeholder {
+  color: var(--text-faint);
+}
+
+@media (max-width: 760px) {
+  /* — Nav: links en fila con scroll horizontal, acciones abajo — */
+  .dash-nav-inner {
+    gap: 10px;
+    padding: 10px 16px;
+  }
+
+  .dash-nav-links {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .dash-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dash-link {
+    flex-shrink: 0;
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+
+  .dash-nav-actions {
+    margin-left: 0;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .dash-nav-actions .btn-glass {
+    padding: 8px 14px;
+    font-size: 11.5px;
+  }
+
+  /* Especificidad alta a proposito: .theme-toggle vive en god.css,
+     que se importa despues que este archivo */
+  .dash-nav-actions .theme-toggle {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  /* — Slider de eventos: 2 tarjetas por vista (el 25% desktop
+     con !important tapaba la regla mobile original) — */
+  .dash-rip-strip.rip .grid__item {
+    flex: 0 0 calc(50% - 0.5rem) !important;
+    max-width: calc(50% - 0.5rem) !important;
+    width: calc(50% - 0.5rem) !important;
+  }
+
+  /* — La tira no debe desbordar el padding lateral mobile — */
+  .dash-rip-strip {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    border-radius: 18px;
+  }
+
+  .dash-rip-strip .panel {
+    padding: 24px 20px;
+  }
+
+  /* — Usuarios: panel y tabla-card mas compactos — */
+  .users-panel {
+    margin-top: 18px;
+    border-radius: 18px;
+  }
+
+  .users-table-wrap {
+    padding: 4px 10px 12px;
+  }
+
+  .role-select {
+    width: 100%;
+  }
+
+  /* — Inputs a 16px: evita el zoom automatico de iOS al enfocar — */
+  .event-form-input,
+  .event-search .input,
+  .role-select {
+    font-size: 16px;
+  }
+
+  /* — Ticket: columnas mas angostas en pantallas chicas — */
+  .lolla-body {
+    grid-template-columns: 1fr 84px;
+  }
+
+  .lolla-field {
+    grid-template-columns: 78px 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  /* — Titulares y espacios verticales compactos — */
+  .topbar-title h1 {
+    font-size: 24px;
+  }
+
+  .catering {
+    padding: 4rem 4vw 3rem;
+  }
+
+  .catering--page {
+    padding-top: 5.5rem;
+  }
+
+  /* — Stats: 2 columnas (hay vistas con 4 stats) — */
+  .catering__stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .catering__stat {
+    padding: 0.85rem 1rem;
+  }
+
+  .catering__stat-value {
+    font-size: 1.3rem;
+  }
+
+  .catering__card {
+    padding: 1.1rem;
+  }
+
+  /* — Botones de card mas tactiles — */
+  .catering__actions .event-edit-btn,
+  .catering__actions .event-delete-btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+  }
+
+  /* — Modal a pantalla casi completa — */
+  .event-edit-modal {
+    padding: 1rem;
+  }
+
+  .event-edit-modal__card {
+    padding: 1.25rem;
+  }
+
+  /* — En el nav mobile el kbd no sirve: solo el icono ⌘ — */
+  .kbd-hint--inline kbd {
+    display: none;
+  }
+
+  /* — Bento: tarjetas mas compactas (con .bento delante para ganarle
+     a bento.css sin importar el orden de importacion) — */
+  .bento .bento-qr {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .bento .bento-qr-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
+  }
+
+  .bento .bento-qr-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .bento .bento-stat {
+    padding: 14px;
+  }
+
+  .bento .bento-featured-info h2 {
+    font-size: 20px;
+  }
+
+  .legal-inner {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  /* — Form de estacionamientos: los 3 campos inline (min-width:140px)
+     se apilan a ancho completo en pantallas muy chicas — */
+  form.catering__card label[style*='min-width'] {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dash-brand .dash-tagline {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+  }
+
+  .catering__stats {
+    gap: 0.6rem;
+  }
+}
+
+/* ============================================================
+   PANEL EVENTO — siempre lado a lado, mismo tamaño, adaptable
+   Dos columnas iguales (imagen | ticket) que se encogen juntas.
+   minmax(0, 520px): el min 0 permite que achiquen sin desbordar.
+   repeating.css se importa DESPUES y gana en cascada con igual
+   especificidad, por eso se usa .rip.dash-rip-strip (0,3,0).
+   ============================================================ */
+.rip.dash-rip-strip .panel {
+  grid-template-columns: repeat(2, minmax(0, 520px));
+  grid-template-areas: 'panel-image panel-content';
+  grid-template-rows: minmax(0, auto);
+  justify-content: center;
+  justify-items: stretch;
+  align-items: stretch;
+  align-content: center;
+  gap: clamp(12px, 2.5vw, 32px);
+  padding: clamp(12px, 3vw, 36px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.rip.dash-rip-strip .panel__img,
+.rip.dash-rip-strip .panel__content {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  justify-self: center;
+}
+
+/* La imagen rellena el mismo alto que el ticket sin deformarse */
+.rip.dash-rip-strip .panel__img {
+  height: 100%;
+  min-height: 280px;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center;
+}
+
+.rip.dash-rip-strip .panel__content {
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: clamp(14px, 2.5vw, 36px) clamp(12px, 2.2vw, 32px);
+}
+
+/* — Pantallas chicas: compactar para que siga entrando lado a lado — */
+@media screen and (max-width: 70em) {
+  .rip.dash-rip-strip .panel__img {
+    min-height: 220px;
+  }
+
+  .rip.dash-rip-strip .lolla-title {
+    font-size: clamp(18px, 3.4vw, 30px);
+  }
+
+  .rip.dash-rip-strip .lolla-body {
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .rip.dash-rip-strip .lolla-field {
+    grid-template-columns: 70px minmax(0, 1fr);
+    font-size: 9px;
+  }
+
+  .rip.dash-rip-strip .lolla-barcode {
+    height: 70px;
+  }
+
+  .rip.dash-rip-strip .lolla-stage {
+    height: 90px;
+  }
+
+  .rip.dash-rip-strip .lolla-access {
+    font-size: 17px;
+  }
+}
+
+@media screen and (max-width: 40em) {
+  .rip.dash-rip-strip .panel {
+    gap: 10px;
+    padding: 12px 10px 20px;
+  }
+
+  .rip.dash-rip-strip .panel__img {
+    min-height: 180px;
+  }
+
+  .rip.dash-rip-strip .lolla-title {
+    font-size: clamp(15px, 5vw, 20px);
+  }
+
+  .rip.dash-rip-strip .lolla-entrada {
+    font-size: 11px;
+    padding: 2px 12px;
+  }
+
+  .rip.dash-rip-strip .lolla-body {
+    grid-template-columns: minmax(0, 1fr) 62px;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .rip.dash-rip-strip .lolla-field {
+    grid-template-columns: 58px minmax(0, 1fr);
+    font-size: 8px;
+    gap: 4px;
+  }
+
+  .rip.dash-rip-strip .lolla-field b {
+    padding: 2px 4px;
+  }
+
+  .rip.dash-rip-strip .lolla-n {
+    font-size: 7px;
+  }
+
+  .rip.dash-rip-strip .lolla-num {
+    font-size: 8px;
+    padding: 4px 2px;
+  }
+
+  .rip.dash-rip-strip .lolla-barcode {
+    height: 56px;
+  }
+
+  .rip.dash-rip-strip .lolla-stage {
+    height: 72px;
+  }
+
+  .rip.dash-rip-strip .lolla-access {
+    font-size: 14px;
+  }
+
+  .rip.dash-rip-strip .lolla-reserva {
+    font-size: 8px;
+    padding: 6px 8px;
+  }
 }

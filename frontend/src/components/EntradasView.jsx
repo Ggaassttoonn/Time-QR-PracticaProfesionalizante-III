@@ -115,13 +115,6 @@ export default function EntradasView({ user, onLogout, theme, onOpenPalette, onN
                   >
                     Ver QR
                   </button>
-                  <button
-                    type="button"
-                    className="event-edit-btn"
-                    onClick={() => onNavigate(`/eventos/${item.evento_id}`)}
-                  >
-                    Ver evento
-                  </button>
                 </div>
               </article>
             ))}

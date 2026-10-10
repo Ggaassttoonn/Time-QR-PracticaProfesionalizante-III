@@ -7,7 +7,6 @@ import UsuariosView from './components/UsuariosView'
 import CateringView from './components/CateringView'
 import EntradasView from './components/EntradasView'
 import EstacionamientosView from './components/EstacionamientosView'
-import EventoDetailView from './components/EventoDetailView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
 import CommandPalette from './components/CommandPalette'
@@ -18,16 +17,9 @@ function getEntradaTokenFromPath() {
   return match ? match[1] : null
 }
 
-function getEventoIdFromPath() {
-  const match = window.location.pathname.match(/^\/eventos\/([^/]+)$/)
-  return match ? match[1] : null
-}
-
 function getRoute() {
   const token = getEntradaTokenFromPath()
   if (token) return { name: 'entrada', extra: token }
-  const eventoId = getEventoIdFromPath()
-  if (eventoId) return { name: 'evento', extra: eventoId }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
   if (window.location.pathname === '/catering') return { name: 'catering' }
   if (window.location.pathname === '/entradas') return { name: 'entradas' }
@@ -186,8 +178,6 @@ function App() {
     view = <EstacionamientosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'catering' && auth.user) {
     view = <CateringView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
-  } else if (route.name === 'evento' && auth.user) {
-    view = <EventoDetailView eventoId={route.extra} user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'usuarios' && auth.user) {
     if (auth.user.rol !== 'admin') {
       view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
@@ -214,7 +204,7 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'evento' && route.name !== 'entradas' && route.name !== 'estacionamientos' && (
+      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'entradas' && route.name !== 'estacionamientos' && (
         <button
           className="kbd-hint"
           onClick={() => setPaletteOpen(true)}

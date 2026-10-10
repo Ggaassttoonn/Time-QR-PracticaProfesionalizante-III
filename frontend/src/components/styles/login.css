@@ -357,3 +357,47 @@
     padding: 40px 32px 44px;
   }
 }
+
+/* ---------- Responsive telefono ---------- */
+@media (max-width: 560px) {
+  .login-wrap {
+    padding: 20px 12px;
+  }
+
+  .login-card {
+    border-radius: 20px;
+  }
+
+  .form-side {
+    padding: 32px 22px 36px;
+  }
+
+  .form-heading h1 {
+    font-size: 26px;
+  }
+
+  .qr-side {
+    padding: 32px 22px 36px;
+  }
+
+  /* El QR trae 300px fijos inline: se adapta al ancho disponible */
+  .qr-side .qr-box {
+    width: min(300px, 100%) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+  }
+
+  .qr-copy p {
+    max-width: none;
+  }
+
+  /* Evita el zoom automatico de iOS al enfocar inputs */
+  .field input,
+  .password-input input {
+    font-size: 16px;
+  }
+
+  .login-actions {
+    grid-template-columns: 1fr;
+  }
+}

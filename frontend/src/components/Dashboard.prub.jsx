@@ -189,6 +189,246 @@ const CONFIG = {
 
 const lerp = (a, b, t) => a + (b - a) * t
 
+// ── Sticky Hero Reveal · preview con el hero del dashboard principal ──
+// Replica visual del hero de DashboardView (sin tocarlo): al scrollear,
+// el contenido sube por encima del hero fijo (reveal) con parallax.
+// Solo vive en /prub.
+const STICKY_PREVIEW_EVENTOS = [
+  { img: IMAGES[3], t: 'Festival Norte', d: 'Predio Central · 21 mar' },
+  { img: IMAGES[4], t: 'Noche Neon', d: 'Galpón Sur · 28 mar' },
+  { img: IMAGES[5], t: 'Feria Impenetrable', d: 'Chaco · 04 abr' },
+]
+
+function StickyHeroPreview() {
+  const wrapRef = useRef(null)
+  const mediaRef = useRef(null)
+  const contentRef = useRef(null)
+
+  useEffect(() => {
+    const wrap = wrapRef.current
+    const media = mediaRef.current
+    const content = contentRef.current
+    if (!wrap || !media || !content) return
+    let raf = 0
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function update() {
+      raf = 0
+      const rect = wrap.getBoundingClientRect()
+      const vh = window.innerHeight || 1
+      // 0 = hero visible, 1 = el body ya lo cubre
+      const progress = Math.min(1, Math.max(0, -rect.top / (vh * 0.9)))
+      if (!reduced) {
+        media.style.transform = `scale(${1 + progress * 0.18}) translate3d(0, ${progress * 60}px, 0)`
+        content.style.transform = `translate3d(0, ${progress * -80}px, 0)`
+        content.style.opacity = String(1 - progress * 0.85)
+      } else {
+        media.style.transform = ''
+        content.style.transform = ''
+        content.style.opacity = '1'
+      }
+    }
+
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  return (
+    <section className="prub-sticky-section" aria-label="Preview Sticky Hero Reveal">
+      <p className="prub-sticky-eyebrow">Preview · Sticky Hero Reveal — el dashboard principal no se modifica</p>
+      <h2 className="prub-sticky-title">Así quedaría en el dashboard principal</h2>
+      <p className="prub-sticky-sub">
+        Hero fijo del dashboard (mismas imágenes, marca y mockup) + contenido que lo revela al scrollear.
+        Scrolleá para ver el efecto.
+      </p>
+
+      <div className="prub-sticky-reveal" ref={wrapRef}>
+        <div className="prub-sticky-hero">
+          <div className="prub-sticky-media" ref={mediaRef} aria-hidden="true">
+            <img className="prub-sticky-a" src="/Diseños/watermarked_img_9784656567511527941.jpg" alt="" />
+            <img className="prub-sticky-b" src="/Diseños/watermarked_img_8175126653370964177.jpg" alt="" />
+          </div>
+          <div className="prub-sticky-content" ref={contentRef}>
+            <Brand />
+            <span className="prub-sticky-tagline">Sencillo y rápido</span>
+          </div>
+          <img className="prub-sticky-phone" src="/Diseños/app-login-timeqr.png" alt="App de login" />
+          <span className="prub-sticky-hint" aria-hidden="true">Scrolleá ↓</span>
+        </div>
+
+        <div className="prub-sticky-body">
+          <h3 className="prub-sticky-h3">Eventos</h3>
+          <div className="prub-sticky-events">
+            {STICKY_PREVIEW_EVENTOS.map((ev) => (
+              <figure key={ev.t} className="prub-sticky-event">
+                <div style={{ backgroundImage: `url(${ev.img})` }} />
+                <figcaption>
+                  <strong>{ev.t}</strong>
+                  <span>{ev.d}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <h3 className="prub-sticky-h3">Categorías</h3>
+          <div className="prub-sticky-cats">
+            {[
+              { t: 'Estacionamientos', d: 'Playas, cupos y ocupación por evento.' },
+              { t: 'Catering', d: 'Catálogo maestro de servicios gastronómicos.' },
+              { t: 'Entradas', d: 'Tickets emitidos y validación QR en puerta.' },
+            ].map((c) => (
+              <article key={c.t} className="prub-sticky-cat">
+                <span>Preview</span>
+                <strong>{c.t}</strong>
+                <p>{c.d}</p>
+              </article>
+            ))}
+          </div>
+          <p className="prub-sticky-note">© 2026 TimeQR — preview solo en /prub</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ── Hero Fade on Scroll · preview con el hero del dashboard principal ──
+// El hero scrollea normal pero su contenido se atenúa y sube al salir,
+// la imagen hace zoom-out leve. Solo vive en /prub.
+const FADE_PREVIEW_EVENTOS = [
+  { img: IMAGES[5], t: 'Feria Impenetrable', d: 'Chaco · 04 abr' },
+  { img: IMAGES[3], t: 'Festival Norte', d: 'Predio Central · 21 mar' },
+  { img: IMAGES[4], t: 'Noche Neon', d: 'Galpón Sur · 28 mar' },
+]
+
+function HeroFadePreview() {
+  const heroRef = useRef(null)
+  const mediaRef = useRef(null)
+  const contentRef = useRef(null)
+  const phoneRef = useRef(null)
+
+  useEffect(() => {
+    const hero = heroRef.current
+    const media = mediaRef.current
+    const content = contentRef.current
+    const phone = phoneRef.current
+    if (!hero || !media || !content) return
+    let raf = 0
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function update() {
+      raf = 0
+      const rect = hero.getBoundingClientRect()
+      const h = rect.height || 1
+      // 0 = hero entrando/visible, 1 = hero totalmente scrolleado fuera
+      const progress = Math.min(1, Math.max(0, -rect.top / (h * 0.85)))
+      if (!reduced) {
+        media.style.transform = `scale(${1.12 - progress * 0.12}) translate3d(0, ${progress * 90}px, 0)`
+        media.style.opacity = String(1 - progress * 0.55)
+        content.style.transform = `translate3d(0, ${progress * -110}px, 0)`
+        content.style.opacity = String(1 - progress * 1.05)
+        content.style.filter = progress > 0.02 ? `blur(${(progress * 6).toFixed(2)}px)` : 'none'
+        if (phone) {
+          phone.style.transform = `translate3d(0, ${progress * -60}px, 0)`
+          phone.style.opacity = String(1 - progress * 1.2)
+        }
+      } else {
+        media.style.transform = ''
+        media.style.opacity = '1'
+        content.style.transform = ''
+        content.style.opacity = '1'
+        content.style.filter = 'none'
+        if (phone) {
+          phone.style.transform = ''
+          phone.style.opacity = '1'
+        }
+      }
+    }
+
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  return (
+    <section className="prub-fade-section" aria-label="Preview Hero Fade on Scroll">
+      <p className="prub-fade-eyebrow">Preview · Hero Fade on Scroll — el dashboard principal no se modifica</p>
+      <h2 className="prub-fade-title">Así quedaría el fade en el dashboard principal</h2>
+      <p className="prub-fade-sub">
+        Mismo hero del dashboard: al scrollear, el texto se eleva y se atenúa,
+        el mockup lo sigue y la imagen hace zoom-out leve. Scrolleá para verlo.
+      </p>
+
+      <div className="prub-fade-hero" ref={heroRef}>
+        <div className="prub-fade-media" ref={mediaRef} aria-hidden="true">
+          <img className="prub-fade-a" src="/Diseños/watermarked_img_9784656567511527941.jpg" alt="" />
+          <img className="prub-fade-b" src="/Diseños/watermarked_img_8175126653370964177.jpg" alt="" />
+        </div>
+        <div className="prub-fade-content" ref={contentRef}>
+          <Brand />
+          <span className="prub-fade-tagline">Sencillo y rápido</span>
+        </div>
+        <img
+          ref={phoneRef}
+          className="prub-fade-phone"
+          src="/Diseños/app-login-timeqr.png"
+          alt="App de login"
+        />
+        <span className="prub-fade-hint" aria-hidden="true">Scrolleá ↓</span>
+      </div>
+
+      <div className="prub-fade-body">
+        <h3 className="prub-fade-h3">Eventos</h3>
+        <div className="prub-fade-events">
+          {FADE_PREVIEW_EVENTOS.map((ev) => (
+            <figure key={ev.t} className="prub-fade-event">
+              <div style={{ backgroundImage: `url(${ev.img})` }} />
+              <figcaption>
+                <strong>{ev.t}</strong>
+                <span>{ev.d}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <h3 className="prub-fade-h3">Categorías</h3>
+        <div className="prub-fade-cats">
+          {[
+            { t: 'Estacionamientos', d: 'Playas, cupos y ocupación por evento.' },
+            { t: 'Catering', d: 'Catálogo maestro de servicios gastronómicos.' },
+            { t: 'Entradas', d: 'Tickets emitidos y validación QR en puerta.' },
+          ].map((c) => (
+            <article key={c.t} className="prub-fade-cat">
+              <span>Preview</span>
+              <strong>{c.t}</strong>
+              <p>{c.d}</p>
+            </article>
+          ))}
+        </div>
+        <p className="prub-fade-note">© 2026 TimeQR — preview solo en /prub</p>
+      </div>
+    </section>
+  )
+}
+
 export default function DashboardPrub({ theme }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
@@ -662,6 +902,10 @@ export default function DashboardPrub({ theme }) {
           Repeating Image Transition — 4 efectos Codrops: linear, rotación, arco sine y hard-light.
         </p>
       </section>
+
+      <StickyHeroPreview />
+
+      <HeroFadePreview />
 
       <section className="rip loading" ref={ripRef} aria-label="Repeating Image Transition">
         <header className="frame">
