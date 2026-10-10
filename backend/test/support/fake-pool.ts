@@ -81,6 +81,7 @@ export class FakePool {
   readonly accesos: Row[] = [];
   readonly sesiones_qr: Row[] = [];
   readonly catering: Row[] = [];
+  readonly estacionamientos: Row[] = [];
 
   async connect() {
     return {
@@ -126,6 +127,23 @@ export class FakePool {
     }
     if (sql.startsWith('SELECT') && sql.includes('FROM catering')) {
       return { rows: this.consultaCatering(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO estacionamientos')) {
+      return { rows: [this.insertEstacionamiento(p)] };
+    }
+    if (sql.startsWith('UPDATE estacionamientos SET')) {
+      const item = this.updateEstacionamiento(sql, p);
+      return { rows: item ? [item] : [] };
+    }
+    if (sql.startsWith('DELETE FROM estacionamientos')) {
+      const index = this.estacionamientos.findIndex((e) => e.id === p[0]);
+      if (index === -1) return { rows: [] };
+      const [eliminado] = this.estacionamientos.splice(index, 1);
+      return { rows: [{ id: eliminado.id }] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM estacionamientos')) {
+      return { rows: this.consultaEstacionamientos(sql, p) };
     }
 
     if (sql.startsWith('INSERT INTO eventos')) {
@@ -286,6 +304,69 @@ export class FakePool {
     return [...items].sort(
       (a, b) =>
         (b.created_at as Date).getTime() - (a.created_at as Date).getTime(),
+    );
+  }
+
+  private insertEstacionamiento(p: unknown[]): Row {
+    const now = new Date();
+    const item: Row = {
+      id: randomUUID(),
+      nombre: p[0],
+      lugar: p[1],
+      capacidad: p[2],
+      ocupados: p[3] === null || p[3] === undefined ? 0 : p[3],
+      precio: p[4] === null || p[4] === undefined ? 0 : p[4],
+      estado: p[5] === null || p[5] === undefined ? 'disponible' : p[5],
+      created_at: now,
+      updated_at: now,
+    };
+    this.estacionamientos.push(item);
+    return item;
+  }
+
+  private updateEstacionamiento(sql: string, p: unknown[]): Row | null {
+    const id = p[p.length - 1];
+    const item = this.estacionamientos.find((e) => e.id === id);
+    if (!item) return null;
+
+    for (const [, columna, indice] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
+      if (columna === 'id') continue;
+      item[columna] = p[Number(indice) - 1];
+    }
+    item.updated_at = new Date();
+    return item;
+  }
+
+  private consultaEstacionamientos(sql: string, p: unknown[]): Row[] {
+    if (sql.includes('WHERE id = $1')) {
+      const item = this.estacionamientos.find((e) => e.id === p[0]);
+      return item ? [item] : [];
+    }
+
+    let items = [...this.estacionamientos];
+
+    const filtroEstado = sql.match(/estado = \$(\d+)/);
+    if (filtroEstado) {
+      const estado = p[Number(filtroEstado[1]) - 1];
+      items = items.filter((e) => e.estado === estado);
+    }
+
+    const filtroBusqueda = sql.match(/ILIKE \$(\d+)/);
+    if (filtroBusqueda) {
+      const valor: unknown = p[Number(filtroBusqueda[1]) - 1];
+      const patron =
+        typeof valor === 'string' ? valor.replace(/%/g, '').toLowerCase() : '';
+      if (patron) {
+        items = items.filter(
+          (e) =>
+            String(e.nombre).toLowerCase().includes(patron) ||
+            String(e.lugar).toLowerCase().includes(patron),
+        );
+      }
+    }
+
+    return items.sort((a, b) =>
+      String(a.nombre).localeCompare(String(b.nombre)),
     );
   }
 
@@ -519,6 +600,28 @@ export class FakePool {
         params.descripcion ?? null,
         params.precio ?? 1000,
         params.activo ?? null,
+      ],
+    );
+    return rows[0];
+  }
+
+  async crearEstacionamiento(params: {
+    nombre?: string;
+    lugar?: string;
+    capacidad?: number;
+    ocupados?: number;
+    precio?: number;
+    estado?: string;
+  }): Promise<Row> {
+    const { rows } = await this.query(
+      "INSERT INTO estacionamientos (nombre, lugar, capacidad, ocupados, precio, estado) VALUES ($1, $2, $3, COALESCE($4, 0), COALESCE($5, 0), COALESCE($6, 'disponible')) RETURNING *",
+      [
+        params.nombre ?? 'Playa de prueba',
+        params.lugar ?? 'Av. Principal 123',
+        params.capacidad ?? 100,
+        params.ocupados ?? null,
+        params.precio ?? 2500,
+        params.estado ?? null,
       ],
     );
     return rows[0];

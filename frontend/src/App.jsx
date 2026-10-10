@@ -6,6 +6,7 @@ import DashboardView from './components/DashboardView'
 import UsuariosView from './components/UsuariosView'
 import CateringView from './components/CateringView'
 import EntradasView from './components/EntradasView'
+import EstacionamientosView from './components/EstacionamientosView'
 import EventoDetailView from './components/EventoDetailView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
@@ -30,6 +31,7 @@ function getRoute() {
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
   if (window.location.pathname === '/catering') return { name: 'catering' }
   if (window.location.pathname === '/entradas') return { name: 'entradas' }
+  if (window.location.pathname === '/estacionamientos') return { name: 'estacionamientos' }
   if (window.location.pathname === '/usuarios') return { name: 'usuarios' }
   if (window.location.pathname === '/prub') return { name: 'prub' }
   return { name: 'login' }
@@ -116,6 +118,14 @@ function App() {
         action: () => navigate('/entradas'),
       },
       {
+        id: 'estacionamientos',
+        label: 'Ir a Estacionamientos',
+        desc: '/estacionamientos — playas y cupos',
+        icon: '🅿️',
+        keywords: ['estacionamientos', 'parking', 'playa', 'autos', 'cupos'],
+        action: () => navigate('/estacionamientos'),
+      },
+      {
         id: 'prub',
         label: 'Ir a pruebas de diseño',
         desc: '/prub — banco de diseño',
@@ -172,6 +182,8 @@ function App() {
     view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'entradas' && auth.user) {
     view = <EntradasView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+  } else if (route.name === 'estacionamientos' && auth.user) {
+    view = <EstacionamientosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'catering' && auth.user) {
     view = <CateringView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'evento' && auth.user) {
@@ -202,7 +214,7 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
-      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'evento' && route.name !== 'entradas' && (
+      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'evento' && route.name !== 'entradas' && route.name !== 'estacionamientos' && (
         <button
           className="kbd-hint"
           onClick={() => setPaletteOpen(true)}

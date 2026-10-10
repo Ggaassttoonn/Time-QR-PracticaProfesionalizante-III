@@ -1,0 +1,141 @@
+import { Injectable, Inject } from '@nestjs/common';
+import { Pool, QueryResultRow } from 'pg';
+import { Estacionamiento, EstacionamientoEstado } from '../common/domain.types';
+
+export type EstacionamientoListFilters = {
+  estado?: EstacionamientoEstado;
+  search?: string;
+};
+
+@Injectable()
+export class EstacionamientosRepository {
+  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+
+  private async query<T extends QueryResultRow>(
+    text: string,
+    params?: unknown[],
+  ): Promise<T[]> {
+    const result = await this.pool.query<T>(text, params);
+    return result.rows;
+  }
+
+  async create(data: {
+    nombre: string;
+    lugar: string;
+    capacidad: number;
+    ocupados?: number;
+    precio?: number;
+    estado?: EstacionamientoEstado;
+  }): Promise<Estacionamiento> {
+    const rows = await this.query<Estacionamiento>(
+      `INSERT INTO estacionamientos (nombre, lugar, capacidad, ocupados, precio, estado)
+       VALUES ($1, $2, $3, COALESCE($4, 0), COALESCE($5, 0), COALESCE($6, 'disponible'))
+       RETURNING *`,
+      [
+        data.nombre,
+        data.lugar,
+        data.capacidad,
+        data.ocupados ?? null,
+        data.precio ?? null,
+        data.estado ?? null,
+      ],
+    );
+    return rows[0];
+  }
+
+  async findById(id: string): Promise<Estacionamiento | null> {
+    const rows = await this.query<Estacionamiento>(
+      'SELECT * FROM estacionamientos WHERE id = $1',
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+
+  async list(
+    filters: EstacionamientoListFilters = {},
+  ): Promise<Estacionamiento[]> {
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+
+    if (filters.estado) {
+      values.push(filters.estado);
+      conditions.push(`estacionamientos.estado = $${values.length}`);
+    }
+    if (filters.search) {
+      values.push(`%${filters.search}%`);
+      conditions.push(
+        `(estacionamientos.nombre ILIKE $${values.length} OR estacionamientos.lugar ILIKE $${values.length})`,
+      );
+    }
+
+    const whereClause =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const rows = await this.query<Estacionamiento>(
+      `SELECT * FROM estacionamientos
+       ${whereClause}
+       ORDER BY nombre ASC`,
+      values,
+    );
+    return rows;
+  }
+
+  async update(
+    id: string,
+    data: {
+      nombre?: string;
+      lugar?: string;
+      capacidad?: number;
+      ocupados?: number;
+      precio?: number;
+      estado?: EstacionamientoEstado;
+    },
+  ): Promise<Estacionamiento> {
+    const sets: string[] = [];
+    const values: unknown[] = [];
+
+    if (data.nombre !== undefined) {
+      values.push(data.nombre);
+      sets.push(`nombre = $${values.length}`);
+    }
+    if (data.lugar !== undefined) {
+      values.push(data.lugar);
+      sets.push(`lugar = $${values.length}`);
+    }
+    if (data.capacidad !== undefined) {
+      values.push(data.capacidad);
+      sets.push(`capacidad = $${values.length}`);
+    }
+    if (data.ocupados !== undefined) {
+      values.push(data.ocupados);
+      sets.push(`ocupados = $${values.length}`);
+    }
+    if (data.precio !== undefined) {
+      values.push(data.precio);
+      sets.push(`precio = $${values.length}`);
+    }
+    if (data.estado !== undefined) {
+      values.push(data.estado);
+      sets.push(`estado = $${values.length}`);
+    }
+
+    values.push(id);
+    const rows = await this.query<Estacionamiento>(
+      `UPDATE estacionamientos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,
+      values,
+    );
+    if (rows.length === 0) {
+      throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
+    }
+    return rows[0];
+  }
+
+  async remove(id: string): Promise<void> {
+    const rows = await this.query<{ id: string }>(
+      'DELETE FROM estacionamientos WHERE id = $1 RETURNING id',
+      [id],
+    );
+    if (rows.length === 0) {
+      throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
+    }
+  }
+}

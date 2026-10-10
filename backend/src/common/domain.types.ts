@@ -3,6 +3,7 @@ export type EventoEstado = 'borrador' | 'publicado' | 'cancelado';
 export type EntradaStatus = 'valida' | 'usada' | 'expirada';
 export type AccesoResultado = 'aceptada' | 'rechazada' | 'usada' | 'expirada';
 export type SesionQrStatus = 'pending' | 'approved' | 'expired';
+export type EstacionamientoEstado = 'disponible' | 'lleno' | 'cerrado';
 
 export type Usuario = {
   id: string;
@@ -44,6 +45,18 @@ export type Catering = {
   descripcion: string | null;
   precio: string | number;
   activo: boolean;
+  created_at: Date;
+  updated_at: Date;
+};
+
+export type Estacionamiento = {
+  id: string;
+  nombre: string;
+  lugar: string;
+  capacidad: number;
+  ocupados: number;
+  precio: string | number;
+  estado: EstacionamientoEstado;
   created_at: Date;
   updated_at: Date;
 };

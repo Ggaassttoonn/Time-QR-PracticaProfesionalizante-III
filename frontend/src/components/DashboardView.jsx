@@ -16,6 +16,7 @@ const NAV = [
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
   { label: 'Entradas', href: '/entradas', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
+  { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
@@ -1154,6 +1155,45 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           onEventosUpdated={loadEventos}
           onNavigate={onNavigate}
         />
+
+        <section className="catering" aria-label="Categorías">
+          <div className="catering__head">
+            <h2 className="catering__title">Categorías</h2>
+            <p className="catering__sub">Accesos rápidos del panel principal</p>
+          </div>
+          <div className="catering__grid">
+            <article className="catering__card">
+              <span className="catering__tag">Categoría</span>
+              <h3 className="catering__name">Estacionamientos</h3>
+              <p className="catering__desc">Playas, cupos y ocupación por evento.</p>
+              <div className="catering__actions">
+                <button type="button" className="confirm-btn" onClick={() => onNavigate('/estacionamientos')}>
+                  Ver estacionamientos →
+                </button>
+              </div>
+            </article>
+            <article className="catering__card">
+              <span className="catering__tag">Categoría</span>
+              <h3 className="catering__name">Catering</h3>
+              <p className="catering__desc">Catálogo maestro de servicios gastronómicos.</p>
+              <div className="catering__actions">
+                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/catering')}>
+                  Ver catering
+                </button>
+              </div>
+            </article>
+            <article className="catering__card">
+              <span className="catering__tag">Categoría</span>
+              <h3 className="catering__name">Entradas</h3>
+              <p className="catering__desc">Tickets emitidos y validación QR en puerta.</p>
+              <div className="catering__actions">
+                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/entradas')}>
+                  Ver entradas
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
 
         <TiltFooter />
 
