@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
-import Brand from './Brand'
 import AdminNav from './AdminNav'
 import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento } from '../api/client'
-import { useMouseParallax, useScrollParallax } from '../hooks/useParallax'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -19,12 +17,6 @@ const NAV = [
   { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
-
-const PHONE_SCREEN = '/Diseños/app-login-timeqr.png'
-
-function PhoneMockup() {
-  return <img className="dash-app" src={PHONE_SCREEN} alt="App de login" />
-}
 
 // ── Shane Weber · effect 01 (de Dashboard.prub.jsx) ──
 const SHANE_IMAGES = [
@@ -959,11 +951,53 @@ function TiltFooter() {
 }
 
 export default function DashboardView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
-  const scrollParallax = useScrollParallax(0.22)
-  const mouse = useMouseParallax(10)
   const [isFlipping, setIsFlipping] = useState(false)
   const [circle, setCircle] = useState({ x: 50, y: 50 })
   const [eventos, setEventos] = useState([])
+
+  // ── Sticky Hero Reveal (portado de /prub) ──
+  const stickyWrapRef = useRef(null)
+  const stickyMediaRef = useRef(null)
+  const stickyContentRef = useRef(null)
+
+  useEffect(() => {
+    const wrap = stickyWrapRef.current
+    const media = stickyMediaRef.current
+    const content = stickyContentRef.current
+    if (!wrap || !media || !content) return
+    let raf = 0
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function update() {
+      raf = 0
+      const rect = wrap.getBoundingClientRect()
+      const vh = window.innerHeight || 1
+      // 0 = hero visible, 1 = el body ya lo cubre
+      const progress = Math.min(1, Math.max(0, -rect.top / (vh * 0.9)))
+      if (!reduced) {
+        media.style.transform = `scale(${1 + progress * 0.18}) translate3d(0, ${progress * 60}px, 0)`
+        content.style.transform = `translate3d(0, ${progress * -80}px, 0)`
+        content.style.opacity = String(1 - progress * 0.85)
+      } else {
+        media.style.transform = ''
+        content.style.transform = ''
+        content.style.opacity = '1'
+      }
+    }
+
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
 
   const loadEventos = useCallback(async () => {
     try {
@@ -1007,77 +1041,87 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
         <span className="rondel rondel-3" />
       </div>
 
-      <AdminNav
-        items={navItems}
-        onNavigate={onNavigate}
-        actions={
-          <>
-            {theme && (
-              <button
-                className={`theme-toggle${isFlipping ? ' is-flipping' : ''}`}
-                onClick={handleThemeToggle}
-                aria-label="Cambiar tema"
-                style={{ '--circle-x': `${circle.x}%`, '--circle-y': `${circle.y}%` }}
-              >
-                <span className="theme-toggle__icon-wrap" aria-hidden="true">
-                  <svg
-                    key={theme.isDark ? 'dark' : 'light'}
-                    className="theme-toggle__icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    {theme.isDark ? (
-                      <path d="M12 3a6 6 0 0 0 9 9c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9z" />
-                    ) : (
-                      <g>
-                        <circle cx="12" cy="12" r="5" />
-                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-                      </g>
-                    )}
-                  </svg>
-                </span>
-                <span className="theme-toggle__label">{theme.isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+      <div className="dash-lux-nav">
+        <AdminNav
+          items={navItems}
+          onNavigate={onNavigate}
+          actions={
+            <>
+              {theme && (
+                <button
+                  className={`theme-toggle${isFlipping ? ' is-flipping' : ''}`}
+                  onClick={handleThemeToggle}
+                  aria-label="Cambiar tema"
+                  style={{ '--circle-x': `${circle.x}%`, '--circle-y': `${circle.y}%` }}
+                >
+                  <span className="theme-toggle__icon-wrap" aria-hidden="true">
+                    <svg
+                      key={theme.isDark ? 'dark' : 'light'}
+                      className="theme-toggle__icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      {theme.isDark ? (
+                        <path d="M12 3a6 6 0 0 0 9 9c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9z" />
+                      ) : (
+                        <g>
+                          <circle cx="12" cy="12" r="5" />
+                          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                        </g>
+                      )}
+                    </svg>
+                  </span>
+                  <span className="theme-toggle__label">{theme.isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+                </button>
+              )}
+              {onOpenPalette && (
+                <button className="lux-kbd" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
+                  ⌘K
+                </button>
+              )}
+              <button className="btn-glass" onClick={onLogout}>
+                Cerrar sesión
               </button>
-            )}
-            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-              <span>⌘</span> <kbd>Ctrl+K</kbd>
-            </button>
-            <button className="btn-glass" onClick={onLogout}>
-              Cerrar sesión
-            </button>
-          </>
-        }
-      />
+            </>
+          }
+        />
+      </div>
 
-      <section className="dash-main">
-        <div className="dash-hero parallax">
-          <img
-            className="hero-a"
-            src="/Diseños/watermarked_img_9784656567511527941.jpg"
-            alt="Banner 1"
-            style={{ transform: `translate3d(0, ${scrollParallax * 0.35}px, 0) scale(1.06)` }}
-          />
-          <img
-            className="hero-b"
-            src="/Diseños/watermarked_img_8175126653370964177.jpg"
-            alt="Banner 2"
-            style={{ transform: `translate3d(0, ${scrollParallax * 0.18}px, 0) scale(1.06)` }}
-          />
+      <section className="dash-main dash-sticky-reveal dash-lux" ref={stickyWrapRef}>
+        <div className="dash-hero dash-hero--sticky dash-hero--lux parallax">
+          <div className="dash-hero-media" ref={stickyMediaRef} aria-hidden="true">
+            <img
+              className="hero-lux"
+              src="/Diseños/watermarked_img_9784656567511527941.jpg"
+              alt=""
+            />
+            <span className="hero-lux-veil" aria-hidden="true" />
+          </div>
           <div
-            className="dash-brand"
+            className="dash-brand dash-brand--lux"
             aria-label="Time QR"
-            style={{ transform: `translate3d(${mouse.x * 0.6}px, ${mouse.y * 0.6}px, 0)` }}
+            ref={stickyContentRef}
           >
-            <Brand />
-            <span className="dash-tagline">Sencillo y rápido</span>
+            <p className="lux-eyebrow">TimeQR — Sencillo y rápido</p>
+            <h1 className="lux-title">Cada evento se convierte<br />en un momento de excepción.</h1>
+            <p className="lux-sub">
+              Más que un acceso, una experiencia pensada en cada detalle.
+              Elegancia, control y confort en tus eventos, 24/24.
+            </p>
+            <button
+              type="button"
+              className="lux-cta"
+              onClick={() => document.querySelector('#eventos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              Explorar eventos
+            </button>
           </div>
-          <div style={{ transform: `translate3d(${mouse.x * -0.9}px, ${mouse.y * -0.5}px, 0)` }}>
-            <PhoneMockup />
-          </div>
+          <span className="dash-scroll-hint" aria-hidden="true">Scrolleá ↓</span>
         </div>
 
+        <div className="dash-sticky-body">
         <ShaneWeberStrip
           eventos={eventos}
           canEdit={canEditEventos}
@@ -1154,6 +1198,7 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
             </div>
           </div>
         </footer>
+        </div>
       </section>
     </main>
   )

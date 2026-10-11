@@ -445,23 +445,27 @@
 }
 
 /* ---------- Shane Weber strip (effect 01) — entre hero y footer ---------- */
+/* Full-bleed: tan grande como la página (ancho viewport completo) */
 .dash-rip-strip {
   margin: 32px 0 0;
-  width: calc(100% + 96px);
-  margin-left: -48px;
-  margin-right: -48px;
-  max-width: none;
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
   box-sizing: border-box;
-  border: 1px solid var(--border);
-  border-radius: 24px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
   overflow: hidden;
   background: var(--card-bg);
-  padding-bottom: 20px;
+  padding-bottom: 28px;
   padding-top: 10px;
 }
 
 .dash-rip-strip.rip {
-  --page-padding: 24px;
+  --page-padding: clamp(16px, 4vw, 64px);
   --font-size-xl: clamp(3.4rem, 11vw, 8.8rem);
   --column: 170px;
   --c-gap: 1rem;
@@ -2227,5 +2231,666 @@
   .rip.dash-rip-strip .lolla-reserva {
     font-size: 8px;
     padding: 6px 8px;
+  }
+}
+
+/* ============================================================
+   STICKY HERO REVEAL · dashboard principal
+   Portado de /prub (StickyHeroPreview): hero fijo a viewport +
+   body que sube por encima con borde redondeado (reveal).
+   El JS de DashboardView aplica parallax (scale) + fade al scrollear.
+   ============================================================ */
+
+.dash-sticky-reveal {
+  overflow: visible;
+}
+
+.dash-hero--sticky {
+  position: sticky;
+  top: 0;
+  height: min(88svh, 720px);
+  min-height: 480px;
+  /* clamp anterior (260px/460px) queda anulado para el modo reveal */
+  z-index: 0;
+  overflow: hidden;
+}
+
+.dash-hero-media {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.dash-hero-media .hero-a,
+.dash-hero-media .hero-b {
+  /* las animaciones fade-hero-a/b del hero clásico se conservan */
+  transform: none;
+}
+
+.dash-hero--sticky .dash-brand {
+  will-change: transform, opacity;
+}
+
+.dash-hero--sticky .dash-brand > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.dash-phone-float {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.dash-phone-float > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.dash-phone-float .dash-app {
+  pointer-events: auto;
+}
+
+.dash-scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  animation: dash-scroll-hint 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes dash-scroll-hint {
+  0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.9; }
+  50% { transform: translateX(-50%) translateY(6px); opacity: 0.6; }
+}
+
+.dash-sticky-body {
+  position: relative;
+  z-index: 1;
+  /* Sin contenedor: sin solape sobre el hero, sin fondo, sin radio ni sombra.
+     Las secciones (eventos, categorías, footers) ya tienen su propio fondo. */
+  margin-top: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.dash-sticky-body .dash-rip-strip {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .dash-hero--sticky {
+    height: 78svh;
+    min-height: 420px;
+  }
+  .dash-phone-float {
+    display: none;
+  }
+  .dash-scroll-hint {
+    bottom: 70px;
+  }
+  .dash-sticky-body {
+    margin-top: 0;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-scroll-hint {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   LUX HERO · estilo referencia Maison (Image 2)
+   - Sin mockup de teléfono (azul eliminado)
+   - Nav minimal superpuesto + hero centrado serif a pantalla completa
+   Solo aplica en .dash-lux (dashboard principal). /prub intacto.
+   ============================================================ */
+
+/* El teléfono ya no existe en el JSX; por seguridad se oculta */
+.dash-lux .dash-phone-float,
+.dash-lux .dash-app {
+  display: none !important;
+}
+
+.dash-hero--lux {
+  height: min(94svh, 780px);
+  min-height: 560px;
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dash-hero--lux .dash-hero-media {
+  position: absolute;
+  inset: 0;
+}
+
+.dash-hero--lux .hero-lux {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.dash-hero--lux .hero-lux-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.28) 34%, rgba(0, 0, 0, 0.34) 62%, rgba(0, 0, 0, 0.78) 100%),
+    radial-gradient(120% 90% at 50% 42%, transparent 40%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+/* — Nav sólido minimal (como la captura) — */
+.dash-lux-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.dash-lux-nav .dash-nav {
+  position: sticky;
+  top: 0;
+  background: rgba(10, 10, 10, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dash-lux-nav .dash-nav-inner {
+  max-width: 1320px;
+  padding: 22px 36px;
+}
+
+.dash-lux-nav .dash-link {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 8px 12px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.dash-lux-nav .dash-link svg {
+  display: none;
+}
+
+.dash-lux-nav .dash-link:hover {
+  background: transparent;
+  color: #fff;
+  transform: none;
+}
+
+.dash-lux-nav .dash-link.active {
+  background: transparent;
+  border: none;
+  color: #fff;
+  box-shadow: inset 0 -1px 0 #fff;
+}
+
+.dash-lux-nav .theme-toggle,
+.dash-lux-nav .btn-glass,
+.dash-lux-nav .lux-kbd {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  border-radius: 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.dash-lux-nav .theme-toggle__icon-wrap,
+.dash-lux-nav .theme-toggle__icon {
+  display: none;
+}
+
+.dash-lux-nav .theme-toggle:hover,
+.dash-lux-nav .btn-glass:hover,
+.dash-lux-nav .lux-kbd:hover {
+  background: #fff;
+  border-color: #fff;
+  color: #0a0a0a;
+}
+
+.dash-lux-nav .kbd-hint--inline {
+  display: none;
+}
+
+/* — Contenido centrado serif — */
+.dash-brand--lux {
+  position: relative;
+  z-index: 2;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 18px;
+  padding: 120px 24px 90px;
+  pointer-events: auto;
+}
+
+.dash-brand--lux .lux-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.dash-brand--lux .lux-title {
+  margin: 0;
+  max-width: 900px;
+  font-family: 'Playfair Display', 'Didot', 'Bodoni MT', Georgia, 'Times New Roman', serif;
+  font-size: clamp(32px, 5vw, 62px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+}
+
+.dash-brand--lux .lux-sub {
+  margin: 0;
+  max-width: 600px;
+  font-size: clamp(13px, 1.4vw, 15px);
+  line-height: 1.65;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.dash-brand--lux .lux-cta {
+  margin-top: 14px;
+  padding: 14px 38px;
+  border: none;
+  border-radius: 2px;
+  background: #f4f1ea;
+  color: #0a0a0a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.25s;
+}
+
+.dash-brand--lux .lux-cta:hover {
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.dash-hero--lux .dash-scroll-hint {
+  bottom: 84px;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 860px) {
+  .dash-lux-nav .dash-nav-inner {
+    padding: 14px 16px;
+  }
+
+  .dash-lux-nav .dash-nav-actions {
+    width: auto;
+    margin-left: auto;
+  }
+
+  .dash-lux-nav .theme-toggle__label {
+    display: none;
+  }
+
+  .dash-lux-nav .theme-toggle::after {
+    content: '☾';
+  }
+
+  .dash-brand--lux {
+    padding: 110px 18px 100px;
+  }
+
+  .dash-brand--lux .lux-title {
+    font-size: clamp(28px, 8vw, 40px);
+  }
+}
+
+/* ============================================================
+   MÓVIL · el hero cubre como en PC (no se asoman los eventos)
+   - Nav compacto en una sola fila con scroll horizontal
+   - Hero en flujo normal (sin sticky) a alto de viewport
+   ============================================================ */
+@media (max-width: 760px) {
+  /* Nav: una fila, sin wrap a dos pisos */
+  .dash-lux-nav .dash-nav-inner {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .dash-lux-nav .dash-nav-links {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .dash-lux-nav .dash-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dash-lux-nav .dash-link {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+
+  .dash-lux-nav .dash-nav-actions {
+    width: auto;
+    flex: 0 0 auto;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .dash-lux-nav .theme-toggle,
+  .dash-lux-nav .btn-glass,
+  .dash-lux-nav .lux-kbd {
+    padding: 8px 10px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  /* Hero: ocupa TODA la pantalla, los eventos quedan bajo el pliegue */
+  .dash-hero--lux {
+    position: relative;
+    top: auto;
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  .dash-hero--lux .dash-hero-media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dash-hero--lux .hero-lux {
+    object-position: center 25%;
+  }
+
+  .dash-brand--lux {
+    min-height: inherit;
+    justify-content: center;
+    gap: 14px;
+    padding: 72px 18px 96px;
+  }
+
+  .dash-brand--lux .lux-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.28em;
+  }
+
+  .dash-brand--lux .lux-title {
+    font-size: clamp(26px, 8.5vw, 38px);
+    line-height: 1.12;
+  }
+
+  .dash-brand--lux .lux-sub {
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: 34ch;
+  }
+
+  .dash-brand--lux .lux-cta {
+    width: min(100%, 300px);
+    padding: 14px 20px;
+  }
+
+  .dash-hero--lux .dash-scroll-hint {
+    bottom: 40px;
+  }
+
+  /* Sin solape: el body arranca después del hero, nada se asoma */
+  .dash-lux .dash-sticky-body {
+    margin-top: 0;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .dash-brand--lux {
+    padding: 64px 14px 88px;
+  }
+
+  .dash-brand--lux .lux-title {
+    font-size: clamp(24px, 9vw, 32px);
+  }
+}
+
+/* ============================================================
+   CATEGORÍAS al mismo tamaño que la tira de EVENTOS
+   Eventos es full-bleed (100vw, sin radio) en desktop y tarjeta
+   inset (100%, radio 18px) en mobile — se replica aquí.
+   ============================================================ */
+.dash-sticky-body .catering {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: 32px;
+  box-sizing: border-box;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 32px clamp(16px, 4vw, 64px) 40px;
+}
+
+@media (max-width: 760px) {
+  .dash-sticky-body .catering {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 16px 28px;
+  }
+}
+
+/* ============================================================
+   FOOTER TILT al mismo tamaño que EVENTOS / CATEGORÍAS
+   Full-bleed en desktop, tarjeta inset en mobile.
+   ============================================================ */
+.dash-sticky-body .dash-footer {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: 32px;
+  box-sizing: border-box;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-sticky-body .dash-footer .tilt-image,
+.dash-sticky-body .dash-footer .tilt-glare {
+  border-radius: 0;
+}
+
+@media (max-width: 760px) {
+  .dash-sticky-body .dash-footer {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+  }
+
+  .dash-sticky-body .dash-footer .tilt-image,
+  .dash-sticky-body .dash-footer .tilt-glare {
+    border-radius: 18px;
+  }
+}
+
+/* ============================================================
+   FOOTER LEGAL al mismo tamaño que EVENTOS / CATEGORÍAS / TILT
+   Full-bleed en desktop, tarjeta inset en mobile.
+   ============================================================ */
+.dash-sticky-body .dash-legal-footer {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: 32px;
+  box-sizing: border-box;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+}
+
+@media (max-width: 760px) {
+  .dash-sticky-body .dash-legal-footer {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+  }
+}
+
+/* ============================================================
+   TABLET / iPAD 761–1100px — entre mobile (≤760) y desktop.
+   Sin esto la tablet hereda el desktop: 4 tarjetas apretadas,
+   nav que se parte en dos filas y ticket lado a lado que no entra.
+   ============================================================ */
+@media (min-width: 761px) and (max-width: 1100px) {
+  /* — Nav: links en una fila con scroll, acciones fijas sin partirse — */
+  .dash-nav-inner {
+    flex-wrap: nowrap;
+    padding: 14px 20px;
+  }
+  .dash-lux-nav .dash-nav-inner {
+    padding: 14px 20px;
+  }
+  .dash-nav-links {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dash-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+  .dash-link {
+    flex-shrink: 0;
+  }
+  .dash-nav-actions {
+    flex-shrink: 0;
+    margin-left: 0;
+    flex-wrap: nowrap;
+  }
+  .dash-nav-actions .btn-glass {
+    padding: 8px 14px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* — Slider eventos: 3 por vista en vez de 4 apretadas — */
+  .dash-rip-strip.rip .grid__item {
+    flex: 0 0 calc((100% - 2rem) / 3) !important;
+    max-width: calc((100% - 2rem) / 3) !important;
+    width: calc((100% - 2rem) / 3) !important;
+  }
+
+  /* — Categorías y stats: 2 columnas fijas — */
+  .catering__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .catering__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* — Panel ticket: apilado (imagen arriba, datos abajo) — */
+  .rip.dash-rip-strip .panel {
+    grid-template-columns: minmax(0, 560px);
+    grid-template-areas: 'panel-image' 'panel-content';
+    gap: 18px;
+    padding: 24px 20px;
+  }
+  .rip.dash-rip-strip .panel__img {
+    width: 100%;
+    height: 240px;
+    min-height: 0;
+    max-height: none;
+  }
+  .rip.dash-rip-strip .panel__content {
+    max-height: none;
+  }
+
+  /* — Hero lux: ocupa toda la primera pantalla, los eventos
+     quedan bajo el pliegue y hay que scrollear para verlos — */
+  .dash-hero--lux {
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    max-height: none;
+  }
+
+  /* — Hero lux: aire lateral consistente — */
+  .dash-brand--lux {
+    padding: 100px 32px 80px;
+  }
+
+  /* — Footer legal: bloques centrados — */
+  .legal-inner {
+    justify-content: center;
+    text-align: center;
   }
 }
