@@ -574,6 +574,18 @@ describe('Eventos (e2e)', () => {
         .set('Cookie', cookieDe(otroOrganizer))
         .expect(403);
     });
+
+    it('devuelve 403 al staff (RNF-04: rol verificado en el guard)', async () => {
+      const evento = await contexto.pool.crearEvento({
+        organizador_id: organizer.id,
+        estado: 'publicado',
+      });
+
+      await request(contexto.server)
+        .post(`/api/eventos/${evento.id}/cancelar`)
+        .set('Cookie', cookieDe(staff))
+        .expect(403);
+    });
   });
 
   describe('POST /api/eventos/:id/imagen', () => {

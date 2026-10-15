@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { UsersRepository } from './users.repository';
 import { toPublicUser } from '../common/helpers/user.helper';
 import { Rol, Usuario } from '../common/domain.types';
@@ -7,15 +11,16 @@ import { Rol, Usuario } from '../common/domain.types';
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
 
-  async list() {
-    const users = await this.usersRepository.list();
+  async list(rol?: Rol) {
+    const users = await this.usersRepository.list(rol ? { rol } : {});
     return users.map((u) => toPublicUser(u));
   }
 
   async updateRol(id: string, rol: Rol, currentUser: Usuario) {
     if (id === currentUser.id && rol !== 'admin') {
-      // Evitar que un admin se quite sus propios permisos
-      // Por ahora solo logueamos; se podria lanzar un error si se desea bloquear
+      throw new ForbiddenException(
+        'No puedes quitarte tu propio rol de administrador',
+      );
     }
     const updated = await this.usersRepository.updateRol(id, rol);
     if (!updated) {

@@ -40,12 +40,12 @@ describe('QrLoginService', () => {
   let service: QrLoginService;
   let qrRepo: { create: jest.Mock; findById: jest.Mock; approve: jest.Mock };
   let usersRepo: { findById: jest.Mock };
-  let authService: { verifyToken: jest.Mock };
+  let authService: { verifyToken: jest.Mock; signToken: jest.Mock };
 
   beforeEach(async () => {
     qrRepo = { create: jest.fn(), findById: jest.fn(), approve: jest.fn() };
     usersRepo = { findById: jest.fn() };
-    authService = { verifyToken: jest.fn() };
+    authService = { verifyToken: jest.fn(), signToken: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -93,11 +93,12 @@ describe('QrLoginService', () => {
       expect(usersRepo.findById).not.toHaveBeenCalled();
     });
 
-    it('devuelve el usuario cuando la sesion fue aprobada', async () => {
+    it('devuelve el usuario y un JWT cuando la sesion fue aprobada', async () => {
       qrRepo.findById.mockResolvedValue(
         buildSesion({ status: 'approved', usuario_id: USUARIO_ID }),
       );
       usersRepo.findById.mockResolvedValue(buildUsuario());
+      authService.signToken.mockReturnValue('jwt-de-prueba');
 
       const result = await service.getStatus(SESSION_ID);
 
@@ -108,6 +109,15 @@ describe('QrLoginService', () => {
         rol: 'participant',
       });
       expect(result.user).not.toHaveProperty('password_hash');
+      expect(result.token).toBe('jwt-de-prueba');
+    });
+
+    it('no devuelve JWT mientras la sesion esta pendiente', async () => {
+      qrRepo.findById.mockResolvedValue(buildSesion());
+
+      const result = await service.getStatus(SESSION_ID);
+
+      expect(result.token).toBeNull();
     });
 
     it('lanza NotFoundException si la sesion no existe', async () => {

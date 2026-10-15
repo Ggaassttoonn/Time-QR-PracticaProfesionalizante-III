@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersRepository } from './users.repository';
 import { Usuario } from '../common/domain.types';
@@ -77,6 +77,15 @@ describe('UsersService', () => {
       await expect(
         service.updateRol('no-existe', 'staff', admin),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('bloquea que un admin se quite su propio rol (RF-08)', async () => {
+      const admin = buildUsuario({ id: ADMIN_ID, rol: 'admin' });
+
+      await expect(
+        service.updateRol(ADMIN_ID, 'participant', admin),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repo.updateRol).not.toHaveBeenCalled();
     });
   });
 });

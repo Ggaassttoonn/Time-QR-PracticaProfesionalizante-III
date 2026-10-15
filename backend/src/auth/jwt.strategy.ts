@@ -28,7 +28,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(payload: JwtPayload) {
     const user = await this.usersRepository.findById(payload.sub);
-    if (!user) {
+    // Baja logica: un usuario desactivado pierde el acceso aunque todavia
+    // tenga un JWT sin vencer (el repositorio ya filtra por activo).
+    if (!user || user.activo === false) {
       throw new UnauthorizedException('Usuario no encontrado');
     }
     return user;

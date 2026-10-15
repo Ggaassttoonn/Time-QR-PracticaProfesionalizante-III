@@ -80,6 +80,7 @@ export class FakePool {
   readonly entradas: Row[] = [];
   readonly accesos: Row[] = [];
   readonly sesiones_qr: Row[] = [];
+  readonly tokens_recuperacion: Row[] = [];
   readonly catering: Row[] = [];
   readonly estacionamientos: Row[] = [];
 
@@ -108,8 +109,47 @@ export class FakePool {
       if (user) user.rol = p[0];
       return { rows: user ? [user] : [] };
     }
+    if (sql.startsWith('UPDATE usuarios SET password_hash')) {
+      const user = this.usuarios.find(
+        (u) => u.id === p[1] && u.activo === true,
+      );
+      if (user) user.password_hash = p[0];
+      return { rows: user ? [user] : [] };
+    }
     if (sql.startsWith('SELECT') && sql.includes('FROM usuarios')) {
       return { rows: this.consultaUsuarios(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO tokens_recuperacion')) {
+      const token: Row = {
+        id: randomUUID(),
+        usuario_id: p[0],
+        token: p[1],
+        usado: false,
+        expires_at: p[2],
+        created_at: new Date(),
+      };
+      this.tokens_recuperacion.push(token);
+      return { rows: [token] };
+    }
+    if (sql.startsWith('UPDATE tokens_recuperacion SET usado = true')) {
+      if (sql.includes('WHERE token = $1')) {
+        const token = this.tokens_recuperacion.find((t) => t.token === p[0]);
+        if (token) token.usado = true;
+        return { rows: token ? [token] : [] };
+      }
+      if (sql.includes('WHERE usuario_id = $1')) {
+        for (const token of this.tokens_recuperacion) {
+          if (token.usuario_id === p[0] && token.usado === false) {
+            token.usado = true;
+          }
+        }
+        return { rows: [] };
+      }
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM tokens_recuperacion')) {
+      const token = this.tokens_recuperacion.find((t) => t.token === p[0]);
+      return { rows: token ? [token] : [] };
     }
 
     if (sql.startsWith('INSERT INTO catering')) {

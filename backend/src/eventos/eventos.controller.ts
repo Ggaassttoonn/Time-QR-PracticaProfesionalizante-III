@@ -8,6 +8,7 @@ import {
   Param,
   Query,
   UseGuards,
+  ParseUUIDPipe,
   BadRequestException,
   UseInterceptors,
   UploadedFile,
@@ -56,15 +57,19 @@ export class EventosController {
   }
 
   @Get(':id')
-  async getById(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  async getById(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const evento = await this.eventosService.getById(user, id);
     return { evento };
   }
 
   @Patch(':id')
+  @Roles('admin', 'organizer')
   async update(
     @CurrentUser() user: Usuario,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateEventoDto,
   ) {
     const evento = await this.eventosService.update(user, id, dto);
@@ -72,13 +77,21 @@ export class EventosController {
   }
 
   @Post(':id/publicar')
-  async publicar(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  @Roles('admin', 'organizer')
+  async publicar(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const evento = await this.eventosService.publicar(user, id);
     return { evento };
   }
 
   @Post(':id/cancelar')
-  async cancelar(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  @Roles('admin', 'organizer')
+  async cancelar(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const evento = await this.eventosService.cancelar(user, id);
     return { evento };
   }
@@ -107,7 +120,7 @@ export class EventosController {
   )
   async updateImagen(
     @CurrentUser() user: Usuario,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
@@ -123,7 +136,10 @@ export class EventosController {
 
   @Delete(':id')
   @Roles('admin', 'organizer')
-  async remove(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  async remove(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const evento = await this.eventosService.remove(user, id);
     return { evento };
   }

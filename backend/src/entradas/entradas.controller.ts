@@ -6,6 +6,7 @@ import {
   Query,
   Body,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { EntradasService } from './entradas.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -17,12 +18,15 @@ import { Usuario, EntradaStatus } from '../common/domain.types';
 const ENTRADA_STATUSES: EntradaStatus[] = ['valida', 'usada', 'expirada'];
 
 @Controller()
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class EntradasController {
   constructor(private readonly entradasService: EntradasService) {}
 
   @Post('eventos/:id/entradas')
-  async create(@CurrentUser() user: Usuario, @Param('id') eventoId: string) {
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  async create(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) eventoId: string,
+  ) {
     const entrada = await this.entradasService.create(user, eventoId);
     const entradaConNombre = await this.entradasService.findByToken(
       entrada.token,
@@ -31,6 +35,7 @@ export class EntradasController {
   }
 
   @Get('entradas')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'organizer')
   async list(
     @CurrentUser() user: Usuario,
@@ -45,19 +50,29 @@ export class EntradasController {
   }
 
   @Get('entrada/:token')
-  async findByToken(@Param('token') token: string) {
+  async findByToken(
+    @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
+  ) {
     return this.entradasService.findByToken(token);
   }
 
   @Post('entrada/:token/usar')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'organizer', 'staff')
-  async usar(@CurrentUser() user: Usuario, @Param('token') token: string) {
+  async usar(
+    @CurrentUser() user: Usuario,
+    @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
+  ) {
     return this.entradasService.usar(user, token);
   }
 
   @Post('entrada/:token/expirar')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'organizer')
-  async expirar(@CurrentUser() user: Usuario, @Param('token') token: string) {
+  async expirar(
+    @CurrentUser() user: Usuario,
+    @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
+  ) {
     return this.entradasService.expirar(user, token);
   }
 }

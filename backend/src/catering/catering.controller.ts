@@ -8,6 +8,7 @@ import {
   Query,
   Body,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { CateringService } from './catering.service';
 import { CreateCateringDto } from './dto/create-catering.dto';
@@ -26,7 +27,7 @@ export class CateringController {
   @Get('eventos/:id/catering')
   async listByEvento(
     @CurrentUser() user: Usuario,
-    @Param('id') eventoId: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) eventoId: string,
   ) {
     const catering = await this.cateringService.listByEvento(user, eventoId);
     return { catering };
@@ -36,7 +37,7 @@ export class CateringController {
   @Roles('admin', 'organizer')
   async create(
     @CurrentUser() user: Usuario,
-    @Param('id') eventoId: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) eventoId: string,
     @Body() dto: CreateCateringDto,
   ) {
     const item = await this.cateringService.create(user, eventoId, dto);
@@ -57,7 +58,7 @@ export class CateringController {
   @Roles('admin', 'organizer')
   async update(
     @CurrentUser() user: Usuario,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateCateringDto,
   ) {
     const item = await this.cateringService.update(user, id, dto);
@@ -66,7 +67,10 @@ export class CateringController {
 
   @Delete('catering/:id')
   @Roles('admin', 'organizer')
-  async remove(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  async remove(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const result = await this.cateringService.remove(user, id);
     return result;
   }

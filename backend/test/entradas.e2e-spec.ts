@@ -169,10 +169,8 @@ describe('Entradas (e2e)', () => {
   });
 
   describe('GET /api/entrada/:token', () => {
-    // Defecto 4 (docs/pruebas.md): el controlador aplica JwtAuthGuard a toda la
-    // clase, pero el contrato marca la ruta como Publica para poder escanear el
-    // QR sin sesion iniciada. Hoy responde 401.
-    it('devuelve 401 sin sesion, cuando deberia ser publico - Defecto 4', async () => {
+    // Contrato RF-16: consulta publica para escanear el QR sin sesion.
+    it('es publico: devuelve la entrada sin sesion', async () => {
       const creada = await request(contexto.server)
         .post(`/api/eventos/${eventoPublicado.id}/entradas`)
         .set('Cookie', cookieDe(participant))
@@ -180,9 +178,10 @@ describe('Entradas (e2e)', () => {
 
       const response = await request(contexto.server)
         .get(`/api/entrada/${creada.body.entrada.token}`)
-        .expect(401);
+        .expect(200);
 
-      expect(response.body.error).toBe('No autenticado');
+      expect(response.body.status).toBe('valida');
+      expect(response.body.eventName).toBe('Evento con aforo');
     });
 
     it('devuelve la entrada con el nombre del evento con sesion valida', async () => {

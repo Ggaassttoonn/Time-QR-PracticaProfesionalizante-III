@@ -2403,35 +2403,196 @@
     radial-gradient(120% 90% at 50% 42%, transparent 40%, rgba(0, 0, 0, 0.5) 100%);
 }
 
-/* — Nav sólido minimal (como la captura) — */
+/* — Nav estilo Maison (referencia Image 1): izq / logo centro / der + CTA burdeos + ES —
+   Overlay transparente sobre el hero, como la captura. */
+/* Base Maison — vale para todas las vistas (lux y páginas internas):
+   grilla 1fr/auto/1fr con respiro real entre logo y links para que nunca se encimen. */
+.maison-nav .maison-nav-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(24px, 3vw, 56px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px clamp(24px, 3.5vw, 48px);
+}
+
+.maison-nav .maison-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 28px);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  /* clip horizontal: el grupo no puede pintar encima del logo.
+     clip (no hidden) deja visible el menú ES en Y. */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* Sub-contenedor solo de links: ocupa el espacio que queda y scrollea
+   internamente si no entra, sin invadir el logo. */
+.maison-nav .maison-links {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+
+.maison-nav .maison-links::-webkit-scrollbar {
+  display: none;
+}
+
+.maison-nav .maison-links > * {
+  flex-shrink: 0;
+}
+
+.maison-nav .maison-left {
+  justify-content: flex-start;
+  justify-self: stretch;
+}
+
+.maison-nav .maison-right {
+  justify-content: flex-end;
+  justify-self: stretch;
+}
+
+.maison-nav .maison-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  appearance: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  color: inherit;
+  padding: 0 8px;
+  margin: 0;
+  font: inherit;
+  justify-self: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  position: relative;
+  z-index: auto;
+}
+
+.maison-nav .maison-brand .brand-mark {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.maison-nav .maison-brand .brand-name {
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: inherit;
+}
+
+/* Burger / panel móvil ocultos en escritorio (vale para lux y páginas internas) */
+.maison-nav .maison-burger {
+  display: none;
+}
+
+.maison-nav .maison-mobile {
+  display: none;
+}
+
 .dash-lux-nav {
-  position: sticky;
+  position: absolute;
   top: 0;
-  z-index: 20;
+  left: 0;
+  right: 0;
+  z-index: 30;
 }
 
 .dash-lux-nav .dash-nav {
-  position: sticky;
-  top: 0;
-  background: rgba(10, 10, 10, 0.96);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.18) 70%, transparent 100%);
+  border-bottom: none;
 }
 
-.dash-lux-nav .dash-nav-inner {
-  max-width: 1320px;
-  padding: 22px 36px;
+.dash-lux-nav .maison-nav-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(24px, 3vw, 56px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 26px clamp(24px, 3.5vw, 48px) 30px;
+}
+
+.dash-lux-nav .maison-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 28px);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.dash-lux-nav .maison-links {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-block: 4px;
+  margin-block: -4px;
+}
+
+.dash-lux-nav .maison-links::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-lux-nav .maison-links > * {
+  flex-shrink: 0;
+}
+
+.dash-lux-nav .maison-left {
+  justify-content: flex-start;
+  justify-self: stretch;
+}
+
+.dash-lux-nav .maison-right {
+  justify-content: flex-end;
+  justify-self: stretch;
+  gap: clamp(14px, 1.6vw, 24px);
 }
 
 .dash-lux-nav .dash-link {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 8px 12px;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 11px;
+  padding: 6px 2px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .dash-lux-nav .dash-link svg {
@@ -2442,42 +2603,180 @@
   background: transparent;
   color: #fff;
   transform: none;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
 }
 
 .dash-lux-nav .dash-link.active {
   background: transparent;
   border: none;
   color: #fff;
-  box-shadow: inset 0 -1px 0 #fff;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
 }
 
-.dash-lux-nav .theme-toggle,
-.dash-lux-nav .btn-glass,
-.dash-lux-nav .lux-kbd {
+/* Logo central — QR original de TimeQr */
+.dash-lux-nav .maison-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: none;
+  cursor: pointer;
+  color: #fff;
+  padding: 0 clamp(12px, 1.8vw, 28px);
+  margin: 0 auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  position: relative;
+  z-index: auto;
+  justify-self: center;
+}
+
+.dash-lux-nav .maison-brand .brand-mark {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.dash-lux-nav .maison-brand .brand-name {
+  color: #fff;
+  font-size: 20px;
+}
+
+/* CTA burdeos como CONTACT de la referencia */
+.dash-lux-nav .maison-contact {
+  background: #5e1d2a;
+  border: 1px solid #5e1d2a;
   color: #fff;
   border-radius: 2px;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 9px 16px;
-  cursor: pointer;
+  font-size: 11.5px;
   font-weight: 600;
-  transition: background 0.25s, color 0.25s, border-color 0.25s;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.25s, border-color 0.25s, transform 0.2s;
 }
 
-.dash-lux-nav .theme-toggle__icon-wrap,
-.dash-lux-nav .theme-toggle__icon {
+.dash-lux-nav .maison-contact:hover {
+  background: #722433;
+  border-color: #722433;
+  transform: translateY(-1px);
+}
+
+/* Selector ES como FR de la referencia */
+.dash-lux-nav .maison-lang {
+  position: relative;
+}
+
+.dash-lux-nav .maison-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  padding: 6px 2px;
+}
+
+.dash-lux-nav .maison-lang-btn:hover {
+  color: #fff;
+}
+
+.dash-lux-nav .maison-lang-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  min-width: 250px;
+  background: rgba(12, 12, 12, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+.dash-lux-nav .maison-user {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 6px;
+}
+
+.dash-lux-nav .maison-user-email {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-lux-nav .maison-user-rol {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.dash-lux-nav .maison-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.dash-lux-nav .maison-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.dash-lux-nav .maison-menu-item kbd {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.dash-lux-nav .maison-menu-item--logout {
+  color: #f0a3ad;
+}
+
+.dash-lux-nav .maison-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dash-lux-nav .maison-burger {
   display: none;
 }
 
-.dash-lux-nav .theme-toggle:hover,
-.dash-lux-nav .btn-glass:hover,
-.dash-lux-nav .lux-kbd:hover {
-  background: #fff;
-  border-color: #fff;
-  color: #0a0a0a;
+.dash-lux-nav .maison-mobile {
+  display: none;
 }
 
 .dash-lux-nav .kbd-hint--inline {
@@ -2559,26 +2858,210 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-@media (max-width: 860px) {
-  .dash-lux-nav .dash-nav-inner {
+@media (max-width: 1280px) {
+  .dash-lux-nav .maison-nav-inner {
+    padding: 20px clamp(20px, 2.5vw, 32px) 24px;
+    column-gap: clamp(16px, 2vw, 28px);
+  }
+
+  .dash-lux-nav .maison-group {
+    gap: 16px;
+  }
+
+  .dash-lux-nav .maison-right {
+    gap: 14px;
+  }
+
+  .dash-lux-nav .dash-link {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .dash-lux-nav .maison-brand {
+    padding: 0 12px;
+  }
+
+  .dash-lux-nav .maison-brand .brand-name {
+    font-size: 18px;
+  }
+
+  .dash-lux-nav .maison-contact {
+    padding: 10px 18px;
+    font-size: 10.5px;
+  }
+
+  .dash-lux-nav .maison-lang-btn {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .dash-lux-nav .maison-nav-inner {
+    grid-template-columns: auto 1fr auto;
     padding: 14px 16px;
   }
 
-  .dash-lux-nav .dash-nav-actions {
-    width: auto;
-    margin-left: auto;
-  }
-
-  .dash-lux-nav .theme-toggle__label {
+  .dash-lux-nav .maison-group {
     display: none;
   }
 
-  .dash-lux-nav .theme-toggle::after {
-    content: '☾';
+  .dash-lux-nav .maison-brand {
+    grid-column: 2;
+    justify-self: center;
+    padding: 0;
+  }
+
+  .dash-lux-nav .maison-brand .brand-name {
+    font-size: 17px;
+  }
+
+  .dash-lux-nav .maison-brand .brand-mark {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+  }
+
+  .dash-lux-nav .maison-burger {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  .dash-lux-nav .maison-burger span {
+    display: block;
+    height: 1.5px;
+    width: 100%;
+    background: #fff;
+  }
+
+  .dash-lux-nav .maison-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    background: rgba(8, 8, 8, 0.97);
+    padding: 0 20px;
+  }
+
+  .dash-lux-nav .maison-mobile.is-open {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 20px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .dash-lux-nav .maison-mobile .dash-link {
+    font-size: 13px;
+    padding: 12px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .dash-lux-nav .maison-mobile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .dash-lux-nav .maison-mobile .maison-contact {
+    text-align: center;
+  }
+
+  .dash-lux-nav .maison-mobile .maison-menu-item {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  /* Genérico — mismo colapso para páginas internas: solo logo + burger,
+     títulos bien separados en el panel desplegable */
+  .maison-nav .maison-nav-inner {
+    grid-template-columns: auto 1fr auto;
+    padding: 14px 16px;
+    column-gap: 12px;
+  }
+
+  .maison-nav .maison-group {
+    display: none;
+  }
+
+  .maison-nav .maison-brand {
+    grid-column: 2;
+    justify-self: center;
+    padding: 0;
+    margin: 0 auto;
+  }
+
+  .maison-nav .maison-burger {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  .maison-nav .maison-burger span {
+    display: block;
+    height: 1.5px;
+    width: 100%;
+    background: currentColor;
+  }
+
+  .dash-lux-nav .maison-nav .maison-burger span {
+    background: #fff;
+  }
+
+  .maison-nav .maison-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    background: rgba(8, 8, 8, 0.97);
+    padding: 0 20px;
+  }
+
+  .maison-nav .maison-mobile.is-open {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 20px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Títulos del panel móvil bien separados del logo: ritmo vertical claro */
+  .maison-nav .maison-mobile .dash-link {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    padding: 14px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .maison-nav .maison-mobile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
   }
 
   .dash-brand--lux {
-    padding: 110px 18px 100px;
+    padding: 130px 18px 100px;
   }
 
   .dash-brand--lux .lux-title {
@@ -2592,44 +3075,10 @@
    - Hero en flujo normal (sin sticky) a alto de viewport
    ============================================================ */
 @media (max-width: 760px) {
-  /* Nav: una fila, sin wrap a dos pisos */
-  .dash-lux-nav .dash-nav-inner {
-    flex-wrap: nowrap;
-    gap: 8px;
-    padding: 10px 12px;
-  }
-
-  .dash-lux-nav .dash-nav-links {
-    flex: 1 1 auto;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-
-  .dash-lux-nav .dash-nav-links::-webkit-scrollbar {
-    display: none;
-  }
-
-  .dash-lux-nav .dash-link {
-    flex-shrink: 0;
-    padding: 8px 10px;
-    font-size: 10px;
-  }
-
-  .dash-lux-nav .dash-nav-actions {
-    width: auto;
-    flex: 0 0 auto;
-    margin-left: auto;
-    gap: 6px;
-  }
-
-  .dash-lux-nav .theme-toggle,
-  .dash-lux-nav .btn-glass,
-  .dash-lux-nav .lux-kbd {
-    padding: 8px 10px;
-    font-size: 10px;
-    white-space: nowrap;
+  /* Nav Maison: solo logo + hamburguesa (links en panel) */
+  .dash-lux-nav .maison-nav-inner {
+    grid-template-columns: auto 1fr auto;
+    padding: 12px;
   }
 
   /* Hero: ocupa TODA la pantalla, los eventos quedan bajo el pliegue */
@@ -2892,5 +3341,309 @@
   .legal-inner {
     justify-content: center;
     text-align: center;
+  }
+}
+
+/* ============================================================
+   CALENDARIO mensual (/calendario)
+   Reusa las tarjetas .catering__* + tokens var(--*) de tema.
+   ============================================================ */
+.cal-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-nav .btn-glass {
+  min-width: 44px;
+  text-align: center;
+}
+
+.cal-card {
+  overflow-x: auto;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 560px;
+}
+
+.cal-grid--dow {
+  margin-bottom: 6px;
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding: 4px 0;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.cal-day-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.cal-day-wrap--outside {
+  opacity: 1;
+}
+
+.cal-day--has-img {
+  border-color: var(--glass-border);
+}
+
+/* Imagen de fondo del día (la ponen admin / organizer) */
+.cal-day-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.cal-day--has-img .cal-day-num,
+.cal-day--has-img .cal-chips {
+  position: relative;
+  z-index: 1;
+}
+
+.cal-day--has-img .cal-chip {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Botones 📷 / ✕ solo visibles para quien puede editar (no se renderizan si no) */
+.cal-day-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.cal-day-wrap:hover .cal-day-tools,
+.cal-day-tools:focus-within {
+  opacity: 1;
+}
+
+.cal-day-imgbtn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.cal-day-imgbtn:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: scale(1.08);
+}
+
+.cal-day-imgbtn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.cal-day-imgbtn--del {
+  font-size: 11px;
+}
+
+.cal-detail-cover {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin: 10px 0 4px;
+  display: block;
+}
+
+.cal-detail-imgactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.cal-detail-imgactions .cal-detail-imgbtn {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.cal-detail-imgactions .event-delete-btn.cal-detail-imgbtn {
+  background: transparent;
+  color: var(--danger);
+}
+
+.cal-day:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.cal-day--outside {
+  opacity: 0.38;
+}
+
+.cal-day--today .cal-day-num {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.cal-day--selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.cal-day-num {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.cal-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cal-chip {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.cal-chip--borrador {
+  border-style: dashed;
+}
+
+.cal-chip--cancelado {
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.cal-more {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  padding-left: 6px;
+}
+
+.cal-event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+}
+
+.cal-event-row strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.cal-event-row .catering__desc {
+  display: block;
+  margin-top: 2px;
+}
+
+@media (max-width: 760px) {
+  .cal-grid {
+    min-width: 0;
+    gap: 4px;
+  }
+
+  .cal-day {
+    min-height: 74px;
+    padding: 6px 4px;
+    border-radius: 10px;
+  }
+
+  .cal-day-num {
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+
+  .cal-chip {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+
+  .cal-nav {
+    width: 100%;
+  }
+
+  .cal-nav .btn-glass {
+    flex: 1;
   }
 }

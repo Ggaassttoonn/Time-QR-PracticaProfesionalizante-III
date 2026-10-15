@@ -1,0 +1,162 @@
+/// <reference types="jest" />
+import { Test } from '@nestjs/testing';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { StatsService } from './stats.service';
+import { EventosRepository } from '../eventos/eventos.repository';
+import { Evento, Usuario } from '../common/domain.types';
+
+const ADMIN_ID = 'aaaaaaaa-0000-0000-0000-00000000000a';
+const ORGANIZER_ID = 'bbbbbbbb-0000-0000-0000-00000000000b';
+
+function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
+  return {
+    id,
+    email: `${rol}@example.com`,
+    password_hash: 'hash',
+    nombre: 'Usuario',
+    rol,
+    activo: true,
+    created_at: new Date('2026-01-01T00:00:00Z'),
+    updated_at: new Date('2026-01-01T00:00:00Z'),
+  };
+}
+
+function buildEvento(): Evento {
+  return {
+    id: 'e1111111-0000-0000-0000-000000000001',
+    organizador_id: ORGANIZER_ID,
+    nombre: 'Evento de prueba',
+    descripcion: null,
+    lugar: 'Aula 1',
+    fecha_hora: new Date('2030-06-01T18:00:00Z'),
+    aforo: 10,
+    imagen_url: null,
+    estado: 'publicado',
+    created_at: new Date('2026-01-01T00:00:00Z'),
+    updated_at: new Date('2026-01-01T00:00:00Z'),
+  };
+}
+
+describe('StatsService', () => {
+  let service: StatsService;
+  let eventosRepo: { findById: jest.Mock };
+  let pool: { query: jest.Mock };
+
+  beforeEach(async () => {
+    eventosRepo = { findById: jest.fn() };
+    pool = { query: jest.fn() };
+
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        StatsService,
+        { provide: EventosRepository, useValue: eventosRepo },
+        { provide: 'DATABASE_POOL', useValue: pool },
+      ],
+    }).compile();
+
+    service = moduleRef.get(StatsService);
+  });
+
+  describe('getEventoStats', () => {
+    it('devuelve conteos y asistenciaPct (RF-20)', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+      pool.query.mockResolvedValue({
+        rows: [{ emitidas: 10, validas: 6, usadas: 3, expiradas: 1 }],
+      });
+
+      const stats = await service.getEventoStats(
+        buildUsuario('organizer'),
+        buildEvento().id,
+      );
+
+      expect(stats).toEqual({
+        emitidas: 10,
+        validas: 6,
+        usadas: 3,
+        expiradas: 1,
+        asistenciaPct: 30,
+      });
+    });
+
+    it('asistenciaPct es 0 sin entradas emitidas', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+      pool.query.mockResolvedValue({
+        rows: [{ emitidas: 0, validas: 0, usadas: 0, expiradas: 0 }],
+      });
+
+      const stats = await service.getEventoStats(
+        buildUsuario('admin', ADMIN_ID),
+        buildEvento().id,
+      );
+
+      expect(stats.asistenciaPct).toBe(0);
+    });
+
+    it('lanza NotFoundException si el evento no existe', async () => {
+      eventosRepo.findById.mockResolvedValue(null);
+
+      await expect(
+        service.getEventoStats(buildUsuario('admin', ADMIN_ID), 'no-existe'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lanza ForbiddenException si el organizador no es el dueño', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+
+      await expect(
+        service.getEventoStats(
+          buildUsuario('organizer', 'cccccccc-0000-0000-0000-00000000000c'),
+          buildEvento().id,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('getEventoAccesos', () => {
+    it('permite a admin, organizador dueño y staff (RF-19)', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+      pool.query.mockResolvedValue({ rows: [] });
+
+      for (const user of [
+        buildUsuario('admin', ADMIN_ID),
+        buildUsuario('organizer'),
+        buildUsuario('staff', 'dddddddd-0000-0000-0000-00000000000d'),
+      ]) {
+        await expect(
+          service.getEventoAccesos(user, buildEvento().id),
+        ).resolves.toEqual({ accesos: [] });
+      }
+    });
+
+    it('niega el historial a un participant', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+
+      await expect(
+        service.getEventoAccesos(buildUsuario('participant'), buildEvento().id),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getGlobalStats', () => {
+    it('devuelve agregados globales + eventos activos', async () => {
+      pool.query
+        .mockResolvedValueOnce({
+          rows: [{ emitidas: 20, validas: 12, usadas: 6, expiradas: 2 }],
+        })
+        .mockResolvedValueOnce({ rows: [{ total: 5, activos: 3 }] });
+
+      const stats = await service.getGlobalStats();
+
+      expect(stats).toEqual({
+        emitidas: 20,
+        validas: 12,
+        usadas: 6,
+        expiradas: 2,
+        asistenciaPct: 30,
+        eventosActivos: 3,
+        totalEventos: 5,
+      });
+    });
+  });
+});

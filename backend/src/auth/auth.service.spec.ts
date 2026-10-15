@@ -1,10 +1,15 @@
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
 import { AuthService } from './auth.service';
 import { UsersRepository } from '../users/users.repository';
+import { PasswordResetRepository } from './password-reset.repository';
 import { Usuario } from '../common/domain.types';
 
 const JWT_SECRET = 'test-secret-time-qr';
@@ -25,18 +30,38 @@ function buildUsuario(overrides: Partial<Usuario> = {}): Usuario {
 
 describe('AuthService', () => {
   let service: AuthService;
-  let usersRepository: { findByEmail: jest.Mock; create: jest.Mock };
+  let usersRepository: {
+    findByEmail: jest.Mock;
+    findById: jest.Mock;
+    create: jest.Mock;
+    updatePassword: jest.Mock;
+  };
+  let resetRepository: {
+    create: jest.Mock;
+    findByToken: jest.Mock;
+    markUsed: jest.Mock;
+    invalidateForUser: jest.Mock;
+  };
 
   beforeEach(async () => {
     usersRepository = {
       findByEmail: jest.fn(),
+      findById: jest.fn(),
       create: jest.fn(),
+      updatePassword: jest.fn(),
+    };
+    resetRepository = {
+      create: jest.fn(),
+      findByToken: jest.fn(),
+      markUsed: jest.fn(),
+      invalidateForUser: jest.fn(),
     };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: UsersRepository, useValue: usersRepository },
+        { provide: PasswordResetRepository, useValue: resetRepository },
         {
           provide: ConfigService,
           useValue: {
@@ -165,6 +190,35 @@ describe('AuthService', () => {
       expect(porEmail).toBe(porPassword);
       expect(porEmail).toBe('Credenciales invalidas');
     });
+
+    it('rechaza a un usuario desactivado aunque la contrasena coincida', async () => {
+      usersRepository.findByEmail.mockResolvedValue({
+        ...buildUsuario({ activo: false }),
+        password_hash: service.hashPassword('clave-segura'),
+      });
+
+      await expect(
+        service.login('ana@example.com', 'clave-segura'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('bloquea con 429 tras 5 fallos en un minuto (RNF-03)', async () => {
+      usersRepository.findByEmail.mockResolvedValue({
+        ...buildUsuario(),
+        password_hash: service.hashPassword('otra-clave'),
+      });
+
+      for (let i = 0; i < 5; i++) {
+        await expect(
+          service.login('ana@example.com', 'clave-erronea', '1.2.3.4'),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      }
+      const bloqueado = await service
+        .login('ana@example.com', 'clave-erronea', '1.2.3.4')
+        .catch((e) => e);
+      expect(bloqueado.getStatus()).toBe(429);
+      expect(bloqueado.message).toContain('Demasiados intentos');
+    });
   });
 
   describe('register', () => {
@@ -223,6 +277,92 @@ describe('AuthService', () => {
         service.register('ana@example.com', 'clave-segura', 'Ana'),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(usersRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('forgotPassword / resetPassword (RF-05)', () => {
+    it('responde ok aunque el email no exista (sin enumerar cuentas)', async () => {
+      usersRepository.findByEmail.mockResolvedValue(null);
+
+      await expect(
+        service.forgotPassword('nadie@example.com', '9.9.9.9'),
+      ).resolves.toEqual({ ok: true });
+      expect(resetRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('genera un token para una cuenta existente y activa', async () => {
+      usersRepository.findByEmail.mockResolvedValue(buildUsuario());
+
+      await expect(
+        service.forgotPassword('ana@example.com', '9.9.9.9'),
+      ).resolves.toEqual({ ok: true });
+      expect(resetRepository.invalidateForUser).toHaveBeenCalledWith(
+        buildUsuario().id,
+      );
+      expect(resetRepository.create).toHaveBeenCalledWith(
+        buildUsuario().id,
+        expect.any(String),
+        expect.any(Date),
+      );
+    });
+
+    it('no genera token para una cuenta desactivada, pero responde ok', async () => {
+      usersRepository.findByEmail.mockResolvedValue(
+        buildUsuario({ activo: false }),
+      );
+
+      await expect(
+        service.forgotPassword('ana@example.com', '9.9.9.9'),
+      ).resolves.toEqual({ ok: true });
+      expect(resetRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('resetea la contrasena con un token valido y lo marca usado', async () => {
+      const usuario = buildUsuario();
+      resetRepository.findByToken.mockResolvedValue({
+        id: 'token-id',
+        usuario_id: usuario.id,
+        token: 'token-valido',
+        usado: false,
+        expires_at: new Date(Date.now() + 10 * 60 * 1000),
+        created_at: new Date(),
+      });
+      usersRepository.findById.mockResolvedValue(usuario);
+
+      await expect(
+        service.resetPassword('token-valido', 'nueva-clave-123', '9.9.9.9'),
+      ).resolves.toEqual({ ok: true });
+      expect(usersRepository.updatePassword).toHaveBeenCalledWith(
+        usuario.id,
+        expect.any(String),
+      );
+      expect(resetRepository.markUsed).toHaveBeenCalledWith('token-valido');
+    });
+
+    it('rechaza un token ya usado, vencido o inexistente', async () => {
+      resetRepository.findByToken.mockResolvedValue(null);
+      await expect(
+        service.resetPassword('inexistente', 'nueva-clave-123', '9.9.9.9'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      resetRepository.findByToken.mockResolvedValue({
+        usuario_id: 'x',
+        usado: true,
+        expires_at: new Date(Date.now() + 10 * 60 * 1000),
+      });
+      await expect(
+        service.resetPassword('usado', 'nueva-clave-123', '9.9.9.8'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      resetRepository.findByToken.mockResolvedValue({
+        usuario_id: 'x',
+        usado: false,
+        expires_at: new Date(Date.now() - 1000),
+      });
+      await expect(
+        service.resetPassword('vencido', 'nueva-clave-123', '9.9.9.7'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(usersRepository.updatePassword).not.toHaveBeenCalled();
     });
   });
 });

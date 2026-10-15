@@ -15,6 +15,7 @@ const NAV = [
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
   { label: 'Entradas', href: '/entradas', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
   { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
+  { label: 'Calendario', href: '/calendario', d: 'M5 6h14v14H5zM8 3v5M16 3v5M5 10h14M9 14h6M9 17h4' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
@@ -1045,43 +1046,48 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
         <AdminNav
           items={navItems}
           onNavigate={onNavigate}
-          actions={
+          contact={
+            <button
+              type="button"
+              className="maison-contact"
+              onClick={() => {
+                document.querySelector('#eventos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                if (canEditEventos) {
+                  window.setTimeout(() => {
+                    document.querySelector('.event-new-btn')?.click()
+                  }, 600)
+                }
+              }}
+            >
+              {canEditEventos ? 'Nuevo evento' : 'Contacto'}
+            </button>
+          }
+          lang={
             <>
+              {user && (
+                <div className="maison-user">
+                  <span className="maison-user-email">{user.email}</span>
+                  <span className="maison-user-rol">{user.rol}</span>
+                </div>
+              )}
               {theme && (
                 <button
-                  className={`theme-toggle${isFlipping ? ' is-flipping' : ''}`}
+                  className={`maison-menu-item${isFlipping ? ' is-flipping' : ''}`}
                   onClick={handleThemeToggle}
                   aria-label="Cambiar tema"
                   style={{ '--circle-x': `${circle.x}%`, '--circle-y': `${circle.y}%` }}
+                  type="button"
                 >
-                  <span className="theme-toggle__icon-wrap" aria-hidden="true">
-                    <svg
-                      key={theme.isDark ? 'dark' : 'light'}
-                      className="theme-toggle__icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      {theme.isDark ? (
-                        <path d="M12 3a6 6 0 0 0 9 9c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9z" />
-                      ) : (
-                        <g>
-                          <circle cx="12" cy="12" r="5" />
-                          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-                        </g>
-                      )}
-                    </svg>
-                  </span>
-                  <span className="theme-toggle__label">{theme.isDark ? 'Modo claro' : 'Modo oscuro'}</span>
+                  <span aria-hidden="true">{theme.isDark ? '☀' : '☾'}</span>
+                  {theme.isDark ? 'Modo claro' : 'Modo oscuro'}
                 </button>
               )}
               {onOpenPalette && (
-                <button className="lux-kbd" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-                  ⌘K
+                <button className="maison-menu-item" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
+                  <span aria-hidden="true">⌘</span> Paleta <kbd>Ctrl+K</kbd>
                 </button>
               )}
-              <button className="btn-glass" onClick={onLogout}>
+              <button className="maison-menu-item maison-menu-item--logout" onClick={onLogout} type="button">
                 Cerrar sesión
               </button>
             </>
@@ -1163,6 +1169,16 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
               <div className="catering__actions">
                 <button type="button" className="event-edit-btn" onClick={() => onNavigate('/entradas')}>
                   Ver entradas
+                </button>
+              </div>
+            </article>
+            <article className="catering__card">
+              <span className="catering__tag">Categoría</span>
+              <h3 className="catering__name">Calendario</h3>
+              <p className="catering__desc">Eventos del mes, semana a semana.</p>
+              <div className="catering__actions">
+                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/calendario')}>
+                  Ver calendario
                 </button>
               </div>
             </article>

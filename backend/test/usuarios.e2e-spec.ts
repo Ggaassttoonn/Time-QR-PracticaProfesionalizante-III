@@ -79,6 +79,25 @@ describe('Usuarios (e2e)', () => {
       });
       expect(response.body.usuarios[0]).not.toHaveProperty('password_hash');
     });
+
+    it('filtra por rol con ?rol=', async () => {
+      const response = await request(contexto.server)
+        .get('/api/usuarios?rol=organizer')
+        .set('Cookie', cookieDe(admin))
+        .expect(200);
+
+      expect(response.body.usuarios).toHaveLength(1);
+      expect(response.body.usuarios[0].email).toBe('org@example.com');
+    });
+
+    it('devuelve 400 con un ?rol= desconocido', async () => {
+      const response = await request(contexto.server)
+        .get('/api/usuarios?rol=superusuario')
+        .set('Cookie', cookieDe(admin))
+        .expect(400);
+
+      expect(response.body.error).toBe('Rol invalido');
+    });
   });
 
   describe('PATCH /api/usuarios/:id', () => {
@@ -115,8 +134,8 @@ describe('Usuarios (e2e)', () => {
         .send({ rol: 'staff' })
         .expect(200);
 
-      expect(response.body.usuario.rol).toBe('staff');
-      expect(response.body.usuario).not.toHaveProperty('password_hash');
+      expect(response.body.user.rol).toBe('staff');
+      expect(response.body.user).not.toHaveProperty('password_hash');
     });
 
     it('acepta los cuatro roles validos', async () => {
@@ -127,7 +146,7 @@ describe('Usuarios (e2e)', () => {
           .send({ rol })
           .expect(200);
 
-        expect(response.body.usuario.rol).toBe(rol);
+        expect(response.body.user.rol).toBe(rol);
       }
     });
 
@@ -148,7 +167,7 @@ describe('Usuarios (e2e)', () => {
         .send({ rol: 'participant' })
         .expect(200);
 
-      expect(response.body.usuario.rol).toBe('participant');
+      expect(response.body.user.rol).toBe('participant');
     });
   });
 });

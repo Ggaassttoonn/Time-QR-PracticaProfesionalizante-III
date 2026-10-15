@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Param, Query, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Query,
+  Req,
+  Res,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { QrLoginService } from './qr-login.service';
 
@@ -38,13 +47,15 @@ export class QrLoginController {
   }
 
   @Get(':id')
-  async getStatus(@Param('id') id: string) {
+  async getStatus(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     return this.qrLoginService.getStatus(id);
   }
 
   @Get(':id/approve')
   async approve(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query('token') token: string,
     @Query('auth_token') authToken: string,
     @Res() res: Response,

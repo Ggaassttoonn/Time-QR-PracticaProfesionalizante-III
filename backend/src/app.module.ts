@@ -9,6 +9,7 @@ import { CateringModule } from './catering/catering.module';
 import { EstacionamientosModule } from './estacionamientos/estacionamientos.module';
 import { QrLoginModule } from './qr-login/qr-login.module';
 import { TimeModule } from './time/time.module';
+import { StatsModule } from './stats/stats.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { TimeModule } from './time/time.module';
     EstacionamientosModule,
     QrLoginModule,
     TimeModule,
+    StatsModule,
   ],
 })
 export class AppModule {}

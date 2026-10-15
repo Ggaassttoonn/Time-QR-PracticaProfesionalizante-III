@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'Email invalido' })
@@ -8,6 +8,7 @@ export class RegisterDto {
   @MinLength(8, { message: 'La contrasena debe tener al menos 8 caracteres' })
   password: string;
 
+  @IsOptional()
   @IsString({ message: 'Nombre invalido' })
-  nombre: string;
+  nombre?: string;
 }

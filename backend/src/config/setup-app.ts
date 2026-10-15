@@ -1,7 +1,8 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
-import { existsSync } from 'node:fs';
+import * as jwt from 'jsonwebtoken';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
@@ -67,10 +68,57 @@ function serveFrontend(app: NestExpressApplication): void {
   });
 }
 
+/**
+ * Origenes permitidos para CORS. Por defecto solo los dev locales; en
+ * produccion se exige CORS_ORIGIN (o FRONTEND_URL) explicito y, si no esta
+ * definido, no se habilita CORS (frontend servido por el mismo origen).
+ * `origin: true` (reflejar cualquier origen con credenciales) dejaba a la
+ * API expuesta a cualquier sitio.
+ */
+function resolveCorsOrigin(): boolean | string | string[] {
+  const raw = process.env.CORS_ORIGIN ?? process.env.FRONTEND_URL;
+  if (raw && raw.trim()) {
+    return raw
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean);
+  }
+  if (process.env.NODE_ENV === 'production') return false;
+  return ['http://localhost:5173', 'http://localhost:3000'];
+}
+
+/**
+ * Las portadas de eventos (/api/uploads/...) solo las ven usuarios
+ * autenticados: exige JWT (cookie `token` o Bearer) antes del estatico.
+ * Los <img> del frontend lo envian via cookie en mismo origen.
+ */
+function uploadsAuth(req: Request, res: Response, next: NextFunction): void {
+  const secret = process.env.JWT_SECRET;
+  const header = req.headers.authorization;
+  const bearer =
+    typeof header === 'string' && header.startsWith('Bearer ')
+      ? header.slice('Bearer '.length)
+      : null;
+  const cookies = req.cookies as Record<string, unknown> | undefined;
+  const fromCookie = cookies?.token;
+  const token = bearer ?? (typeof fromCookie === 'string' ? fromCookie : null);
+
+  if (!secret || !token) {
+    res.status(401).json({ error: 'No autenticado' });
+    return;
+  }
+  try {
+    jwt.verify(token, secret);
+    next();
+  } catch {
+    res.status(401).json({ error: 'No autenticado' });
+  }
+}
+
 export function setupApp(app: NestExpressApplication) {
   app.use(cookieParser());
   app.enableCors({
-    origin: true,
+    origin: resolveCorsOrigin(),
     credentials: true,
   });
   app.useGlobalPipes(
@@ -90,8 +138,16 @@ export function setupApp(app: NestExpressApplication) {
   app.useGlobalFilters(new HttpExceptionFilter());
   app.setGlobalPrefix('api');
 
-  app.useStaticAssets(path.join(process.cwd(), 'uploads'), {
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  if (!existsSync(uploadsDir)) {
+    mkdirSync(uploadsDir, { recursive: true });
+  }
+  app.use('/api/uploads', uploadsAuth);
+  app.useStaticAssets(uploadsDir, {
     prefix: '/api/uploads/',
+    dotfiles: 'deny',
+    index: false,
+    maxAge: '1d',
   });
 
   serveFrontend(app);

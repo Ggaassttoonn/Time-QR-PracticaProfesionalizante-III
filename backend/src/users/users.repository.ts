@@ -68,4 +68,15 @@ export class UsersRepository {
     );
     return rows[0] ?? null;
   }
+
+  async updatePassword(
+    id: string,
+    passwordHash: string,
+  ): Promise<Usuario | null> {
+    const rows = await this.query<Usuario>(
+      'UPDATE usuarios SET password_hash = $1 WHERE id = $2 AND activo = true RETURNING *',
+      [passwordHash, id],
+    );
+    return rows[0] ?? null;
+  }
 }

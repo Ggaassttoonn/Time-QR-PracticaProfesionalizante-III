@@ -33,13 +33,20 @@ export class QrLoginService {
     const user = session.usuario_id
       ? await this.usersRepository.findById(session.usuario_id)
       : null;
+    const publicUser = user
+      ? { id: user.id, email: user.email, name: user.nombre, rol: user.rol }
+      : null;
+    // RF-06: al aprobarse, la PC recibe user + JWT para iniciar sesion sin tipear.
+    const token =
+      session.status === 'approved' && user
+        ? this.authService.signToken(user)
+        : null;
     return {
       id: session.id,
       status: session.status,
       expiresAt: session.expires_at.toISOString(),
-      user: user
-        ? { id: user.id, email: user.email, name: user.nombre, rol: user.rol }
-        : null,
+      user: publicUser,
+      token,
     };
   }
 

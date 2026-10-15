@@ -1,11 +1,23 @@
-import { Controller, Get, Patch, Param, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Param,
+  Body,
+  Query,
+  BadRequestException,
+  ParseUUIDPipe,
+  UseGuards,
+} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UpdateRolDto } from './dto/update-rol.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { Usuario } from '../common/domain.types';
+import { Rol, Usuario } from '../common/domain.types';
+
+const ROLES_VALIDOS: Rol[] = ['admin', 'organizer', 'staff', 'participant'];
 
 @Controller('usuarios')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -14,18 +26,21 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  async list() {
-    const usuarios = await this.usersService.list();
+  async list(@Query('rol') rol?: string) {
+    if (rol !== undefined && !(ROLES_VALIDOS as string[]).includes(rol)) {
+      throw new BadRequestException('Rol invalido');
+    }
+    const usuarios = await this.usersService.list(rol as Rol | undefined);
     return { usuarios };
   }
 
   @Patch(':id')
   async updateRol(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateRolDto,
     @CurrentUser() user: Usuario,
   ) {
-    const usuario = await this.usersService.updateRol(id, dto.rol, user);
-    return { usuario };
+    const updated = await this.usersService.updateRol(id, dto.rol, user);
+    return { user: updated };
   }
 }
