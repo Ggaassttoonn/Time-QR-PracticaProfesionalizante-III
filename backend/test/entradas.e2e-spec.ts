@@ -137,16 +137,16 @@ describe('Entradas (e2e)', () => {
       expect(response.body.error).toBe('El evento alcanzo el aforo');
     });
 
-    // Defecto 3 (docs/pruebas.md): el repositorio lanza EVENTO_NO_ENCONTRADO y el
-    // servicio solo traduce AFORO_COMPLETO y EVENTO_NO_PUBLICADO, asi que el evento
-    // inexistente termina en 500 en lugar del 404 que pide el contrato.
-    it('devuelve 500 si el evento no existe (Deberia ser 404) - Defecto 3', async () => {
+    // Defecto 3 (docs/pruebas.md): quedo resuelto; el service ahora traduce
+    // EVENTO_NO_ENCONTRADO a NotFoundException y responde el 404 del contrato.
+    // El id debe ser un UUID v4 valido para superar ParseUUIDPipe y llegar al service.
+    it('devuelve 404 si el evento no existe', async () => {
       const response = await request(contexto.server)
-        .post('/api/eventos/no-existe/entradas')
+        .post('/api/eventos/11111111-1111-4111-8111-111111111111/entradas')
         .set('Cookie', cookieDe(participant))
-        .expect(500);
+        .expect(404);
 
-      expect(response.body.error).toBe('Error interno del servidor');
+      expect(response.body.error).toBe('Evento no encontrado');
     });
 
     it('no supera el aforo aunque se reintente con el mismo titular', async () => {
@@ -201,7 +201,7 @@ describe('Entradas (e2e)', () => {
 
     it('devuelve 404 si el token no existe (con sesion valida)', async () => {
       const response = await request(contexto.server)
-        .get('/api/entrada/token-inexistente')
+        .get('/api/entrada/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(participant))
         .expect(404);
 
@@ -229,7 +229,7 @@ describe('Entradas (e2e)', () => {
       const response = await request(contexto.server)
         .post(`/api/entrada/${token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       expect(response.body.status).toBe('usada');
       expect(response.body.eventName).toBe('Evento de prueba');
@@ -241,12 +241,12 @@ describe('Entradas (e2e)', () => {
       await request(contexto.server)
         .post(`/api/entrada/${token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       const segunda = await request(contexto.server)
         .post(`/api/entrada/${token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       expect(segunda.body.status).toBe('usada');
     });
@@ -257,7 +257,7 @@ describe('Entradas (e2e)', () => {
       await request(contexto.server)
         .post(`/api/entrada/${token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       const accesos = contexto.pool.accesos.filter(
         (a) => a.resultado === 'aceptada',
@@ -271,7 +271,7 @@ describe('Entradas (e2e)', () => {
         await request(contexto.server)
           .post(`/api/entrada/${token}/usar`)
           .set('Cookie', cookieDe(usuario))
-          .expect(201);
+          .expect(200);
       }
     });
 
@@ -294,7 +294,7 @@ describe('Entradas (e2e)', () => {
 
     it('devuelve 404 si la entrada no existe', async () => {
       await request(contexto.server)
-        .post('/api/entrada/token-inexistente/usar')
+        .post('/api/entrada/11111111-1111-4111-8111-111111111111/usar')
         .set('Cookie', cookieDe(staff))
         .expect(404);
     });
@@ -318,7 +318,7 @@ describe('Entradas (e2e)', () => {
       const response = await request(contexto.server)
         .post(`/api/entrada/${entrada.token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       expect(response.body.status).toBe('expirada');
     });
@@ -344,7 +344,7 @@ describe('Entradas (e2e)', () => {
       const response = await request(contexto.server)
         .post(`/api/entrada/${token}/expirar`)
         .set('Cookie', cookieDe(organizer))
-        .expect(201);
+        .expect(200);
 
       expect(response.body.status).toBe('expirada');
       expect(response.body.eventName).toBe('Evento de prueba');
@@ -356,7 +356,7 @@ describe('Entradas (e2e)', () => {
       await request(contexto.server)
         .post(`/api/entrada/${token}/expirar`)
         .set('Cookie', cookieDe(admin))
-        .expect(201);
+        .expect(200);
     });
 
     it('devuelve 403 al staff', async () => {
@@ -387,7 +387,7 @@ describe('Entradas (e2e)', () => {
 
     it('devuelve 404 si la entrada no existe', async () => {
       await request(contexto.server)
-        .post('/api/entrada/token-inexistente/expirar')
+        .post('/api/entrada/11111111-1111-4111-8111-111111111111/expirar')
         .set('Cookie', cookieDe(admin))
         .expect(404);
     });
@@ -458,7 +458,7 @@ describe('Entradas (e2e)', () => {
       await request(contexto.server)
         .post(`/api/entrada/${creada.body.entrada.token}/usar`)
         .set('Cookie', cookieDe(staff))
-        .expect(201);
+        .expect(200);
 
       const response = await request(contexto.server)
         .get('/api/entradas?status=usada')

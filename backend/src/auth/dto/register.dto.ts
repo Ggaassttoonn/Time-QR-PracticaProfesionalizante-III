@@ -1,6 +1,9 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { trimValue } from '../../common/helpers/text.helper';
 
 export class RegisterDto {
+  @Transform(trimValue)
   @IsEmail({}, { message: 'Email invalido' })
   email: string;
 

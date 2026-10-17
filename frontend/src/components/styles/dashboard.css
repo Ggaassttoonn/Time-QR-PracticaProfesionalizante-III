@@ -581,6 +581,25 @@
 }
 
 /* — Panel con contenedor lateral de datos — */
+/* Root invisible que solo aporta las clases .rip/.dash-rip-strip para que
+   el panel reutilice sus estilos, sin heredar el layout visual de .rip
+   (fondo, bordes, padding). Usado por EventPreviewPanel (calendario). */
+.rip.rip-preview-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: block;
+  width: auto;
+  max-width: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .dash-rip-strip .panel {
   background: rgba(8, 8, 8, 0.86);
   backdrop-filter: blur(14px) saturate(1.2);
@@ -1013,6 +1032,31 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
+}
+
+/* Hover con el color de marca de cada red */
+.social-btn--instagram:hover {
+  background: linear-gradient(45deg, #f9ce34, #ee2a7b 55%, #6228d7);
+  border-color: transparent;
+  color: #fff;
+}
+
+.social-btn--x:hover {
+  background: #000;
+  border-color: #000;
+  color: #fff;
+}
+
+.social-btn--facebook:hover {
+  background: #1877f2;
+  border-color: #1877f2;
+  color: #fff;
+}
+
+.social-btn--tiktok:hover {
+  background: #000;
+  border-color: #000;
+  color: #25f4ee;
 }
 
 /* ---------- Panel de usuarios (Admins · /usuarios) ---------- */
@@ -2296,29 +2340,6 @@
   pointer-events: auto;
 }
 
-.dash-scroll-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 70px;
-  transform: translateX(-50%);
-  z-index: 3;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  animation: dash-scroll-hint 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes dash-scroll-hint {
-  0%, 100% { transform: translateX(-50%) translateY(0); opacity: 0.9; }
-  50% { transform: translateX(-50%) translateY(6px); opacity: 0.6; }
-}
-
 .dash-sticky-body {
   position: relative;
   z-index: 1;
@@ -2344,18 +2365,9 @@
   .dash-phone-float {
     display: none;
   }
-  .dash-scroll-hint {
-    bottom: 70px;
-  }
   .dash-sticky-body {
     margin-top: 0;
     border-radius: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dash-scroll-hint {
-    animation: none;
   }
 }
 
@@ -2455,6 +2467,50 @@
   flex-shrink: 0;
 }
 
+/* Links de páginas internas: mismo ritmo compacto que el nav lux */
+.maison-nav .maison-links .dash-link,
+.maison-nav .maison-measure .dash-link {
+  padding: 6px 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Páginas internas: gaps más cortos para dejar lugar a las acciones */
+.maison-nav--internal .maison-group,
+.maison-nav--internal .maison-right {
+  gap: 12px;
+}
+
+/* Lux conserva su ritmo propio (padding mínimo) por encima de lo compacto */
+.dash-lux-nav .maison-nav .maison-links .dash-link,
+.dash-lux-nav .maison-nav .maison-measure .dash-link {
+  padding: 6px 2px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+/* Contenedor de extras (CTA + acciones + idioma) — no se encoge */
+.maison-nav .maison-extras {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 24px);
+  flex-shrink: 0;
+}
+
+/* Fila de medición invisible: mide el ancho natural de cada link */
+.maison-nav .maison-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: clamp(14px, 1.6vw, 28px);
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .maison-nav .maison-left {
   justify-content: flex-start;
   justify-self: stretch;
@@ -2510,6 +2566,22 @@
 
 .maison-nav .maison-mobile {
   display: none;
+}
+
+.maison-nav .kbd-hint--inline {
+  display: none;
+}
+
+/* Acciones internas más compactas (tema + cerrar sesión) */
+.maison-nav .maison-extras {
+  gap: 14px;
+}
+
+.maison-nav .maison-extras .btn-glass,
+.maison-nav .maison-extras .theme-toggle {
+  padding: 8px 14px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
 }
 
 .dash-lux-nav {
@@ -2851,20 +2923,15 @@
   transform: translateY(-1px);
 }
 
-.dash-hero--lux .dash-scroll-hint {
-  bottom: 84px;
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.7);
-}
-
-@media (max-width: 1280px) {
-  .dash-lux-nav .maison-nav-inner {
+@media (max-width: 1400px) {
+  .dash-lux-nav .maison-nav-inner,
+  .maison-nav .maison-nav-inner {
     padding: 20px clamp(20px, 2.5vw, 32px) 24px;
     column-gap: clamp(16px, 2vw, 28px);
   }
 
-  .dash-lux-nav .maison-group {
+  .dash-lux-nav .maison-group,
+  .maison-nav .maison-group {
     gap: 16px;
   }
 
@@ -2872,7 +2939,11 @@
     gap: 14px;
   }
 
-  .dash-lux-nav .dash-link {
+  .dash-lux-nav .dash-link,
+  .dash-lux-nav .maison-nav .maison-links .dash-link,
+  .dash-lux-nav .maison-nav .maison-measure .dash-link,
+  .maison-nav .maison-links .dash-link,
+  .maison-nav .maison-measure .dash-link {
     font-size: 11px;
     letter-spacing: 0.08em;
   }
@@ -2892,6 +2963,92 @@
 
   .dash-lux-nav .maison-lang-btn {
     font-size: 11px;
+  }
+}
+
+/* Páginas internas (sin .dash-lux-nav): colapsan antes porque la barra
+   lleva además las acciones de tema y cerrar sesión. */
+@media (max-width: 1340px) {
+  .maison-nav--internal .maison-nav-inner {
+    grid-template-columns: auto 1fr auto;
+    padding: 14px 16px;
+    column-gap: 12px;
+  }
+
+  .maison-nav--internal .maison-group {
+    display: none;
+  }
+
+  .maison-nav--internal .maison-brand {
+    grid-column: 2;
+    justify-self: center;
+    padding: 0;
+    margin: 0 auto;
+  }
+
+  .maison-nav--internal .maison-brand .brand-name {
+    font-size: 17px;
+  }
+
+  .maison-nav--internal .maison-brand .brand-mark {
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+  }
+
+  .maison-nav--internal .maison-burger {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  .maison-nav--internal .maison-burger span {
+    display: block;
+    height: 1.5px;
+    width: 100%;
+    background: currentColor;
+  }
+
+  .maison-nav--internal .maison-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    background: rgba(8, 8, 8, 0.97);
+    padding: 0 20px;
+  }
+
+  .maison-nav--internal .maison-mobile.is-open {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 20px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Títulos del panel móvil bien separados del logo: ritmo vertical claro */
+  .maison-nav--internal .maison-mobile .dash-link {
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    padding: 14px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .maison-nav--internal .maison-mobile-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 16px;
   }
 }
 
@@ -2982,84 +3139,6 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
   }
 
-  /* Genérico — mismo colapso para páginas internas: solo logo + burger,
-     títulos bien separados en el panel desplegable */
-  .maison-nav .maison-nav-inner {
-    grid-template-columns: auto 1fr auto;
-    padding: 14px 16px;
-    column-gap: 12px;
-  }
-
-  .maison-nav .maison-group {
-    display: none;
-  }
-
-  .maison-nav .maison-brand {
-    grid-column: 2;
-    justify-self: center;
-    padding: 0;
-    margin: 0 auto;
-  }
-
-  .maison-nav .maison-burger {
-    grid-column: 1;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    width: 40px;
-    height: 40px;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 8px;
-  }
-
-  .maison-nav .maison-burger span {
-    display: block;
-    height: 1.5px;
-    width: 100%;
-    background: currentColor;
-  }
-
-  .dash-lux-nav .maison-nav .maison-burger span {
-    background: #fff;
-  }
-
-  .maison-nav .maison-mobile {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.3s ease;
-    background: rgba(8, 8, 8, 0.97);
-    padding: 0 20px;
-  }
-
-  .maison-nav .maison-mobile.is-open {
-    max-height: 80vh;
-    overflow-y: auto;
-    padding: 12px 20px 24px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  /* Títulos del panel móvil bien separados del logo: ritmo vertical claro */
-  .maison-nav .maison-mobile .dash-link {
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    padding: 14px 2px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .maison-nav .maison-mobile-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-top: 16px;
-  }
-
   .dash-brand--lux {
     padding: 130px 18px 100px;
   }
@@ -3130,10 +3209,6 @@
   .dash-brand--lux .lux-cta {
     width: min(100%, 300px);
     padding: 14px 20px;
-  }
-
-  .dash-hero--lux .dash-scroll-hint {
-    bottom: 40px;
   }
 
   /* Sin solape: el body arranca después del hero, nada se asoma */
@@ -3614,6 +3689,47 @@
 .cal-event-row .catering__desc {
   display: block;
   margin-top: 2px;
+}
+
+.cal-event-row-main {
+  display: block;
+  min-width: 0;
+}
+
+/* Los eventos del calendario abren la vista previa con el mismo efecto
+   que los eventos del dashboard (ShaneWeber). */
+button.cal-event-row {
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button.cal-event-row:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+button.cal-event-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cal-chip[role='button'] {
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cal-chip[role='button']:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.cal-chip[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 @media (max-width: 760px) {

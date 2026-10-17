@@ -12,6 +12,7 @@ import {
   BadRequestException,
   UseInterceptors,
   UploadedFile,
+  HttpCode,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
@@ -77,6 +78,7 @@ export class EventosController {
   }
 
   @Post(':id/publicar')
+  @HttpCode(200)
   @Roles('admin', 'organizer')
   async publicar(
     @CurrentUser() user: Usuario,
@@ -87,6 +89,7 @@ export class EventosController {
   }
 
   @Post(':id/cancelar')
+  @HttpCode(200)
   @Roles('admin', 'organizer')
   async cancelar(
     @CurrentUser() user: Usuario,

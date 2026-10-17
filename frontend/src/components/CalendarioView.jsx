@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
+import EventPreviewPanel from './EventPreviewPanel'
+import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
 import './styles/dashboard.css'
 import './styles/god.css'
@@ -88,6 +90,17 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
   const [imgBusy, setImgBusy] = useState(false)
   const [imgTarget, setImgTarget] = useState(null)
   const fileRef = useRef(null)
+  // Vista previa de un evento con el efecto del dashboard (panel + movers).
+  const [preview, setPreview] = useState(null)
+
+  function openPreview(ev, sourceEl) {
+    if (!ev) return
+    setPreview({
+      ev,
+      imagen: ev.imagen_url || SHANE_IMAGES[(Number(ev.id) || 0) % SHANE_IMAGES.length],
+      sourceEl,
+    })
+  }
 
   useEffect(() => {
     try {
@@ -317,7 +330,26 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
                         <span className="cal-day-num">{cell.date.getDate()}</span>
                         <span className="cal-chips">
                           {list.slice(0, 2).map((ev) => (
-                            <span key={ev.id} className={`cal-chip cal-chip--${ev.estado ?? 'publicado'}`}>
+                            <span
+                              key={ev.id}
+                              role="button"
+                              tabIndex={0}
+                              className={`cal-chip cal-chip--${ev.estado ?? 'publicado'}`}
+                              title={`Ver ${ev.nombre}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSelected(cell.key)
+                                openPreview(ev, e.currentTarget)
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  setSelected(cell.key)
+                                  openPreview(ev, e.currentTarget)
+                                }
+                              }}
+                            >
                               {ev.nombre}
                             </span>
                           ))}
@@ -412,29 +444,50 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
           {selectedList.length === 0 ? (
             <p className="catering__desc">No hay eventos este día.</p>
           ) : (
-            <div className="catering__actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-              {selectedList.map((ev) => {
-                const d = parseLocal(ev.fecha_hora)
-                return (
-                  <div key={ev.id} className="cal-event-row">
-                    <div>
-                      <strong>{ev.nombre}</strong>
-                      <span className="catering__desc">
-                        {d ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : ''}{ev.lugar ? ` · ${ev.lugar}` : ''}
+            <>
+              <div className="catering__actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                {selectedList.map((ev) => {
+                  const d = parseLocal(ev.fecha_hora)
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      className="cal-event-row"
+                      title={`Ver ${ev.nombre}`}
+                      onClick={(e) => openPreview(ev, e.currentTarget)}
+                    >
+                      <span className="cal-event-row-main">
+                        <strong>{ev.nombre}</strong>
+                        <span className="catering__desc">
+                          {d ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : ''}{ev.lugar ? ` · ${ev.lugar}` : ''}
+                        </span>
                       </span>
-                    </div>
-                    {ev.estado && ev.estado !== 'publicado' && (
-                      <span className={`event-state-badge event-state-badge--${ev.estado}`} style={{ position: 'static' }}>
-                        {ev.estado}
-                      </span>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+                      {ev.estado && ev.estado !== 'publicado' && (
+                        <span className={`event-state-badge event-state-badge--${ev.estado}`} style={{ position: 'static' }}>
+                          {ev.estado}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="catering__desc" style={{ marginTop: 8 }}>
+                Hacé clic en un evento para ver su entrada completa.
+              </p>
+            </>
           )}
         </div>
       </section>
+
+      {preview && (
+        <EventPreviewPanel
+          key={preview.ev.id}
+          evento={preview.ev}
+          imagen={preview.imagen}
+          sourceEl={preview.sourceEl}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </main>
   )
 }

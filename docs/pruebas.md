@@ -37,13 +37,13 @@ archivos `.spec.ts` y `.e2e-spec.ts`.
 
 | Caso | Técnica (caja negra) | Entradas | Resultado esperado | Estado |
 |---|---|---|---|---|
-| Login con credenciales válidas | Partición de equivalencia (dominio válido) | email y password de un usuario existente | 201 + JWT en body y cookie `httpOnly` | Cubierto (Defecto 1 por el código) |
+| Login con credenciales válidas | Partición de equivalencia (dominio válido) | email y password de un usuario existente | 200 + JWT en body y cookie `httpOnly` | Cubierto |
 | Login con password incorrecta | Partición de equivalencia | password que no corresponde | 401 `Credenciales invalidas` | Cubierto |
 | Login con email inexistente | Partición de equivalencia | email no registrado | 401, mismo mensaje que el password incorrecto | Cubierto |
 | Registro con email duplicado | Partición de equivalencia | email ya existente | 409 | Cubierto |
 | Registro con password de 5 caracteres | Valor límite | `abcde` | 400 (mínimo 6 caracteres) | Cubierto |
 | Registro con email mal formado | Partición de equivalencia | `no-es-un-email` | 400 | Cubierto |
-| Login con espacios alrededor del email | Valor límite | `"  user@example.com  "` | 400 — contradice la normalización documentada | Cubierto (Defecto 2) |
+| Login con espacios alrededor del email | Valor límite | `"  user@example.com  "` | 200 — el email se normaliza (trim) antes de validar | Cubierto |
 | Registro con campo adicional no permitido | Valor límite | `nombre`, `nombre_completo` y `role` | 201, se ignoran los campos desconocidos (`whitelist`) | Cubierto |
 | Acceso a `GET /api/usuarios` como participant | Partición de equivalencia por rol | JWT de participant | 403 | Cubierto |
 | Cambio de rol a un valor inexistente | Partición de equivalencia | `{ "rol": "superusuario" }` | 400 `Rol invalido` | Cubierto |
@@ -65,8 +65,8 @@ archivos `.spec.ts` y `.e2e-spec.ts`.
 | Emitir entrada de evento en borrador | Regla de negocio | evento no publicado | 403 | Cubierto |
 | Emitir entradas hasta agotar el aforo | Valor límite | aforo 2, tres emisiones | 201, 201, 409 | Cubierto |
 | Reemitir entrada al mismo titular | Regla de negocio | misma persona dos veces | 201 y el aforo no se duplica | Cubierto |
-| Emitir entrada de evento inexistente | Partición de equivalencia | UUID inexistente | 404 — hoy responde 500 | Cubierto (Defecto 3) |
-| Consultar entrada por token sin sesión | Partición por auth | token válido, sin JWT | 200 — hoy responde 401 | Cubierto (Defecto 4) |
+| Emitir entrada de evento inexistente | Partición de equivalencia | UUID inexistente | 404 | Cubierto |
+| Consultar entrada por token sin sesión | Partición por auth | token válido, sin JWT | 200 | Cubierto |
 | Validar la misma entrada dos veces | Idempotencia (RF-17) | segundo `POST .../usar` | 200, estado `usada`, sin doble conteo de asistencia | Cubierto |
 | Validar entrada de participant | Partición por rol | JWT de participant | 403 | Cubierto |
 | Validar entrada vencida por fecha | Regla de negocio | `expires_at` en el pasado | 409, queda `expirada` | Cubierto |
@@ -134,15 +134,16 @@ desactivadas solo para archivos de test, porque supertest tipa `response.body` c
 
 ## Defectos registrados
 
-Detectados al escribir las pruebas. Cada uno tiene al menos una prueba que fija el
-comportamiento actual, de modo que se va a avisar cuando se corrija.
+Detectados al escribir las pruebas. Cada defecto tenía una prueba que fijaba el
+comportamiento incorrecto; al corregirse, esa prueba se actualizó para fijar el
+comportamiento esperado por el contrato de `docs/diseno-api.md`.
 
 | Issue | Descripción | Estado |
 |---|---|---|
-| Defecto 1 | Los POST de acción responden 201 en lugar de 200. Afecta a `/api/auth/login`, `/api/auth/logout`, `/api/eventos/:id/publicar`, `/api/eventos/:id/cancelar`, `/api/entrada/:token/usar` y `/api/entrada/:token/expirar`. Es el valor por defecto de Nest para `POST`; el contrato de `docs/diseno-api.md` pide 200. | Abierto |
-| Defecto 2 | El email se valida antes de aplicar `trim()`. `POST /api/auth/login` y `/register` rechazan con 400 valores como `"  user@example.com  "`, aunque la normalización está documentada. El `ValidationPipe` global actúa antes de que el controller pueda recortar. | Abierto |
-| Defecto 3 | `POST /api/eventos/:id/entradas` responde 500 si el evento no existe. El repositorio lanza `EVENTO_NO_ENCONTRADO` y el servicio solo traduce `AFORO_COMPLETO` y `EVENTO_NO_PUBLICADO`, así que el error escapa al filtro global. El contrato pide 404. | Abierto |
-| Defecto 4 | `GET /api/entrada/:token` exige JWT aunque el contrato la define como pública. El guard se aplica a toda la clase `EntradasController`. Impacto funcional: `frontend/src/components/EntranceView.jsx` consulta esa ruta con un `fetch` sin credenciales, por lo que el escaneo de un QR anónimo devuelve 401 en lugar de mostrar la entrada. | Abierto |
+| Defecto 1 | Los POST de acción responden 201 en lugar de 200. Afectaba a `/api/auth/login`, `/api/auth/logout`, `/api/eventos/:id/publicar`, `/api/eventos/:id/cancelar`, `/api/entrada/:token/usar` y `/api/entrada/:token/expirar`. | Resuelto (`@HttpCode(200)`) |
+| Defecto 2 | El email se validaba antes de aplicar `trim()`. `POST /api/auth/login` y `/register` rechazaban con 400 valores como `"  user@example.com  "`, aunque la normalización está documentada. | Resuelto (`@Transform` en el DTO) |
+| Defecto 3 | `POST /api/eventos/:id/entradas` respondía 500 si el evento no existía. El repositorio lanza `EVENTO_NO_ENCONTRADO` y el servicio no lo traducía. El contrato pide 404. | Resuelto (`NotFoundException` en `entradas.service.ts`) |
+| Defecto 4 | `GET /api/entrada/:token` exigía JWT aunque el contrato la define como pública. El guard se aplicaba a toda la clase `EntradasController`. | Resuelto (guard por ruta) |
 
 ## Pendientes
 

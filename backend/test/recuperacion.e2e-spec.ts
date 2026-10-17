@@ -91,7 +91,7 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
       await request(contexto.server)
         .post('/api/auth/login')
         .send({ email: 'ana@example.com', password: 'nueva-clave-123' })
-        .expect(201);
+        .expect(200);
       await request(contexto.server)
         .post('/api/auth/login')
         .send({ email: 'ana@example.com', password: 'clave-segura-123' })

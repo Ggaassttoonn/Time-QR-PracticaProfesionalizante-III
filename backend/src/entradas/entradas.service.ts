@@ -30,6 +30,9 @@ export class EntradasService {
         if (error.message === 'EVENTO_NO_PUBLICADO') {
           throw new ForbiddenException('El evento no esta publicado');
         }
+        if (error.message === 'EVENTO_NO_ENCONTRADO') {
+          throw new NotFoundException('Evento no encontrado');
+        }
       }
       throw error;
     }

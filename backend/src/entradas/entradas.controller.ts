@@ -7,6 +7,7 @@ import {
   Body,
   UseGuards,
   ParseUUIDPipe,
+  HttpCode,
 } from '@nestjs/common';
 import { EntradasService } from './entradas.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -57,6 +58,7 @@ export class EntradasController {
   }
 
   @Post('entrada/:token/usar')
+  @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'organizer', 'staff')
   async usar(
@@ -67,6 +69,7 @@ export class EntradasController {
   }
 
   @Post('entrada/:token/expirar')
+  @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'organizer')
   async expirar(

@@ -140,15 +140,18 @@ describe('Auth (e2e)', () => {
       expect(user).toBeDefined();
     });
 
-    // Defecto 2 (docs/pruebas.md): el pipe valida antes de aplicar el trim,
-    // asi que un email con espacios-leading es rechazado por el @IsEmail.
-    it('rechaza un email con espacios alrededor (400) - Defecto 2', async () => {
+    // Defecto 2 (docs/pruebas.md) resuelto: el @Transform normaliza el email
+    // (trim) antes de que corra @IsEmail.
+    it('normaliza un email con espacios alrededor', async () => {
       const response = await request(contexto.server)
         .post('/api/auth/register')
         .send({ ...valido, email: ' con-espacios@example.com ' })
-        .expect(400);
+        .expect(201);
 
-      expect(response.body.error).toContain('Email invalido');
+      expect(response.body.user.email).toBe('con-espacios@example.com');
+      expect(
+        usuarioDe(contexto.pool, 'con-espacios@example.com'),
+      ).toBeDefined();
     });
   });
 
@@ -162,13 +165,12 @@ describe('Auth (e2e)', () => {
       });
     });
 
-    // Defecto 1 (docs/pruebas.md): Nest responde 201 por defecto en los POST,
-    // por eso login y logout devuelven 201 y no 200.
-    it('responde 201 (defecto 1) con token, usuario y cookie', async () => {
+    // Defecto 1 (docs/pruebas.md) resuelto: los POST de accion responden 200.
+    it('responde 200 con token, usuario y cookie', async () => {
       const response = await request(contexto.server)
         .post('/api/auth/login')
         .send({ email: 'ana@example.com', password: 'clave-segura-123' })
-        .expect(201);
+        .expect(200);
 
       expect(response.body.token).toEqual(expect.any(String));
       expect(response.body.user).toEqual({
@@ -185,16 +187,14 @@ describe('Auth (e2e)', () => {
       await request(contexto.server)
         .post('/api/auth/login')
         .send({ email: 'ANA@EXAMPLE.COM', password: 'clave-segura-123' })
-        .expect(201);
+        .expect(200);
     });
 
-    it('rechaza un email con espacios alrededor (400) - Defecto 2', async () => {
-      const response = await request(contexto.server)
+    it('normaliza un email con espacios alrededor (Defecto 2 resuelto)', async () => {
+      await request(contexto.server)
         .post('/api/auth/login')
         .send({ email: '  ANA@EXAMPLE.COM ', password: 'clave-segura-123' })
-        .expect(400);
-
-      expect(response.body.error).toContain('Email invalido');
+        .expect(200);
     });
 
     it('devuelve 401 con credenciales incorrectas', async () => {
@@ -284,14 +284,14 @@ describe('Auth (e2e)', () => {
       await request(contexto.server).post('/api/auth/logout').expect(401);
     });
 
-    it('limpia la cookie y responde ok con sesion valida (201, Defecto 1)', async () => {
+    it('limpia la cookie y responde ok con sesion valida', async () => {
       const response = await request(contexto.server)
         .post('/api/auth/logout')
         .set(
           'Cookie',
           authCookie(tokenPara(usuarioDe(contexto.pool, 'ana@example.com'))),
         )
-        .expect(201);
+        .expect(200);
 
       expect(response.body).toEqual({ ok: true });
       expect(response.headers['set-cookie'][0]).toContain('token=;');

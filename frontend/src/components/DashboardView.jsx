@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
+import { SHANE_IMAGES } from './shaneImages'
 import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -20,16 +21,7 @@ const NAV = [
 ]
 
 // ── Shane Weber · effect 01 (de Dashboard.prub.jsx) ──
-const SHANE_IMAGES = [
-  '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg',
-  '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg',
-  '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg',
-  '/Diseños/watermarked_img_9784656567511527941.jpg',
-  '/Diseños/watermarked_img_8175126653370964177.jpg',
-  '/Diseños/portal-del-impenetrable.jpg',
-  '/Diseños/footer.jpg',
-  '/Diseños/app-login-timeqr.png',
-]
+// SHANE_IMAGES ahora vive en shaneImages.js y se comparte con el calendario.
 
 const SHANE_ITEMS = [
   { title: 'drift — a04', desc: 'Model: Amelia Hart' },
@@ -1051,11 +1043,13 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
               type="button"
               className="maison-contact"
               onClick={() => {
-                document.querySelector('#eventos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 if (canEditEventos) {
+                  document.querySelector('#eventos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   window.setTimeout(() => {
                     document.querySelector('.event-new-btn')?.click()
                   }, 600)
+                } else {
+                  document.querySelector('.dash-legal-footer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
               }}
             >
@@ -1124,7 +1118,6 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
               Explorar eventos
             </button>
           </div>
-          <span className="dash-scroll-hint" aria-hidden="true">Scrolleá ↓</span>
         </div>
 
         <div className="dash-sticky-body">
@@ -1135,55 +1128,6 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           onImagenUpdated={loadEventos}
           onEventosUpdated={loadEventos}
         />
-
-        <section className="catering" aria-label="Categorías">
-          <div className="catering__head">
-            <h2 className="catering__title">Categorías</h2>
-            <p className="catering__sub">Accesos rápidos del panel principal</p>
-          </div>
-          <div className="catering__grid">
-            <article className="catering__card">
-              <span className="catering__tag">Categoría</span>
-              <h3 className="catering__name">Estacionamientos</h3>
-              <p className="catering__desc">Playas, cupos y ocupación por evento.</p>
-              <div className="catering__actions">
-                <button type="button" className="confirm-btn" onClick={() => onNavigate('/estacionamientos')}>
-                  Ver estacionamientos →
-                </button>
-              </div>
-            </article>
-            <article className="catering__card">
-              <span className="catering__tag">Categoría</span>
-              <h3 className="catering__name">Catering</h3>
-              <p className="catering__desc">Catálogo maestro de servicios gastronómicos.</p>
-              <div className="catering__actions">
-                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/catering')}>
-                  Ver catering
-                </button>
-              </div>
-            </article>
-            <article className="catering__card">
-              <span className="catering__tag">Categoría</span>
-              <h3 className="catering__name">Entradas</h3>
-              <p className="catering__desc">Tickets emitidos y validación QR en puerta.</p>
-              <div className="catering__actions">
-                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/entradas')}>
-                  Ver entradas
-                </button>
-              </div>
-            </article>
-            <article className="catering__card">
-              <span className="catering__tag">Categoría</span>
-              <h3 className="catering__name">Calendario</h3>
-              <p className="catering__desc">Eventos del mes, semana a semana.</p>
-              <div className="catering__actions">
-                <button type="button" className="event-edit-btn" onClick={() => onNavigate('/calendario')}>
-                  Ver calendario
-                </button>
-              </div>
-            </article>
-          </div>
-        </section>
 
         <TiltFooter />
 
@@ -1199,16 +1143,16 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
               <a href="#" onClick={(e) => e.preventDefault()}>Contacto</a>
             </div>
             <div className="legal-social" aria-label="Redes sociales">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn">
+              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn social-btn--instagram">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" /></svg>
               </a>
-              <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X" className="social-btn">
+              <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X" className="social-btn social-btn--x">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 3H22l-6.9 7.9L23 21h-6.2l-4.8-6.3L6.5 21H3.4l7.4-8.5L3 3h6.4l4.3 5.7L18.9 3Z" /></svg>
               </a>
-              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="social-btn">
+              <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="social-btn social-btn--facebook">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8h3V3h-3c-2.76 0-5 2.24-5 5v3H6v4h3v5h4v-5h3l1-4h-4V8c0-.55.45-1 1-1Z" /></svg>
               </a>
-              <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok" className="social-btn">
+              <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok" className="social-btn social-btn--tiktok">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M16 8a4 4 0 0 1 3 1.5V5a6 6 0 0 0-3-1 6 6 0 0 0-6 6v8a4 4 0 1 0 4-4V8Z" /></svg>
               </a>
             </div>

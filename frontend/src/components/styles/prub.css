@@ -54,7 +54,7 @@
 }
 
 .prub-title {
-  font-family: 'Secret Code', var(--sans);
+  font-family: var(--sans);
   font-size: clamp(30px, 4vw, 52px);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -201,7 +201,7 @@
 }
 
 .prub-tag {
-  font-family: 'Secret Code', var(--sans);
+  font-family: var(--sans);
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--text-faint);

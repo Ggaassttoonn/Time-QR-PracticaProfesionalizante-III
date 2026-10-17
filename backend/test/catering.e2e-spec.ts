@@ -179,7 +179,7 @@ describe('Catering (e2e)', () => {
 
     it('da 404 si el evento no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/eventos/11111111-1111-1111-1111-111111111111/catering')
+        .get('/api/eventos/11111111-1111-4111-8111-111111111111/catering')
         .set('Cookie', cookieDe(admin));
 
       expect(response.status).toBe(404);
@@ -414,7 +414,7 @@ describe('Catering (e2e)', () => {
 
     it('da 404 si el item no existe', async () => {
       const response = await request(contexto.server)
-        .patch('/api/catering/11111111-1111-1111-1111-111111111111')
+        .patch('/api/catering/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin))
         .send({ precio: 1 });
 
@@ -466,7 +466,7 @@ describe('Catering (e2e)', () => {
 
     it('da 404 si el item no existe', async () => {
       const response = await request(contexto.server)
-        .delete('/api/catering/11111111-1111-1111-1111-111111111111')
+        .delete('/api/catering/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin));
 
       expect(response.status).toBe(404);
@@ -474,7 +474,7 @@ describe('Catering (e2e)', () => {
     });
 
     it('da 404 si el item ya fue borrado', async () => {
-      const id = '22222222-2222-2222-2222-222222222222';
+      const id = '22222222-2222-4222-8222-222222222222';
       pool.catering.push({
         id,
         evento_id: eventoPublicado.id,

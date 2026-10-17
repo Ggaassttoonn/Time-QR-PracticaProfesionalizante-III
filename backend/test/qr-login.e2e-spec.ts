@@ -97,19 +97,22 @@ describe('QR-login (e2e)', () => {
         status: 'pending',
         expiresAt: expect.any(String),
         user: null,
+        // RF-06: el JWT solo se expide al aprobarse; pendiente viene null.
+        token: null,
       });
     });
 
     it('devuelve 404 si la sesion no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/qr-login/no-existe')
+        .get('/api/qr-login/11111111-1111-4111-8111-111111111111')
         .expect(404);
 
       expect(response.body.error).toBe('Sesion no encontrada');
     });
 
-    it('devuelve 404 con un id mal formado', async () => {
-      await request(contexto.server).get('/api/qr-login/abc').expect(404);
+    it('devuelve 400 con un id mal formado', async () => {
+      // ParseUUIDPipe rechaza el id antes de llegar al service.
+      await request(contexto.server).get('/api/qr-login/abc').expect(400);
     });
   });
 

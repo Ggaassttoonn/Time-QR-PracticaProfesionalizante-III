@@ -71,12 +71,15 @@ describe('Eventos (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
-    // las pruebas de imagen escriben en backend/uploads: borrar solo lo que
-    // genero esta suite para no tocar archivos previos
+    // las pruebas de imagen escriben en backend/uploads: borrar solo los png
+    // de portada que dejaron estas pruebas (mismo patron que genera el
+    // endpoint), sin tocar archivos reales del proyecto ni los que escriben
+    // otros specs, que corren en paralelo en otros workers
+    const patronPortada = /^\d+-[a-f0-9]{12}\.png$/;
     for (const archivo of fs.existsSync(UPLOADS)
       ? fs.readdirSync(UPLOADS)
       : []) {
-      if (!previos.has(archivo)) {
+      if (!previos.has(archivo) && patronPortada.test(archivo)) {
         fs.rmSync(path.join(UPLOADS, archivo), { force: true });
       }
     }
@@ -350,7 +353,7 @@ describe('Eventos (e2e)', () => {
 
     it('devuelve 404 si el evento no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/eventos/no-existe')
+        .get('/api/eventos/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin))
         .expect(404);
 
@@ -452,7 +455,7 @@ describe('Eventos (e2e)', () => {
 
     it('devuelve 404 si el evento no existe', async () => {
       await request(contexto.server)
-        .patch('/api/eventos/no-existe')
+        .patch('/api/eventos/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin))
         .send({ nombre: 'X' })
         .expect(404);
@@ -470,7 +473,7 @@ describe('Eventos (e2e)', () => {
   });
 
   describe('POST /api/eventos/:id/publicar', () => {
-    it('publica un borrador propio (201, Defecto 1)', async () => {
+    it('publica un borrador propio (200)', async () => {
       const evento = await contexto.pool.crearEvento({
         organizador_id: organizer.id,
         estado: 'borrador',
@@ -479,7 +482,7 @@ describe('Eventos (e2e)', () => {
       const response = await request(contexto.server)
         .post(`/api/eventos/${evento.id}/publicar`)
         .set('Cookie', cookieDe(organizer))
-        .expect(201);
+        .expect(200);
 
       expect(response.body.evento.estado).toBe('publicado');
     });
@@ -526,14 +529,14 @@ describe('Eventos (e2e)', () => {
 
     it('devuelve 404 si el evento no existe', async () => {
       await request(contexto.server)
-        .post('/api/eventos/no-existe/publicar')
+        .post('/api/eventos/11111111-1111-4111-8111-111111111111/publicar')
         .set('Cookie', cookieDe(admin))
         .expect(404);
     });
   });
 
   describe('POST /api/eventos/:id/cancelar', () => {
-    it('cancela un evento publicado (201, Defecto 1)', async () => {
+    it('cancela un evento publicado (200)', async () => {
       const evento = await contexto.pool.crearEvento({
         organizador_id: organizer.id,
         estado: 'publicado',
@@ -542,7 +545,7 @@ describe('Eventos (e2e)', () => {
       const response = await request(contexto.server)
         .post(`/api/eventos/${evento.id}/cancelar`)
         .set('Cookie', cookieDe(organizer))
-        .expect(201);
+        .expect(200);
 
       expect(response.body.evento.estado).toBe('cancelado');
     });

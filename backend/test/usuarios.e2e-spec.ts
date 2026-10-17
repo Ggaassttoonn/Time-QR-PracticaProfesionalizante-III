@@ -152,7 +152,7 @@ describe('Usuarios (e2e)', () => {
 
     it('devuelve 404 si el usuario no existe', async () => {
       const response = await request(contexto.server)
-        .patch('/api/usuarios/no-existe')
+        .patch('/api/usuarios/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin))
         .send({ rol: 'staff' })
         .expect(404);
@@ -160,14 +160,16 @@ describe('Usuarios (e2e)', () => {
       expect(response.body.error).toBe('Usuario no encontrado');
     });
 
-    it('el admin puede cambiarse a si mismo el rol', async () => {
+    it('el admin no puede bajarse su propio rol', async () => {
       const response = await request(contexto.server)
         .patch(`/api/usuarios/${admin.id}`)
         .set('Cookie', cookieDe(admin))
         .send({ rol: 'participant' })
-        .expect(200);
+        .expect(403);
 
-      expect(response.body.user.rol).toBe('participant');
+      expect(response.body.error).toBe(
+        'No puedes quitarte tu propio rol de administrador',
+      );
     });
   });
 });
