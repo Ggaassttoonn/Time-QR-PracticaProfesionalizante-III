@@ -113,19 +113,30 @@ describe('StatsService', () => {
   });
 
   describe('getEventoAccesos', () => {
-    it('permite a admin, organizador dueño y staff (RF-19)', async () => {
+    it('permite a admin y al organizador dueño (RF-19)', async () => {
       eventosRepo.findById.mockResolvedValue(buildEvento());
       pool.query.mockResolvedValue({ rows: [] });
 
       for (const user of [
         buildUsuario('admin', ADMIN_ID),
         buildUsuario('organizer'),
-        buildUsuario('staff', 'dddddddd-0000-0000-0000-00000000000d'),
       ]) {
         await expect(
           service.getEventoAccesos(user, buildEvento().id),
         ).resolves.toEqual({ accesos: [] });
       }
+    });
+
+    it('niega el historial al staff de otros eventos (no ve operadores ajenos)', async () => {
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+
+      await expect(
+        service.getEventoAccesos(
+          buildUsuario('staff', 'dddddddd-0000-0000-0000-00000000000d'),
+          buildEvento().id,
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(pool.query).not.toHaveBeenCalled();
     });
 
     it('niega el historial a un participant', async () => {

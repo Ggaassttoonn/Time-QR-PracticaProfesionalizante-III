@@ -47,7 +47,8 @@ export class CateringController {
   @Get('catering')
   async list(
     @CurrentUser() user: Usuario,
-    @Query('evento_id') eventoId?: string,
+    @Query('evento_id', new ParseUUIDPipe({ version: '4', optional: true }))
+    eventoId?: string,
     @Query('categoria') categoria?: string,
   ) {
     const catering = await this.cateringService.list(user, eventoId, categoria);

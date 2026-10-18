@@ -17,17 +17,22 @@ const STORAGE_KEY = 'timeqr_estacionamientos'
 const EMPTY_FORM = { nombre: '', lugar: '', capacidad: '', precio: '', estado: 'disponible' }
 
 function loadInitial() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
-  } catch {
-    return null
-  }
-  return [
+  const SEED = [
     { id: 'playa-norte', nombre: 'Playa Norte', lugar: 'Av. Principal 123', capacidad: 120, ocupados: 35, precio: 2500, estado: 'disponible' },
     { id: 'playa-sur', nombre: 'Playa Sur — VIP', lugar: 'Calle Secundaria 456', capacidad: 60, ocupados: 60, precio: 4000, estado: 'lleno' },
     { id: 'subsuelo', nombre: 'Subsuelo Cubierto', lugar: 'Mismo predio · Nivel -1', capacidad: 80, ocupados: 12, precio: 3000, estado: 'disponible' },
   ]
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    // JSON.parse puede devolver null u otro tipo: si no es array, se ignora.
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {
+    // almacenamiento corrupto: se cae al seed
+  }
+  return SEED
 }
 
 export default function EstacionamientosView({ user, onLogout, theme, onOpenPalette, onNavigate }) {

@@ -60,4 +60,20 @@ export class QrLoginRepository {
     );
     return rows[0] ?? null;
   }
+
+  /**
+   * RF-06: entrega el JWT una sola vez. Marca la sesion aprobada como usada de
+   * forma atomica; solo una poll recibe la fila (y el token), cualquier otra
+   * obtiene null.
+   */
+  async consumeApproved(id: string, token: string): Promise<SesionQr | null> {
+    const rows = await this.query<SesionQr>(
+      `UPDATE sesiones_qr
+       SET status = 'expired'
+       WHERE id = $1 AND token = $2 AND status = 'approved'
+       RETURNING *`,
+      [id, token],
+    );
+    return rows[0] ?? null;
+  }
 }

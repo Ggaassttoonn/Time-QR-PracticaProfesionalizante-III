@@ -275,6 +275,37 @@ describe('Entradas (e2e)', () => {
       }
     });
 
+    it('devuelve 403 a un organizador ajeno al evento', async () => {
+      const token = await emitirEntrada();
+
+      const response = await request(contexto.server)
+        .post(`/api/entrada/${token}/usar`)
+        .set('Cookie', cookieDe(otroOrganizer))
+        .expect(403);
+
+      expect(response.body.error).toBe('No autorizado');
+    });
+
+    it('devuelve 409 si el evento esta cancelado', async () => {
+      const evento = await contexto.pool.crearEvento({
+        organizador_id: organizer.id,
+        aforo: 10,
+        estado: 'publicado',
+      });
+      const creada = await request(contexto.server)
+        .post(`/api/eventos/${evento.id}/entradas`)
+        .set('Cookie', cookieDe(participant))
+        .expect(201);
+      evento.estado = 'cancelado';
+
+      const response = await request(contexto.server)
+        .post(`/api/entrada/${creada.body.entrada.token}/usar`)
+        .set('Cookie', cookieDe(staff))
+        .expect(409);
+
+      expect(response.body.error).toBe('El evento esta cancelado');
+    });
+
     it('devuelve 403 al participant', async () => {
       const token = await emitirEntrada();
 
@@ -377,6 +408,24 @@ describe('Entradas (e2e)', () => {
         .expect(403);
     });
 
+    it('devuelve 409 y conserva el estado si la entrada ya fue usada', async () => {
+      const token = await emitirEntrada();
+
+      await request(contexto.server)
+        .post(`/api/entrada/${token}/usar`)
+        .set('Cookie', cookieDe(staff))
+        .expect(200);
+
+      const response = await request(contexto.server)
+        .post(`/api/entrada/${token}/expirar`)
+        .set('Cookie', cookieDe(organizer))
+        .expect(409);
+
+      expect(response.body.error).toBe('La entrada ya fue usada');
+      const guardada = contexto.pool.entradas.find((e) => e.token === token);
+      expect(guardada!.status).toBe('usada');
+    });
+
     it('devuelve 401 sin token de sesion', async () => {
       const token = await emitirEntrada();
 
@@ -445,6 +494,22 @@ describe('Entradas (e2e)', () => {
       });
     });
 
+    it('el organizador sin filtro de evento solo ve las entradas de sus eventos', async () => {
+      const response = await request(contexto.server)
+        .get('/api/entradas')
+        .set('Cookie', cookieDe(organizer))
+        .expect(200);
+
+      expect(response.body.entradas.length).toBeGreaterThan(0);
+      expect(
+        response.body.entradas.every((e: { evento_id: string }) =>
+          contexto.pool.eventos.some(
+            (ev) => ev.id === e.evento_id && ev.organizador_id === organizer.id,
+          ),
+        ),
+      ).toBe(true);
+    });
+
     it('filtra por status', async () => {
       const evento = await contexto.pool.crearEvento({
         organizador_id: organizer.id,
@@ -473,11 +538,12 @@ describe('Entradas (e2e)', () => {
       ).toBe(true);
     });
 
-    it('devuelve 404 si el evento filtrado no existe', async () => {
+    it('devuelve 400 si el evento filtrado no es un UUID valido', async () => {
+      // ParseUUIDPipe rechaza la basura antes de llegar a la base.
       await request(contexto.server)
         .get('/api/entradas?evento_id=no-existe')
         .set('Cookie', cookieDe(admin))
-        .expect(404);
+        .expect(400);
     });
 
     it('devuelve 403 si el organizador filtra por un evento ajeno', async () => {

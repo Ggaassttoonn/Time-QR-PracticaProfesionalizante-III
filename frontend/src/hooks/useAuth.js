@@ -39,12 +39,18 @@ export default function useAuth() {
     }
   }, [])
 
+  // Devuelve el usuario logueado (o null si fallo) para que el caller
+  // pueda navegar sin depender del estado stale del closure.
   async function login(emailValue) {
+    const userEmail = (emailValue ?? '').trim()
+    const userPassword = password
+    if (!userEmail || !userPassword) {
+      setFormError('Completá email y contraseña')
+      return null
+    }
     setSubmitting(true)
     setFormError('')
     try {
-      const userEmail = (emailValue ?? '').trim() || 'demo@timeqr.app'
-      const userPassword = password || 'demo123'
       const data = await loginBackend(userEmail, userPassword)
       saveSession(data.token, data.user)
       setUser(data.user)
@@ -53,8 +59,10 @@ export default function useAuth() {
       } else {
         localStorage.removeItem(EMAIL_KEY)
       }
+      return data.user
     } catch (err) {
       setFormError(err.message || 'Error al iniciar sesion')
+      return null
     } finally {
       setSubmitting(false)
     }

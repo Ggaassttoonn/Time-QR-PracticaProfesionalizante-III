@@ -42,12 +42,13 @@ export class AuthService {
     this.jwtExpiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '60m');
   }
 
-  hashPassword(password: string): string {
-    return bcrypt.hashSync(password, 10);
+  /** bcrypt sincrono bloquea el event loop decenas de ms; se usa la version async. */
+  async hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, 10);
   }
 
-  comparePassword(password: string, hash: string): boolean {
-    return bcrypt.compareSync(password, hash);
+  async comparePassword(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash);
   }
 
   signToken(user: Usuario): string {
@@ -106,7 +107,7 @@ export class AuthService {
     if (
       !user ||
       user.activo === false ||
-      !this.comparePassword(password, user.password_hash)
+      !(await this.comparePassword(password, user.password_hash))
     ) {
       this.registrarIntento(this.fallosLogin, clave);
       throw new UnauthorizedException('Credenciales invalidas');
@@ -123,7 +124,7 @@ export class AuthService {
     }
     const user = await this.usersRepository.create(
       email,
-      this.hashPassword(password),
+      await this.hashPassword(password),
       nombre || email.split('@')[0],
       'participant',
     );
@@ -174,7 +175,7 @@ export class AuthService {
     }
     await this.usersRepository.updatePassword(
       user.id,
-      this.hashPassword(password),
+      await this.hashPassword(password),
     );
     await this.passwordResetRepository.markUsed(token);
     this.intentosRecupero.delete(clave);

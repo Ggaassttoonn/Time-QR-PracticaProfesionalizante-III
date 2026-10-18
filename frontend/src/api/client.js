@@ -52,7 +52,10 @@ export async function apiRequest(path, options = {}) {
 
   if (!res.ok) {
     const message = data?.error || `Error ${res.status}`
-    throw new Error(message)
+    const error = new Error(message)
+    // Permite al caller distinguir 401/403/404/409, no solo mostrar message.
+    error.status = res.status
+    throw error
   }
 
   return data
@@ -98,6 +101,10 @@ export async function listEntradas({ eventoId, status } = {}) {
   if (status) params.set('status', status)
   const qs = params.toString()
   return apiRequest(`/entradas${qs ? `?${qs}` : ''}`)
+}
+
+export async function createEntrada(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/entradas`, { method: 'POST' })
 }
 
 export async function listCatering({ eventoId, categoria } = {}) {

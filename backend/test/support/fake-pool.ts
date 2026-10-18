@@ -204,6 +204,11 @@ export class FakePool {
       const [eliminado] = this.eventos.splice(index, 1);
       return { rows: [eliminado] };
     }
+    // Antes que el chequeo de eventos: el listado de entradas trae un
+    // subquery "FROM eventos" y debe despacharse a esta tabla.
+    if (sql.startsWith('SELECT') && sql.includes('FROM entradas')) {
+      return { rows: this.consultaEntradas(sql, p) };
+    }
     if (sql.startsWith('SELECT') && sql.includes('FROM eventos')) {
       return { rows: this.consultaEventos(sql, p) };
     }
@@ -234,14 +239,19 @@ export class FakePool {
       const entrada = this.updateEntrada(sql, p);
       return { rows: entrada ? [entrada] : [] };
     }
-    if (sql.startsWith('SELECT') && sql.includes('FROM entradas')) {
-      return { rows: this.consultaEntradas(sql, p) };
-    }
 
     if (sql.startsWith('INSERT INTO sesiones_qr')) {
       return { rows: [this.insertSesionQr(p)] };
     }
     if (sql.startsWith('UPDATE sesiones_qr SET status =')) {
+      // Consumo (un solo uso): ... SET status = 'expired' WHERE id AND token AND status = 'approved'
+      if (sql.includes('WHERE id = $1 AND token = $2')) {
+        const sesion = this.sesiones_qr.find(
+          (s) => s.id === p[0] && s.token === p[1] && s.status === 'approved',
+        );
+        if (sesion) sesion.status = 'expired';
+        return { rows: sesion ? [sesion] : [] };
+      }
       if (sql.includes("'approved'")) {
         const sesion = this.sesiones_qr.find(
           (s) =>
@@ -553,12 +563,30 @@ export class FakePool {
       return [{ count: String(count) }];
     }
 
-    const condiciones = sql.includes('WHERE')
+    let condiciones = sql.includes('WHERE')
       ? sql.slice(sql.indexOf('WHERE') + 5, sql.indexOf('ORDER BY'))
       : '';
-    const entradas = this.entradas.filter((entrada) =>
+
+    // Filtro del listado por organizador: evento_id IN (SELECT id FROM eventos WHERE organizador_id = $n)
+    const filtroOrganizador = condiciones.match(
+      /evento_id IN \(SELECT id FROM eventos WHERE organizador_id = \$(\d+)\)/,
+    );
+    let organizadorIds: string[] | null = null;
+    if (filtroOrganizador) {
+      condiciones = condiciones.replace(filtroOrganizador[0], 'TRUE');
+      const organizador = p[Number(filtroOrganizador[1]) - 1];
+      organizadorIds = this.eventos
+        .filter((e) => e.organizador_id === organizador)
+        .map((e) => String(e.id));
+    }
+
+    let entradas = this.entradas.filter((entrada) =>
       cumple(entrada, condiciones, p),
     );
+    if (organizadorIds) {
+      const ids = organizadorIds;
+      entradas = entradas.filter((e) => ids.includes(String(e.evento_id)));
+    }
 
     return entradas.sort(
       (a, b) =>

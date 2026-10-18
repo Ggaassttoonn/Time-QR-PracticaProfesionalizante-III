@@ -40,7 +40,8 @@ export class EntradasController {
   @Roles('admin', 'organizer')
   async list(
     @CurrentUser() user: Usuario,
-    @Query('evento_id') eventoId?: string,
+    @Query('evento_id', new ParseUUIDPipe({ version: '4', optional: true }))
+    eventoId?: string,
     @Query('status') status?: string,
   ) {
     const validStatus =

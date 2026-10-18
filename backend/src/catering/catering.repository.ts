@@ -143,6 +143,15 @@ export class CateringRepository {
       sets.push(`activo = $${values.length}`);
     }
 
+    // Sin campos que actualizar no se arma un SET vacio (SQL invalido).
+    if (sets.length === 0) {
+      const actual = await this.findById(id);
+      if (!actual) {
+        throw new Error('CATERING_NO_ENCONTRADO');
+      }
+      return actual;
+    }
+
     values.push(id);
     const rows = await this.query<Catering>(
       `UPDATE catering SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,

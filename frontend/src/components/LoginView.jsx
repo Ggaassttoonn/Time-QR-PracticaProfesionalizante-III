@@ -12,7 +12,7 @@ const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
 const PANEL_IMAGE_TERCERA = '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg'
 
 export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDashboard, theme }) {
-  const { entrada, url, qr, busy, generar } = useEntradaQr()
+  const { entrada, url, qr, busy, error, generar } = useEntradaQr()
   const [celebrate, setCelebrate] = useState(false)
   const mouse = useMouseParallax(8)
 
@@ -239,6 +239,12 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
                   </button>
                 )}
               </div>
+
+              {error && !busy && (
+                <p className="form-error" role="alert" style={{ maxWidth: 260 }}>
+                  {error}
+                </p>
+              )}
 
               {qr && (
                 <p

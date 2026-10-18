@@ -150,9 +150,22 @@ describe('EntradasService', () => {
       expect(entradasRepo.list).toHaveBeenCalledWith({
         evento_id: undefined,
         status: undefined,
+        organizador_id: undefined,
       });
       expect(result.stats).toBeNull();
       expect(result.entradas).toHaveLength(1);
+    });
+
+    it('restringe al organizador a sus propios eventos si no filtra por evento', async () => {
+      entradasRepo.list.mockResolvedValue([]);
+
+      await service.list(buildUsuario('organizer'));
+
+      expect(entradasRepo.list).toHaveBeenCalledWith({
+        evento_id: undefined,
+        status: undefined,
+        organizador_id: ORGANIZER_ID,
+      });
     });
 
     it('incluye estadisticas al filtrar por evento', async () => {
@@ -186,6 +199,7 @@ describe('EntradasService', () => {
       expect(entradasRepo.list).toHaveBeenCalledWith({
         evento_id: undefined,
         status: 'usada',
+        organizador_id: undefined,
       });
     });
 
@@ -296,15 +310,41 @@ describe('EntradasService', () => {
         service.usar(buildUsuario('staff'), 'token-inexistente'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
+
+    it('niega el uso a un organizador ajeno al evento', async () => {
+      entradasRepo.findByToken.mockResolvedValue(buildEntrada());
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+
+      await expect(
+        service.usar(
+          buildUsuario('organizer', OTRO_ORGANIZER_ID),
+          'token-valido',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(entradasRepo.marcarUsada).not.toHaveBeenCalled();
+    });
+
+    it('niega el uso si el evento esta cancelado', async () => {
+      entradasRepo.findByToken.mockResolvedValue(buildEntrada());
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ estado: 'cancelado' }),
+      );
+
+      await expect(
+        service.usar(buildUsuario('staff'), 'token-valido'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(entradasRepo.marcarUsada).not.toHaveBeenCalled();
+    });
   });
 
   describe('expirar', () => {
     it('expira la entrada y devuelve el nombre del evento', async () => {
       entradasRepo.findByToken.mockResolvedValue(buildEntrada());
       eventosRepo.findById.mockResolvedValue(buildEvento());
-      entradasRepo.expirar.mockResolvedValue(
-        buildEntrada({ status: 'expirada' }),
-      );
+      entradasRepo.expirar.mockResolvedValue({
+        entrada: buildEntrada({ status: 'expirada' }),
+        yaEstabaUsada: false,
+      });
 
       const entrada = await service.expirar(
         buildUsuario('admin', ADMIN_ID),
@@ -351,6 +391,21 @@ describe('EntradasService', () => {
       await expect(
         service.expirar(buildUsuario('admin', ADMIN_ID), 'token-valido'),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lanza ConflictException sin pisar el estado si la entrada ya estaba usada', async () => {
+      entradasRepo.findByToken.mockResolvedValue(
+        buildEntrada({ status: 'usada' }),
+      );
+      eventosRepo.findById.mockResolvedValue(buildEvento());
+      entradasRepo.expirar.mockResolvedValue({
+        entrada: buildEntrada({ status: 'usada', used_at: new Date() }),
+        yaEstabaUsada: true,
+      });
+
+      await expect(
+        service.expirar(buildUsuario('admin', ADMIN_ID), 'token-valido'),
+      ).rejects.toBeInstanceOf(ConflictException);
     });
   });
 });

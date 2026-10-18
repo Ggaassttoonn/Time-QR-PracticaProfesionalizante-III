@@ -3763,3 +3763,1115 @@ button.cal-event-row:focus-visible {
     flex: 1;
   }
 }
+
+/* ============================================================
+   FAQ EDITORIAL · debajo de TiltFooter y arriba del footer legal
+   Estilo Maison: 2 columnas (intro serif + acordeón numerado)
+   ============================================================ */
+.dash-sticky-body .dash-faq {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: 32px;
+  box-sizing: border-box;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: clamp(56px, 7vw, 108px) clamp(24px, 5vw, 88px);
+}
+
+.dash-faq__inner {
+  max-width: 1340px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(360px, 1.18fr);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: start;
+}
+
+.dash-faq__intro {
+  position: sticky;
+  top: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dash-faq__title {
+  margin: 0;
+  font-family: 'Playfair Display', 'Didot', 'Bodoni MT', Georgia, 'Times New Roman', serif;
+  font-size: clamp(28px, 3.3vw, 44px);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.dash-faq__rule {
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: var(--text);
+  opacity: 0.7;
+  margin: clamp(20px, 2.4vw, 30px) 0;
+}
+
+.dash-faq__lead {
+  margin: 0;
+  max-width: 44ch;
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.7;
+  font-weight: 300;
+  color: var(--text-soft);
+}
+
+.dash-faq__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-faq__item {
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-faq__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(22px, 2.4vw, 32px) 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+.dash-faq__trigger:hover {
+  opacity: 0.82;
+}
+
+.dash-faq__trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.dash-faq__q {
+  line-height: 1.4;
+}
+
+.dash-faq__num {
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-faq__chevron {
+  flex-shrink: 0;
+  color: var(--text-soft);
+  transform: rotate(0deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+}
+
+.dash-faq__item.is-open .dash-faq__chevron {
+  transform: rotate(180deg);
+  color: var(--text);
+}
+
+/* Acordeón suave con CSS Grid 0fr -> 1fr */
+.dash-faq__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.dash-faq__item.is-open .dash-faq__panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.dash-faq__panel-inner {
+  overflow: hidden;
+}
+
+.dash-faq__answer {
+  margin: 0;
+  padding: 0 32px clamp(22px, 2.4vw, 30px) 0;
+  color: var(--text-soft);
+  font-size: clamp(13.5px, 1.05vw, 15.5px);
+  line-height: 1.7;
+  font-weight: 300;
+  max-width: 64ch;
+}
+
+@media (max-width: 960px) {
+  .dash-faq__inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .dash-faq__intro {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .dash-sticky-body .dash-faq {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px 20px 36px;
+  }
+
+  .dash-faq__answer {
+    padding-right: 8px;
+  }
+}
+
+/* ============================================================
+   CALENDARIO · PARALLAX SCROLLING + STACKED CARDS + STORYTELLING
+   Inspirado en huymai.co:
+   1. Capas superpuestas a distintas velocidades + despliegue central 3D
+   2. Acordeón visual interactivo (rueda del ratón / hover)
+   3. Tarjetas apiladas en cascada (sticky stacked cards con profundidad)
+   4. Grilla mensual con reveal cinemático
+   ============================================================ */
+
+.cal-parallax-scene {
+  --cal-scroll-y: 0px;
+  --cal-mx: 0;
+  --cal-my: 0;
+  overflow-x: clip;
+}
+
+.cal-parallax-bg .cal-layer-slow {
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * -18px),
+    calc(var(--cal-scroll-y, 0px) * -0.14),
+    0
+  );
+  will-change: transform;
+}
+
+.cal-parallax-bg .cal-layer-mid {
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * 24px),
+    calc(var(--cal-scroll-y, 0px) * -0.26),
+    0
+  );
+  will-change: transform;
+}
+
+.cal-parallax-bg .cal-layer-fast {
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * -32px),
+    calc(var(--cal-scroll-y, 0px) * -0.38),
+    0
+  );
+  will-change: transform;
+}
+
+.cal-ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  pointer-events: none;
+  opacity: 0.22;
+  will-change: transform;
+}
+
+.cal-ambient-orb--a {
+  width: 440px;
+  height: 440px;
+  top: 8%;
+  left: 12%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * 30px),
+    calc(var(--cal-scroll-y, 0px) * 0.18),
+    0
+  );
+}
+
+.cal-ambient-orb--b {
+  width: 520px;
+  height: 520px;
+  top: 48%;
+  right: 8%;
+  background: radial-gradient(circle, #ff2fa0 0%, transparent 72%);
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * -28px),
+    calc(var(--cal-scroll-y, 0px) * -0.2),
+    0
+  );
+}
+
+.cal-story-main {
+  perspective: 1400px;
+}
+
+.cal-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.cal-stats-parallax {
+  perspective: 900px;
+}
+
+.cal-stat-depth {
+  transform: translate3d(
+    calc(var(--cal-mx, 0) * (var(--depth-i, 0) + 1) * 3px),
+    calc(var(--cal-my, 0) * (var(--depth-i, 0) + 1) * 2px),
+    0
+  );
+  transition: transform 0.25s ease-out, border-color 0.25s ease;
+}
+
+.cal-stat-depth:hover {
+  border-color: var(--accent);
+}
+
+/* ---------- 1. HERO STAGE & DESPLIEGUE CENTRAL (Unfold Hub) ---------- */
+.cal-hero-stage {
+  --unfold: 1;
+  --hero-exit: 0;
+  position: relative;
+  margin: 12px 0 44px;
+  padding: clamp(28px, 4.5vw, 56px) clamp(18px, 3.5vw, 44px);
+  border-radius: 28px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 65%),
+    var(--card-bg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cal-hero-watermark {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translate3d(
+    calc(-50% + var(--cal-mx, 0) * -26px),
+    calc(var(--hero-exit, 0) * 90px),
+    0
+  );
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(64px, 13vw, 170px);
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0.045;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.cal-hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  margin: 0 auto 32px;
+  text-align: center;
+  transform: translate3d(0, calc(var(--hero-exit, 0) * -28px), 0);
+}
+
+.cal-story-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  margin: 0 0 8px;
+}
+
+.cal-story-heading {
+  margin: 0 0 12px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(26px, 3.8vw, 46px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.cal-story-heading em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.cal-story-lead {
+  margin: 0 auto;
+  max-width: 56ch;
+  color: var(--text-soft);
+  font-size: clamp(13.5px, 1.1vw, 15px);
+  line-height: 1.6;
+}
+
+/* Abanico 3D que se despliega desde el contenedor central */
+.cal-unfold-hub {
+  position: relative;
+  z-index: 2;
+  height: clamp(290px, 36vw, 390px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  margin-bottom: 42px;
+}
+
+.cal-unfold-card {
+  position: absolute;
+  width: clamp(190px, 21vw, 256px);
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #111;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  z-index: calc(10 + var(--fan-z, 1));
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.52);
+  transform-origin: 50% 90%;
+  transform:
+    translate3d(
+      calc(var(--fan-offset, 0) * var(--unfold, 1) * clamp(95px, 12.5vw, 168px) + var(--cal-mx, 0) * (var(--fan-offset, 0) * 8px)),
+      calc(var(--fan-abs, 0) * var(--unfold, 1) * 18px + (1 - var(--unfold, 1)) * 28px),
+      calc(var(--fan-abs, 0) * -45px)
+    )
+    rotateZ(calc(var(--fan-offset, 0) * var(--unfold, 1) * 6.5deg))
+    rotateY(calc(var(--fan-offset, 0) * -4deg))
+    scale(calc(0.9 + var(--unfold, 1) * 0.1));
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+}
+
+.cal-unfold-card.is-active,
+.cal-unfold-card:hover {
+  z-index: 30;
+  border-color: var(--accent);
+  box-shadow: 0 32px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--accent);
+  transform:
+    translate3d(
+      calc(var(--fan-offset, 0) * var(--unfold, 1) * clamp(95px, 12.5vw, 168px)),
+      -14px,
+      40px
+    )
+    rotateZ(0deg)
+    rotateY(0deg)
+    scale(1.06);
+}
+
+.cal-unfold-card__media {
+  position: absolute;
+  inset: -8%;
+  background-size: cover;
+  background-position: center;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cal-unfold-card:hover .cal-unfold-card__media,
+.cal-unfold-card.is-active .cal-unfold-card__media {
+  transform: scale(1.08);
+}
+
+.cal-unfold-card__veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.1) 42%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+.cal-unfold-card__top,
+.cal-unfold-card__bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.cal-unfold-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px;
+  color: #fff;
+}
+
+.cal-unfold-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cal-unfold-card__num {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.cal-unfold-card__date {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.cal-unfold-card__tag {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 4px;
+}
+
+.cal-unfold-card__title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.cal-unfold-card__place {
+  margin: 0;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 2. ACORDEÓN VISUAL INTERACTIVO (Stacked Deck / Fichas) ---------- */
+.cal-accordion-wrap {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid var(--border);
+  padding-top: 26px;
+}
+
+.cal-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.cal-accordion-counter {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.cal-accordion-deck {
+  display: flex;
+  gap: 10px;
+  height: 330px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.cal-acc-card {
+  position: relative;
+  flex: 0.65 1 0%;
+  min-width: 58px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  background: #0d0d0d;
+  color: #fff;
+  transition:
+    flex 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.cal-acc-card.is-open {
+  flex: 4.2 1 0%;
+  border-color: var(--accent);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}
+
+.cal-acc-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.cal-acc-card__bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.08);
+  filter: brightness(0.65) saturate(1.1);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+
+.cal-acc-card.is-open .cal-acc-card__bg {
+  transform: scale(1);
+  filter: brightness(0.88) saturate(1.15);
+}
+
+.cal-acc-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0.2) 38%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
+}
+
+.cal-acc-card__spine {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 10px;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.cal-acc-card.is-open .cal-acc-card__spine {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cal-acc-card__index {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.cal-acc-card__spine-title {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 180px;
+}
+
+.cal-acc-card__spine-date {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.cal-acc-card__body {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(18px, 2.5vw, 28px);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.38s ease 0.08s, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+}
+
+.cal-acc-card.is-open .cal-acc-card__body {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.cal-acc-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cal-acc-card__pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cal-acc-card__time {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.86);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cal-acc-card__title {
+  margin: 0 0 8px;
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.cal-acc-card__desc {
+  margin: 0 0 14px;
+  max-width: 54ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cal-acc-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12.5px;
+}
+
+.cal-acc-card__venue {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+}
+
+.cal-acc-card__cta {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ---------- 3. STACKED CARDS EN CASCADA (Scroll Storytelling) ---------- */
+.cal-stack-section {
+  position: relative;
+  margin: 0 0 52px;
+}
+
+.cal-stack-intro {
+  margin-bottom: 24px;
+}
+
+.cal-stack-heading {
+  margin: 4px 0 6px;
+  font-size: clamp(22px, 2.8vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cal-stack-sub {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.cal-stack-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-bottom: 24px;
+}
+
+.cal-stack-card {
+  --stack-scale: 1;
+  --stack-y: 0px;
+  --stack-rx: 0deg;
+  --stack-bright: 1;
+  --img-parallax: 0px;
+  position: sticky;
+  top: calc(86px + var(--card-index, 0) * 22px);
+  z-index: calc(10 + var(--card-index, 0));
+  transform-origin: center top;
+  transform:
+    perspective(1200px)
+    translate3d(0, var(--stack-y), 0)
+    scale(var(--stack-scale))
+    rotateX(var(--stack-rx));
+  filter: brightness(var(--stack-bright));
+  will-change: transform, filter;
+  cursor: pointer;
+}
+
+.cal-stack-card__inner {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.95fr) minmax(300px, 1.25fr);
+  min-height: 310px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  box-shadow:
+    0 -14px 44px rgba(0, 0, 0, 0.42),
+    0 24px 60px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cal-stack-card:hover .cal-stack-card__inner,
+.cal-stack-card.is-selected .cal-stack-card__inner {
+  border-color: var(--accent);
+}
+
+.cal-stack-card__visual {
+  position: relative;
+  overflow: hidden;
+  min-height: 240px;
+  background: #090909;
+}
+
+.cal-stack-card__img {
+  position: absolute;
+  inset: -14% 0;
+  background-size: cover;
+  background-position: center;
+  transform: translate3d(0, var(--img-parallax, 0px), 0) scale(1.08);
+  will-change: transform;
+  transition: transform 0.25s ease-out;
+}
+
+.cal-stack-card__date-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(10, 10, 10, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  line-height: 1;
+}
+
+.cal-stack-card__date-badge strong {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.cal-stack-card__date-badge small {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.cal-stack-card__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.cal-stack-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cal-stack-card__step {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.cal-stack-card__status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.cal-stack-card__status--borrador {
+  border-style: dashed;
+}
+
+.cal-stack-card__kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.cal-stack-card__title {
+  margin: 0;
+  font-size: clamp(20px, 2.3vw, 28px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.cal-stack-card__desc {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.cal-stack-card__info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+}
+
+.cal-stack-card__info span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: 3px;
+}
+
+.cal-stack-card__info strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cal-stack-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.cal-stack-card__btn {
+  padding: 9px 18px;
+  font-size: 12px;
+}
+
+.cal-stack-card__link {
+  background: none;
+  border: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 4px;
+  transition: color 0.2s ease;
+}
+
+.cal-stack-card__link:hover {
+  color: var(--accent);
+}
+
+/* ---------- 4. GRILLA MENSUAL CON SCROLL REVEAL ---------- */
+.cal-card--story {
+  --cal-reveal: 1;
+  transform-origin: center top;
+  transform:
+    perspective(1200px)
+    translate3d(0, calc((1 - var(--cal-reveal, 1)) * 36px), 0)
+    rotateX(calc((1 - var(--cal-reveal, 1)) * 6deg));
+  transition: transform 0.35s ease-out, border-color 0.25s ease;
+}
+
+.cal-grid-story-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-grid-story-title {
+  margin: 2px 0 0;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+}
+
+.cal-grid-story-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+/* Responsive para el nuevo calendario cinemático */
+@media (max-width: 960px) {
+  .cal-unfold-hub {
+    height: 300px;
+  }
+
+  .cal-unfold-card {
+    width: clamp(160px, 26vw, 210px);
+    transform:
+      translate3d(
+        calc(var(--fan-offset, 0) * var(--unfold, 1) * 78px),
+        calc(var(--fan-abs, 0) * 14px),
+        calc(var(--fan-abs, 0) * -30px)
+      )
+      rotateZ(calc(var(--fan-offset, 0) * 5deg));
+  }
+
+  .cal-stack-card__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .cal-stack-card__visual {
+    min-height: 200px;
+  }
+}
+
+@media (max-width: 760px) {
+  .cal-unfold-hub {
+    height: 250px;
+    margin-bottom: 28px;
+  }
+
+  .cal-unfold-card {
+    width: 152px;
+    padding: 12px;
+    transform:
+      translate3d(
+        calc(var(--fan-offset, 0) * var(--unfold, 1) * 46px),
+        calc(var(--fan-abs, 0) * 10px),
+        calc(var(--fan-abs, 0) * -20px)
+      )
+      rotateZ(calc(var(--fan-offset, 0) * 4deg));
+  }
+
+  .cal-unfold-card__title {
+    font-size: 13px;
+  }
+
+  .cal-accordion-deck {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .cal-acc-card {
+    min-height: 64px;
+    flex: none;
+  }
+
+  .cal-acc-card.is-open {
+    min-height: 260px;
+    flex: none;
+  }
+
+  .cal-acc-card__spine {
+    flex-direction: row;
+    padding: 0 16px;
+  }
+
+  .cal-acc-card__spine-title {
+    writing-mode: horizontal-tb;
+    transform: none;
+    max-height: none;
+  }
+
+  .cal-stack-card {
+    top: calc(74px + var(--card-index, 0) * 14px);
+  }
+
+  .cal-stack-card__info {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-parallax-bg .cal-layer-slow,
+  .cal-parallax-bg .cal-layer-mid,
+  .cal-parallax-bg .cal-layer-fast,
+  .cal-ambient-orb,
+  .cal-stat-depth,
+  .cal-stack-card,
+  .cal-stack-card__img,
+  .cal-card--story {
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}

@@ -885,6 +885,127 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
 
 const HOME_TILT_MAX = 14
 
+const FAQ_ITEMS = [
+  {
+    num: '01.',
+    question: '¿Cómo reservo una entrada o un servicio para un evento?',
+    answer:
+      'Elegí el evento desde la cartelera principal, seleccioná tu tipo de entrada o servicio adicional (catering o estacionamiento) y confirmá tu reserva. Recibirás al instante tu código QR único para presentar en puerta.',
+  },
+  {
+    num: '02.',
+    question: '¿Cuáles son los plazos de reserva y acreditación?',
+    answer:
+      'Podés adquirir tus accesos hasta el inicio del evento sujeto a la disponibilidad del aforo. La acreditación mediante código QR es inmediata una vez confirmada la operación.',
+  },
+  {
+    num: '03.',
+    question: '¿Cubren todo tipo de eventos y predios?',
+    answer:
+      'Sí, TimeQR se adapta a festivales, conferencias, eventos corporativos y celebraciones privadas en cualquier predio, gestionando accesos, sectores VIP, playas de estacionamiento y gastronomía en tiempo real.',
+  },
+  {
+    num: '04.',
+    question: '¿Cuentan con validación segura contra duplicados en puerta?',
+    answer:
+      'Cada ticket posee un token criptográfico único que se valida en milisegundos al escanearse en el acceso, bloqueando automáticamente cualquier intento de reutilización o falsificación.',
+  },
+  {
+    num: '05.',
+    question: '¿Aceptan reservas corporativas y para grupos?',
+    answer:
+      'Contamos con gestión para empresas y organizadores que requieren emitir múltiples acreditaciones, asignar cupos de estacionamiento y coordinar servicios de catering para sus invitados.',
+  },
+  {
+    num: '06.',
+    question: '¿Qué incluye la gestión de catering y estacionamiento?',
+    answer:
+      'Desde tu panel podés consultar los menús gastronómicos disponibles por evento y reservar tu plaza de estacionamiento con anticipación para llegar con total tranquilidad.',
+  },
+  {
+    num: '07.',
+    question: '¿Puedo modificar o cancelar una reserva realizada?',
+    answer:
+      'Podés gestionar cambios o solicitar la baja de tu reserva desde tu cuenta antes de la fecha del evento, de acuerdo con las políticas establecidas por cada organizador.',
+  },
+]
+
+function FaqSection() {
+  const [openIndex, setOpenIndex] = useState(null)
+
+  const toggleItem = (idx) => {
+    setOpenIndex((prev) => (prev === idx ? null : idx))
+  }
+
+  return (
+    <section className="dash-faq" aria-label="Preguntas frecuentes">
+      <div className="dash-faq__inner">
+        <div className="dash-faq__intro">
+          <h2 className="dash-faq__title">
+            Las respuestas a tus preguntas
+            <br />
+            antes incluso de hacerlas.
+          </h2>
+          <span className="dash-faq__rule" aria-hidden="true" />
+          <p className="dash-faq__lead">
+            Desde la reserva hasta el acceso en puerta, respondemos a tus dudas para que cada
+            evento se viva con total serenidad.
+          </p>
+        </div>
+
+        <div className="dash-faq__list">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openIndex === idx
+            const panelId = `dash-faq-panel-${idx}`
+            const btnId = `dash-faq-btn-${idx}`
+            return (
+              <div key={item.num} className={`dash-faq__item${isOpen ? ' is-open' : ''}`}>
+                <button
+                  id={btnId}
+                  type="button"
+                  className="dash-faq__trigger"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleItem(idx)}
+                >
+                  <span className="dash-faq__q">
+                    <span className="dash-faq__num">{item.num}</span> {item.question}
+                  </span>
+                  <svg
+                    className="dash-faq__chevron"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="18 15 12 9 6 15" />
+                  </svg>
+                </button>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  className="dash-faq__panel"
+                  aria-hidden={!isOpen}
+                >
+                  <div className="dash-faq__panel-inner">
+                    <p className="dash-faq__answer">{item.answer}</p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function TiltFooter() {
   const ref = useRef(null)
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, glare: 0, glareX: 50, glareY: 50 })
@@ -1130,6 +1251,8 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
         />
 
         <TiltFooter />
+
+        <FaqSection />
 
         <footer className="dash-legal-footer" aria-label="Footer legal y redes">
           <div className="legal-inner">

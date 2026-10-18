@@ -118,6 +118,15 @@ export class EstacionamientosRepository {
       sets.push(`estado = $${values.length}`);
     }
 
+    // Sin campos que actualizar no se arma un SET vacio (SQL invalido).
+    if (sets.length === 0) {
+      const actual = await this.findById(id);
+      if (!actual) {
+        throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
+      }
+      return actual;
+    }
+
     values.push(id);
     const rows = await this.query<Estacionamiento>(
       `UPDATE estacionamientos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,

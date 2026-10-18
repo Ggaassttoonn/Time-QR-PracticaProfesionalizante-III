@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
+import { apiRequest } from '../api/client'
 import './styles/entrance.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -8,6 +9,7 @@ import './styles/god.css'
 const copy = {
   loading: { title: 'Verificando entrada…', dot: 'var(--text-soft)' },
   'no-existe': { title: 'Entrada inválida', dot: 'var(--danger)' },
+  'no-autorizado': { title: 'Se requiere acceso de staff', dot: 'var(--danger)' },
   expirada: { title: 'Entrada expirada', dot: 'var(--danger)' },
   usada: { title: 'Esta entrada ya fue usada', dot: '#d98e04' },
   valida: { title: 'Entrada válida', dot: 'var(--ok)' },
@@ -24,18 +26,18 @@ export default function EntranceView({ token, theme }) {
   const load = useCallback(async () => {
     setStatus('loading')
     try {
-      const res = await fetch(`/api/entrada/${token}`)
-      if (res.status === 404) {
+      const data = await apiRequest(`/entrada/${token}`)
+      setEntrada(data)
+      setStatus(data.status)
+      if (data.status === 'valida') setCelebrate(true)
+    } catch (err) {
+      // 404 = entrada inexistente; 400 = token con formato invalido
+      // (ParseUUIDPipe del backend), que tambien es "entrada invalida".
+      if (err.status === 404 || err.status === 400) {
         setEntrada(null)
         setStatus('no-existe')
         return
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = await res.json()
-      setEntrada(data)
-      setStatus(data.status)
-      if (data.status === 'valida') setCelebrate(true)
-    } catch {
       setStatus('error')
     }
   }, [token])
@@ -48,20 +50,19 @@ export default function EntranceView({ token, theme }) {
   async function handleUsar() {
     setUsing(true)
     try {
-      const res = await fetch(`/api/entrada/${token}/usar`, { method: 'POST' })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = await res.json()
+      const data = await apiRequest(`/entrada/${token}/usar`, { method: 'POST' })
       setEntrada(data)
       setStatus(data.status)
       if (data.status === 'usada') setCelebrate(true)
-    } catch {
-      setStatus('error')
+    } catch (err) {
+      setStatus(err.status === 401 || err.status === 403 ? 'no-autorizado' : 'error')
     } finally {
       setUsing(false)
     }
   }
 
-  const current = copy[status]
+  // Fallback ante estados nuevos del backend que no estén mapeados.
+  const current = copy[status] ?? copy.error
 
   return (
     <main className="welcome glass-welcome">

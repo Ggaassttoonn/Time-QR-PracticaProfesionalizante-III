@@ -7,7 +7,7 @@ import {
 import { Pool, QueryResultRow } from 'pg';
 import { EventosRepository } from '../eventos/eventos.repository';
 import { Acceso, Usuario } from '../common/domain.types';
-import { canManageEvent, isAdmin } from '../common/helpers/roles.helper';
+import { canManageEvent } from '../common/helpers/roles.helper';
 
 export type AccesoConOperador = Acceso & { operador_email: string | null };
 
@@ -61,11 +61,9 @@ export class StatsService {
     if (!evento) {
       throw new NotFoundException('Evento no encontrado');
     }
-    const permitido =
-      isAdmin(user) ||
-      (user.rol === 'organizer' && user.id === evento.organizador_id) ||
-      user.rol === 'staff';
-    if (!permitido) {
+    // Mismo criterio que getEventoStats: el historial (con emails de
+    // operadores) solo lo ve el admin o el dueño del evento.
+    if (!canManageEvent(user, evento.organizador_id)) {
       throw new ForbiddenException('No autorizado');
     }
     const accesos = await this.query<AccesoConOperador>(

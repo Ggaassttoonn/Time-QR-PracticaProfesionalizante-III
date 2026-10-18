@@ -76,24 +76,26 @@ describe('AuthService', () => {
   });
 
   describe('hashPassword / comparePassword', () => {
-    it('genera un hash que no coincide con la contrasena en claro', () => {
-      const hash = service.hashPassword('clave-segura');
+    it('genera un hash que no coincide con la contrasena en claro', async () => {
+      const hash = await service.hashPassword('clave-segura');
 
       expect(hash).not.toBe('clave-segura');
       expect(hash).toMatch(/^\$2[aby]\$\d{2}\$/);
     });
 
-    it('produce un hash distinto en cada llamada (sal aleatoria)', () => {
-      expect(service.hashPassword('clave-segura')).not.toBe(
-        service.hashPassword('clave-segura'),
+    it('produce un hash distinto en cada llamada (sal aleatoria)', async () => {
+      expect(await service.hashPassword('clave-segura')).not.toBe(
+        await service.hashPassword('clave-segura'),
       );
     });
 
-    it('acepta la contrasena correcta y rechaza la incorrecta', () => {
-      const hash = service.hashPassword('clave-segura');
+    it('acepta la contrasena correcta y rechaza la incorrecta', async () => {
+      const hash = await service.hashPassword('clave-segura');
 
-      expect(service.comparePassword('clave-segura', hash)).toBe(true);
-      expect(service.comparePassword('clave-incorrecta', hash)).toBe(false);
+      expect(await service.comparePassword('clave-segura', hash)).toBe(true);
+      expect(await service.comparePassword('clave-incorrecta', hash)).toBe(
+        false,
+      );
     });
   });
 
@@ -136,7 +138,7 @@ describe('AuthService', () => {
       const usuario = buildUsuario();
       usersRepository.findByEmail.mockResolvedValue({
         ...usuario,
-        password_hash: service.hashPassword('clave-segura'),
+        password_hash: await service.hashPassword('clave-segura'),
       });
 
       const result = await service.login('ana@example.com', 'clave-segura');
@@ -165,7 +167,7 @@ describe('AuthService', () => {
     it('lanza UnauthorizedException si la contrasena no coincide', async () => {
       usersRepository.findByEmail.mockResolvedValue({
         ...buildUsuario(),
-        password_hash: service.hashPassword('otra-clave'),
+        password_hash: await service.hashPassword('otra-clave'),
       });
 
       await expect(
@@ -181,7 +183,7 @@ describe('AuthService', () => {
 
       usersRepository.findByEmail.mockResolvedValue({
         ...buildUsuario(),
-        password_hash: service.hashPassword('otra-clave'),
+        password_hash: await service.hashPassword('otra-clave'),
       });
       const porPassword = await service
         .login('ana@example.com', 'clave')
@@ -194,7 +196,7 @@ describe('AuthService', () => {
     it('rechaza a un usuario desactivado aunque la contrasena coincida', async () => {
       usersRepository.findByEmail.mockResolvedValue({
         ...buildUsuario({ activo: false }),
-        password_hash: service.hashPassword('clave-segura'),
+        password_hash: await service.hashPassword('clave-segura'),
       });
 
       await expect(
@@ -205,7 +207,7 @@ describe('AuthService', () => {
     it('bloquea con 429 tras 5 fallos en un minuto (RNF-03)', async () => {
       usersRepository.findByEmail.mockResolvedValue({
         ...buildUsuario(),
-        password_hash: service.hashPassword('otra-clave'),
+        password_hash: await service.hashPassword('otra-clave'),
       });
 
       for (let i = 0; i < 5; i++) {
@@ -227,7 +229,9 @@ describe('AuthService', () => {
       usersRepository.findByEmail.mockResolvedValue(null);
       usersRepository.create.mockImplementation(
         async (email: string, hash: string, nombre: string, rol: string) => {
-          expect(service.comparePassword('clave-segura', hash)).toBe(true);
+          expect(await service.comparePassword('clave-segura', hash)).toBe(
+            true,
+          );
           return {
             ...creado,
             email,

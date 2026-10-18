@@ -44,8 +44,10 @@ function App() {
 
   async function handleFormSubmit(event) {
     event.preventDefault()
-    await auth.login(auth.email)
-    if (auth.user) {
+    // login() devuelve el usuario resultante: no podemos leer auth.user
+    // aca porque el estado del closure quedo viejo tras el await.
+    const loggedUser = await auth.login(auth.email)
+    if (loggedUser) {
       navigate('/dashboard')
     }
   }
@@ -60,6 +62,16 @@ function App() {
   useEffect(() => {
     refreshSession()
   }, [refreshSession])
+
+  // Atras/adelante del navegador: history.pushState no dispara eventos,
+  // asi que sin este listener la vista quedaria desactualizada.
+  useEffect(() => {
+    function onPopState() {
+      forceRender((n) => n + 1)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   // Ctrl+K / Cmd+K global
   useEffect(() => {

@@ -8,6 +8,8 @@ import {
   Query,
   Body,
   UseGuards,
+  ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
 import { EstacionamientosService } from './estacionamientos.service';
 import { CreateEstacionamientoDto } from './dto/create-estacionamiento.dto';
@@ -18,6 +20,8 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario, EstacionamientoEstado } from '../common/domain.types';
 
+const ESTADOS: EstacionamientoEstado[] = ['disponible', 'lleno', 'cerrado'];
+
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class EstacionamientosController {
@@ -27,18 +31,23 @@ export class EstacionamientosController {
 
   @Get('estacionamientos')
   async list(
-    @Query('estado') estado?: EstacionamientoEstado,
+    @Query('estado') estado?: string,
     @Query('search') search?: string,
   ) {
+    // El cast de tipos no valida nada: sin lista blanca, un valor basura
+    // llega al enum de Postgres y revienta con 500.
+    if (estado && !ESTADOS.includes(estado as EstacionamientoEstado)) {
+      throw new BadRequestException('Estado invalido');
+    }
     const estacionamientos = await this.estacionamientosService.list(
-      estado,
+      estado as EstacionamientoEstado | undefined,
       search,
     );
     return { estacionamientos };
   }
 
   @Get('estacionamientos/:id')
-  async getById(@Param('id') id: string) {
+  async getById(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     const estacionamiento = await this.estacionamientosService.getById(id);
     return { estacionamiento };
   }
@@ -60,7 +69,7 @@ export class EstacionamientosController {
   @Roles('admin', 'organizer')
   async update(
     @CurrentUser() user: Usuario,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Body() dto: UpdateEstacionamientoDto,
   ) {
     const estacionamiento = await this.estacionamientosService.update(
@@ -73,7 +82,10 @@ export class EstacionamientosController {
 
   @Delete('estacionamientos/:id')
   @Roles('admin', 'organizer')
-  async remove(@CurrentUser() user: Usuario, @Param('id') id: string) {
+  async remove(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
     const result = await this.estacionamientosService.remove(user, id);
     return result;
   }

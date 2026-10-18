@@ -71,7 +71,60 @@ function resizeImageFile(file, maxSide = 640, quality = 0.82) {
   })
 }
 
-export default function CalendarioView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+// ── Eventos de demostración de respaldo para el efecto Stacked Cards / Parallax ──
+// Si el mes tiene pocos o ningún evento cargado en el backend, completamos la
+// cascada visual para que el storytelling cinemático siempre luzca completo.
+const DEMO_STACK_TEMPLATES = [
+  {
+    tag: 'Destacado · Apertura',
+    nombre: 'Gala Inmersiva & Mapping 3D',
+    lugar: 'Domo Central · Sala Principal',
+    dayOffset: 3,
+    hour: '21:00',
+    estado: 'publicado',
+    desc: 'Experiencia audiovisual con capas superpuestas, proyección inmersiva y acreditación QR instantánea en puerta.',
+  },
+  {
+    tag: 'Festival · Escenario Norte',
+    nombre: 'Sunset Sessions & Visual Art',
+    lugar: 'Terraza Mirador · Río',
+    dayOffset: 8,
+    hour: '18:30',
+    estado: 'publicado',
+    desc: 'Recorrido sonoro y visual al atardecer con gastronomía de autor y sectores VIP integrados.',
+  },
+  {
+    tag: 'Conferencia · Innovación',
+    nombre: ' Creative Tech & Design Summit',
+    lugar: 'Centro de Convenciones · Pabellón A',
+    dayOffset: 14,
+    hour: '10:00',
+    estado: 'publicado',
+    desc: 'Encuentro de estudios creativos, diseño interactivo, motion graphics y experiencias web de vanguardia.',
+  },
+  {
+    tag: 'Noche Especial · Club',
+    nombre: 'Némesis Afterhours · Edición Vinyl',
+    lugar: 'Galpón Cultural Sur',
+    dayOffset: 19,
+    hour: '23:30',
+    estado: 'publicado',
+    desc: 'Producción lumínica cinemática en tres niveles con control de acceso criptográfico sin filas.',
+  },
+  {
+    tag: 'Exposición · Cierre de Mes',
+    nombre: 'Simbiosis: Luz, Espacio y Movimiento',
+    lugar: 'Museo de Arte Contemporáneo',
+    dayOffset: 25,
+    hour: '19:00',
+    estado: 'publicado',
+    desc: 'Instalaciones cinéticas que reaccionan al recorrido del público mediante sensores y narrativa espacial.',
+  },
+]
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v))
+
+export default function CalendarioView({ user, onLogout, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
@@ -224,18 +277,257 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
     }).length
   }, [eventos])
 
-  const selectedList = byDay.get(selected) ?? []
-  const selectedLabel = (() => {
-    const [y, m, day] = selected.split('-').map(Number)
-    return new Date(y, m - 1, day).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
-  })()
+  // ── Tarjetas para el Hero Slider / Stacked Cards / Acordeón Visual ──
+  // Toma primero los eventos reales del mes visible; si faltan para armar
+  // la pila en cascada (mínimo 5 cartas), suma otros eventos o demos del mes.
+  const stackedCards = useMemo(() => {
+    const monthEvents = cells
+      .filter((c) => c.inMonth && byDay.has(c.key))
+      .flatMap((c) =>
+        (byDay.get(c.key) ?? []).map((ev) => ({
+          ev,
+          date: parseLocal(ev.fecha_hora) || c.date,
+          key: c.key,
+        })),
+      )
+
+    const items = []
+    const usedIds = new Set()
+
+    for (const entry of monthEvents) {
+      if (usedIds.has(entry.ev.id)) continue
+      usedIds.add(entry.ev.id)
+      const i = items.length
+      const cover =
+        dayImages[entry.key] ||
+        entry.ev.imagen_url ||
+        SHANE_IMAGES[(Number(entry.ev.id) || i) % SHANE_IMAGES.length]
+      items.push({
+        id: String(entry.ev.id),
+        indexLabel: pad(i + 1),
+        dayKey: entry.key,
+        dayNum: pad(entry.date.getDate()),
+        dowLabel: entry.date.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', ''),
+        monthShort: entry.date.toLocaleDateString('es-AR', { month: 'short' }).replace('.', ''),
+        timeLabel: entry.date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+        tag: entry.ev.estado === 'borrador' ? 'Borrador · Pre-estreno' : 'Evento confirmado',
+        nombre: entry.ev.nombre,
+        lugar: entry.ev.lugar || 'Predio Central TimeQR',
+        estado: entry.ev.estado ?? 'publicado',
+        desc:
+          entry.ev.descripcion ||
+          `Acceso acreditado mediante código QR dinámico en ${entry.ev.lugar || 'el predio'}. Deslizá o abrí la ficha para ver el ticket.`,
+        imagen: cover,
+        rawEvent: entry.ev,
+      })
+    }
+
+    // Completar hasta 5 tarjetas en cascada para que el efecto Stacked Cards + Parallax
+    // (estilo huymai.co) siempre despliegue un abanico completo.
+    let demoIdx = 0
+    while (items.length < 5 && demoIdx < DEMO_STACK_TEMPLATES.length) {
+      const tpl = DEMO_STACK_TEMPLATES[demoIdx]
+      demoIdx += 1
+      const i = items.length
+      const d = new Date(cursor.year, cursor.month, tpl.dayOffset)
+      const [hh, mm] = tpl.hour.split(':').map(Number)
+      d.setHours(hh || 20, mm || 0, 0, 0)
+      const k = dayKey(d)
+      const img = dayImages[k] || SHANE_IMAGES[(i + cursor.month) % SHANE_IMAGES.length]
+      const syntheticEv = {
+        id: `demo-cal-${cursor.year}-${cursor.month}-${i + 1}`,
+        nombre: tpl.nombre,
+        lugar: tpl.lugar,
+        fecha_hora: d.toISOString(),
+        estado: tpl.estado,
+        imagen_url: img,
+      }
+      items.push({
+        id: syntheticEv.id,
+        indexLabel: pad(i + 1),
+        dayKey: k,
+        dayNum: pad(d.getDate()),
+        dowLabel: d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', ''),
+        monthShort: d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', ''),
+        timeLabel: tpl.hour,
+        tag: tpl.tag,
+        nombre: tpl.nombre,
+        lugar: tpl.lugar,
+        estado: tpl.estado,
+        desc: tpl.desc,
+        imagen: img,
+        rawEvent: syntheticEv,
+      })
+    }
+
+    return items
+  }, [cells, byDay, dayImages, cursor.year, cursor.month])
+
+  // ── Estado interactivo del Acordeón Visual / Hero Slider ──
+  const [activeCardIdx, setActiveCardIdx] = useState(0)
+  const wheelLockRef = useRef(0)
+
+  // Refs para Parallax Scrolling, Despliegue Central y Stacked Cards
+  const sceneRef = useRef(null)
+  const heroStageRef = useRef(null)
+  const stackSectionRef = useRef(null)
+  const stackCardRefs = useRef([])
+  const calGridSectionRef = useRef(null)
+  const accordionRef = useRef(null)
+
+  const safeActiveIdx = stackedCards.length > 0 ? Math.min(activeCardIdx, stackedCards.length - 1) : 0
+
+  // ── Interacción con rueda del ratón sobre el Acordeón Visual (sin clic necesario) ──
+  useEffect(() => {
+    const el = accordionRef.current
+    if (!el || stackedCards.length <= 1) return
+
+    function onWheel(e) {
+      // Si el usuario gira la rueda sobre el acordeón y aún quedan cartas por recorrer
+      // en esa dirección, deslizamos fluidamente entre cartas apiladas.
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX
+      if (Math.abs(delta) < 8) return
+      const dir = delta > 0 ? 1 : -1
+
+      const canAdvance =
+        (dir > 0 && safeActiveIdx < stackedCards.length - 1) ||
+        (dir < 0 && safeActiveIdx > 0)
+
+      if (!canAdvance) return
+
+      e.preventDefault()
+      const nowTs = performance.now()
+      if (nowTs - wheelLockRef.current < 260) return
+      wheelLockRef.current = nowTs
+
+      setActiveCardIdx((prev) => {
+        const next = Math.min(stackedCards.length - 1, Math.max(0, prev + dir))
+        const target = stackedCards[next]
+        if (target?.dayKey) setSelected(target.dayKey)
+        return next
+      })
+    }
+
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [safeActiveIdx, stackedCards])
+
+  // ── Motor de Parallax Scrolling + Capas Superpuestas + Scroll Storytelling ──
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (!scene) return
+    let rafId = 0
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    function updateScrollStory() {
+      rafId = 0
+      const vh = window.innerHeight || 1
+      const scrollY = window.scrollY || window.pageYOffset || 0
+
+      if (reduced) {
+        scene.style.setProperty('--cal-scroll-y', '0px')
+        scene.style.setProperty('--cal-hero-unfold', '1')
+        scene.style.setProperty('--cal-grid-reveal', '1')
+        return
+      }
+
+      scene.style.setProperty('--cal-scroll-y', `${scrollY.toFixed(1)}px`)
+
+      // 1) Hero Slider / Central Container Unfold (despliegue desde el centro al scrollear)
+      const heroEl = heroStageRef.current
+      if (heroEl) {
+        const rect = heroEl.getBoundingClientRect()
+        const progress = clamp01((vh * 0.78 - rect.top) / (vh * 0.68))
+        heroEl.style.setProperty('--unfold', progress.toFixed(4))
+        const exitProgress = clamp01(-rect.top / ( rect.height || vh ))
+        heroEl.style.setProperty('--hero-exit', exitProgress.toFixed(4))
+      }
+
+      // 2) Stacked Cards en cascada vertical (escala, profundidad 3D, parallax interno de imagen)
+      const cards = stackCardRefs.current
+      for (let i = 0; i < cards.length; i += 1) {
+        const card = cards[i]
+        if (!card) continue
+        const rect = card.getBoundingClientRect()
+        const stickyTop = 92 + i * 22
+
+        // Progreso de entrada de la tarjeta desde abajo hacia su punto sticky
+        const enterRaw = clamp01((vh - rect.top) / (vh - stickyTop + 120))
+        // Cuánto la siguiente tarjeta ya se apiló encima de esta
+        let overlap = 0
+        const nextCard = cards[i + 1]
+        if (nextCard) {
+          const nextRect = nextCard.getBoundingClientRect()
+          const nextStickyTop = 92 + (i + 1) * 22
+          const dist = nextRect.top - nextStickyTop
+          overlap = clamp01(1 - dist / (vh * 0.55))
+        }
+
+        const scale = 1 - overlap * 0.055
+        const translateY = -overlap * 18
+        const rotateX = overlap * -3.5
+        const brightness = 1 - overlap * 0.28
+        const imgShift = (rect.top / vh - 0.5) * -42
+
+        card.style.setProperty('--stack-enter', enterRaw.toFixed(3))
+        card.style.setProperty('--stack-overlap', overlap.toFixed(3))
+        card.style.setProperty('--stack-scale', scale.toFixed(4))
+        card.style.setProperty('--stack-y', `${translateY.toFixed(1)}px`)
+        card.style.setProperty('--stack-rx', `${rotateX.toFixed(2)}deg`)
+        card.style.setProperty('--stack-bright', brightness.toFixed(3))
+        card.style.setProperty('--img-parallax', `${imgShift.toFixed(1)}px`)
+      }
+
+      // 3) Scroll Storytelling para la grilla mensual del calendario
+      const calEl = calGridSectionRef.current
+      if (calEl) {
+        const rect = calEl.getBoundingClientRect()
+        const reveal = clamp01((vh * 0.92 - rect.top) / (vh * 0.55))
+        calEl.style.setProperty('--cal-reveal', reveal.toFixed(4))
+      }
+    }
+
+    function onScroll() {
+      if (!rafId) rafId = window.requestAnimationFrame(updateScrollStory)
+    }
+
+    function onMouseMove(e) {
+      if (reduced) return
+      const mx = (e.clientX / (window.innerWidth || 1) - 0.5) * 2
+      const my = (e.clientY / (window.innerHeight || 1) - 0.5) * 2
+      scene.style.setProperty('--cal-mx', mx.toFixed(3))
+      scene.style.setProperty('--cal-my', my.toFixed(3))
+    }
+
+    updateScrollStory()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('mousemove', onMouseMove)
+      if (rafId) window.cancelAnimationFrame(rafId)
+    }
+  }, [stackedCards.length, loading])
+
+  function focusDayOnGrid(dayKeyValue, evToPreview, sourceEl) {
+    setSelected(dayKeyValue)
+    if (evToPreview) {
+      openPreview(evToPreview, sourceEl)
+    } else {
+      calGridSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   return (
-    <main className="dash-wrap">
-      <div className="dash-bg" aria-hidden="true">
-        <span className="rondel rondel-1" />
-        <span className="rondel rondel-2" />
-        <span className="rondel rondel-3" />
+    <main className="dash-wrap cal-parallax-scene" ref={sceneRef}>
+      <div className="dash-bg cal-parallax-bg" aria-hidden="true">
+        <span className="rondel rondel-1 cal-layer-slow" />
+        <span className="rondel rondel-2 cal-layer-mid" />
+        <span className="rondel rondel-3 cal-layer-fast" />
+        <span className="cal-ambient-orb cal-ambient-orb--a" />
+        <span className="cal-ambient-orb cal-ambient-orb--b" />
       </div>
 
       <AdminNav
@@ -255,9 +547,11 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
         }
       />
 
-      <section className="dash-main">
-        <div className="topbar">
+      <section className="dash-main cal-story-main">
+        {/* ── Barra superior y selector de mes con profundidad Parallax ── */}
+        <div className="topbar cal-topbar-parallax">
           <div className="topbar-title">
+            <span className="cal-eyebrow">Scroll Storytelling · Parallax &amp; Stacked Cards</span>
             <h1>Calendario</h1>
             <p>Eventos del mes, semana a semana</p>
           </div>
@@ -268,215 +562,266 @@ export default function CalendarioView({ user, onLogout, theme, onOpenPalette, o
           </div>
         </div>
 
-        <div className="catering__stats">
-          <div className="catering__stat">
+        <div className="catering__stats cal-stats-parallax">
+          <div className="catering__stat cal-stat-depth" style={{ '--depth-i': 0 }}>
             <p className="catering__stat-value">{monthLabel}</p>
             <p className="catering__stat-label">Mes visible</p>
           </div>
-          <div className="catering__stat">
+          <div className="catering__stat cal-stat-depth" style={{ '--depth-i': 1 }}>
             <p className="catering__stat-value">{monthCount}</p>
             <p className="catering__stat-label">Eventos este mes</p>
           </div>
-          <div className="catering__stat">
+          <div className="catering__stat cal-stat-depth" style={{ '--depth-i': 2 }}>
             <p className="catering__stat-value">{upcoming}</p>
             <p className="catering__stat-label">Próximos 7 días</p>
           </div>
         </div>
 
-        <div className="catering__card cal-card">
-          {loading ? (
-            <p className="catering__desc">Cargando eventos…</p>
-          ) : (
-            <>
-              <div className="cal-grid cal-grid--dow" aria-hidden="true">
-                {DOW.map((d) => (
-                  <span key={d} className="cal-dow">{d}</span>
-                ))}
-              </div>
-              <div className="cal-grid" role="grid" aria-label={`Calendario de ${monthLabel}`}>
-                {cells.map((cell) => {
-                  const list = byDay.get(cell.key) ?? []
-                  const isToday = cell.key === todayKey()
-                  const cover = dayImages[cell.key]
-                  return (
+        {/* ── 1. HERO SLIDER & CAPAS SUPERPUESTAS (Despliegue tridimensional desde contenedor central) ── */}
+        <section
+          className="cal-hero-stage"
+          ref={heroStageRef}
+          aria-label="Presentación cinemática de eventos del mes"
+        >
+          <div className="cal-hero-watermark" aria-hidden="true">
+            <span>{monthLabel}</span>
+          </div>
+
+          <div className="cal-hero-copy">
+            <p className="cal-story-kicker">01 / Capas Superpuestas &amp; Despliegue Parallax</p>
+            <h2 className="cal-story-heading">
+              Agenda inmersiva de <em>{monthLabel}</em>
+            </h2>
+            <p className="cal-story-lead">
+              Deslizá la rueda del ratón o hacé scroll para desplegar las fichas desde el núcleo central,
+              recorrer las tarjetas apiladas en cascada y explorar la grilla mensual.
+            </p>
+          </div>
+
+          {/* Contenedor central de cartas que se abren en abanico 3D con el scroll y el cursor */}
+          <div className="cal-unfold-hub" role="list" aria-label="Abanico de eventos destacados">
+            {stackedCards.slice(0, 5).map((card, idx, arr) => {
+              const centerOffset = idx - (arr.length - 1) / 2
+              const isFocused = idx === safeActiveIdx
+              return (
+                <article
+                  key={card.id}
+                  role="listitem"
+                  className={`cal-unfold-card${isFocused ? ' is-active' : ''}`}
+                  style={{
+                    '--fan-offset': centerOffset,
+                    '--fan-abs': Math.abs(centerOffset),
+                    '--fan-z': arr.length - Math.abs(centerOffset),
+                  }}
+                  onMouseEnter={() => {
+                    setActiveCardIdx(idx)
+                    setSelected(card.dayKey)
+                  }}
+                  onClick={(e) => focusDayOnGrid(card.dayKey, card.rawEvent, e.currentTarget)}
+                >
+                  <div
+                    className="cal-unfold-card__media"
+                    style={{ backgroundImage: `url(${card.imagen})` }}
+                  />
+                  <div className="cal-unfold-card__veil" />
+                  <header className="cal-unfold-card__top">
+                    <span className="cal-unfold-card__num">{card.indexLabel}</span>
+                    <span className="cal-unfold-card__date">
+                      {card.dayNum} {card.monthShort}
+                    </span>
+                  </header>
+                  <footer className="cal-unfold-card__bottom">
+                    <span className="cal-unfold-card__tag">{card.tag}</span>
+                    <h3 className="cal-unfold-card__title">{card.nombre}</h3>
+                    <p className="cal-unfold-card__place">{card.lugar}</p>
+                  </footer>
+                </article>
+              )
+            })}
+          </div>
+
+          {/* ── 2. ACORDEÓN VISUAL INTERACTIVO (Rueda del ratón / Hover sin clics tradicionales) ── */}
+          <div className="cal-accordion-wrap">
+            <div className="cal-accordion-header">
+              <span className="cal-story-kicker">02 / Acordeón Visual · Interacción con Rueda o Cursor</span>
+              <span className="cal-accordion-counter">
+                Ficha {pad(safeActiveIdx + 1)} / {pad(stackedCards.length)}
+              </span>
+            </div>
+
+            <div
+              className="cal-accordion-deck"
+              ref={accordionRef}
+              aria-label="Acordeón visual de eventos"
+            >
+              {stackedCards.map((card, idx) => {
+                const isOpen = idx === safeActiveIdx
+                return (
+                  <article
+                    key={`acc-${card.id}`}
+                    className={`cal-acc-card${isOpen ? ' is-open' : ''}`}
+                    style={{ '--acc-i': idx }}
+                    onMouseEnter={() => {
+                      setActiveCardIdx(idx)
+                      setSelected(card.dayKey)
+                    }}
+                    onFocus={() => {
+                      setActiveCardIdx(idx)
+                      setSelected(card.dayKey)
+                    }}
+                    onClick={(e) => {
+                      if (!isOpen) {
+                        setActiveCardIdx(idx)
+                        setSelected(card.dayKey)
+                      } else {
+                        focusDayOnGrid(card.dayKey, card.rawEvent, e.currentTarget)
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-expanded={isOpen}
+                    aria-label={`${card.nombre}, ${card.dayNum} de ${card.monthShort}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        focusDayOnGrid(card.dayKey, card.rawEvent, e.currentTarget)
+                      }
+                    }}
+                  >
                     <div
-                      key={cell.key}
-                      className={[
-                        'cal-day-wrap',
-                        cell.inMonth ? '' : 'cal-day-wrap--outside',
-                      ].join(' ')}
-                    >
+                      className="cal-acc-card__bg"
+                      style={{ backgroundImage: `url(${card.imagen})` }}
+                    />
+                    <div className="cal-acc-card__overlay" />
+
+                    {/* Lomo compacto visible cuando la ficha está plegada */}
+                    <div className="cal-acc-card__spine">
+                      <span className="cal-acc-card__index">{card.indexLabel}</span>
+                      <span className="cal-acc-card__spine-title">{card.nombre}</span>
+                      <span className="cal-acc-card__spine-date">
+                        {card.dayNum} {card.monthShort}
+                      </span>
+                    </div>
+
+                    {/* Contenido expandido de la ficha activa */}
+                    <div className="cal-acc-card__body">
+                      <div className="cal-acc-card__meta">
+                        <span className="cal-acc-card__pill">{card.tag}</span>
+                        <span className="cal-acc-card__time">
+                          {card.dowLabel} {card.dayNum} {card.monthShort} · {card.timeLabel} hs
+                        </span>
+                      </div>
+                      <h3 className="cal-acc-card__title">{card.nombre}</h3>
+                      <p className="cal-acc-card__desc">{card.desc}</p>
+                      <div className="cal-acc-card__footer">
+                        <span className="cal-acc-card__venue">📍 {card.lugar}</span>
+                        <span className="cal-acc-card__cta">Abrir vista previa →</span>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3. STACKED CARDS EN CASCADA (Scroll Storytelling cinemático) ── */}
+        <section
+          className="cal-stack-section"
+          ref={stackSectionRef}
+          aria-label="Tarjetas apiladas en cascada"
+        >
+          <div className="cal-stack-intro">
+            <span className="cal-story-kicker">03 / Stacked Cards · Cascada en Scroll</span>
+            <h2 className="cal-stack-heading">Recorrido cronológico en capas</h2>
+            <p className="cal-stack-sub">
+              Al desplazarte hacia abajo, cada tarjeta se desliza y apila fluidamente sobre la anterior
+              con perspectiva tridimensional.
+            </p>
+          </div>
+
+          <div className="cal-stack-list">
+            {stackedCards.map((card, idx) => (
+              <article
+                key={`stack-${card.id}`}
+                ref={(el) => {
+                  stackCardRefs.current[idx] = el
+                }}
+                className={`cal-stack-card${selected === card.dayKey ? ' is-selected' : ''}`}
+                style={{
+                  '--card-index': idx,
+                  '--cards-total': stackedCards.length,
+                }}
+                onClick={(e) => focusDayOnGrid(card.dayKey, card.rawEvent, e.currentTarget)}
+              >
+                <div className="cal-stack-card__inner">
+                  <div className="cal-stack-card__visual">
+                    <div
+                      className="cal-stack-card__img"
+                      style={{ backgroundImage: `url(${card.imagen})` }}
+                    />
+                    <span className="cal-stack-card__date-badge">
+                      <strong>{card.dayNum}</strong>
+                      <small>{card.monthShort}</small>
+                    </span>
+                  </div>
+
+                  <div className="cal-stack-card__content">
+                    <div className="cal-stack-card__top">
+                      <span className="cal-stack-card__step">
+                        CAPA {card.indexLabel} / {pad(stackedCards.length)}
+                      </span>
+                      <span className={`cal-stack-card__status cal-stack-card__status--${card.estado}`}>
+                        {card.estado}
+                      </span>
+                    </div>
+
+                    <span className="cal-stack-card__kicker">{card.tag}</span>
+                    <h3 className="cal-stack-card__title">{card.nombre}</h3>
+                    <p className="cal-stack-card__desc">{card.desc}</p>
+
+                    <div className="cal-stack-card__info">
+                      <div>
+                        <span>Horario</span>
+                        <strong>{card.dowLabel} · {card.timeLabel} hs</strong>
+                      </div>
+                      <div>
+                        <span>Ubicación</span>
+                        <strong>{card.lugar}</strong>
+                      </div>
+                    </div>
+
+                    <div className="cal-stack-card__actions">
                       <button
                         type="button"
-                        role="gridcell"
-                        aria-label={`${cell.date.toLocaleDateString('es-AR')}${list.length ? `, ${list.length} evento(s)` : ''}`}
-                        aria-pressed={selected === cell.key}
-                        className={[
-                          'cal-day',
-                          cell.inMonth ? '' : 'cal-day--outside',
-                          isToday ? 'cal-day--today' : '',
-                          selected === cell.key ? 'cal-day--selected' : '',
-                          cover ? 'cal-day--has-img' : '',
-                        ].join(' ')}
-                        onClick={() => setSelected(cell.key)}
+                        className="btn-glass cal-stack-card__btn"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          focusDayOnGrid(card.dayKey, card.rawEvent, e.currentTarget)
+                        }}
                       >
-                        {cover && (
-                          <span
-                            className="cal-day-bg"
-                            aria-hidden="true"
-                            style={{ backgroundImage: `url(${cover})` }}
-                          />
-                        )}
-                        <span className="cal-day-num">{cell.date.getDate()}</span>
-                        <span className="cal-chips">
-                          {list.slice(0, 2).map((ev) => (
-                            <span
-                              key={ev.id}
-                              role="button"
-                              tabIndex={0}
-                              className={`cal-chip cal-chip--${ev.estado ?? 'publicado'}`}
-                              title={`Ver ${ev.nombre}`}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setSelected(cell.key)
-                                openPreview(ev, e.currentTarget)
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                  setSelected(cell.key)
-                                  openPreview(ev, e.currentTarget)
-                                }
-                              }}
-                            >
-                              {ev.nombre}
-                            </span>
-                          ))}
-                          {list.length > 2 && <span className="cal-more">+{list.length - 2} más</span>}
-                        </span>
+                        Ver ticket del evento
                       </button>
-                      {canEditDayImage && (
-                        <span className="cal-day-tools">
-                          <button
-                            type="button"
-                            className="cal-day-imgbtn"
-                            title={cover ? 'Cambiar imagen del día' : 'Poner imagen al día'}
-                            aria-label={`${cover ? 'Cambiar imagen del' : 'Poner imagen al'} día ${cell.date.toLocaleDateString('es-AR')}`}
-                            disabled={imgBusy}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              openImagePicker(cell.key)
-                            }}
-                          >
-                            {cover ? '🖼︎' : '📷'}
-                          </button>
-                          {cover && (
-                            <button
-                              type="button"
-                              className="cal-day-imgbtn cal-day-imgbtn--del"
-                              title="Quitar imagen del día"
-                              aria-label={`Quitar imagen del día ${cell.date.toLocaleDateString('es-AR')}`}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                removeDayImage(cell.key)
-                              }}
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        className="cal-stack-card__link"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelected(card.dayKey)
+                          calGridSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                        }}
+                      >
+                        Ir al día {card.dayNum} ↓
+                      </button>
                     </div>
-                  )
-                })}
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                aria-hidden="true"
-                tabIndex={-1}
-                onChange={onImageFile}
-              />
-              {imgError && <p className="event-search-error">{imgError}</p>}
-              {canEditDayImage && (
-                <p className="catering__desc" style={{ marginTop: 8 }}>
-                  Como organizador/admin podés ponerle una imagen a cada día con el botón 📷.
-                </p>
-              )}
-            </>
-          )}
-        </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
-        <div className="catering__card">
-          <span className="catering__tag">Detalle del día</span>
-          <h3 className="catering__name" style={{ textTransform: 'capitalize' }}>{selectedLabel}</h3>
-          {dayImages[selected] && (
-            <img
-              className="cal-detail-cover"
-              src={dayImages[selected]}
-              alt={`Imagen del día ${selectedLabel}`}
-            />
-          )}
-          {canEditDayImage && (
-            <div className="cal-detail-imgactions">
-              <button
-                type="button"
-                className="event-edit-btn cal-detail-imgbtn"
-                disabled={imgBusy}
-                onClick={() => openImagePicker(selected)}
-              >
-                {dayImages[selected] ? 'Cambiar imagen del día' : 'Poner imagen al día'}
-              </button>
-              {dayImages[selected] && (
-                <button
-                  type="button"
-                  className="event-delete-btn cal-detail-imgbtn"
-                  onClick={() => removeDayImage(selected)}
-                >
-                  Quitar
-                </button>
-              )}
-            </div>
-          )}
-          {selectedList.length === 0 ? (
-            <p className="catering__desc">No hay eventos este día.</p>
-          ) : (
-            <>
-              <div className="catering__actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                {selectedList.map((ev) => {
-                  const d = parseLocal(ev.fecha_hora)
-                  return (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      className="cal-event-row"
-                      title={`Ver ${ev.nombre}`}
-                      onClick={(e) => openPreview(ev, e.currentTarget)}
-                    >
-                      <span className="cal-event-row-main">
-                        <strong>{ev.nombre}</strong>
-                        <span className="catering__desc">
-                          {d ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : ''}{ev.lugar ? ` · ${ev.lugar}` : ''}
-                        </span>
-                      </span>
-                      {ev.estado && ev.estado !== 'publicado' && (
-                        <span className={`event-state-badge event-state-badge--${ev.estado}`} style={{ position: 'static' }}>
-                          {ev.estado}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="catering__desc" style={{ marginTop: 8 }}>
-                Hacé clic en un evento para ver su entrada completa.
-              </p>
-            </>
-          )}
-        </div>
+
       </section>
 
       {preview && (

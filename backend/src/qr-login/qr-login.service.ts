@@ -25,28 +25,46 @@ export class QrLoginService {
     };
   }
 
-  async getStatus(id: string) {
+  async getStatus(id: string, token: string) {
     const session = await this.qrLoginRepository.findById(id);
-    if (!session) {
+    // El token del QR es obligatorio: sin el, la sesion no existe (evita que
+    // quien conozca solo el id pueda obtener un JWT del usuario aprobador).
+    if (!session || !token || session.token !== token) {
       throw new NotFoundException('Sesion no encontrada');
     }
-    const user = session.usuario_id
-      ? await this.usersRepository.findById(session.usuario_id)
-      : null;
-    const publicUser = user
-      ? { id: user.id, email: user.email, name: user.nombre, rol: user.rol }
-      : null;
-    // RF-06: al aprobarse, la PC recibe user + JWT para iniciar sesion sin tipear.
-    const token =
-      session.status === 'approved' && user
-        ? this.authService.signToken(user)
+    // RF-06: al aprobarse, la PC recibe user + JWT una sola vez. Consumir la
+    // sesion es atomico: solo una poll obtiene el token.
+    if (session.status === 'approved') {
+      const consumida = await this.qrLoginRepository.consumeApproved(id, token);
+      if (!consumida) {
+        return {
+          id: session.id,
+          status: 'expired' as const,
+          expiresAt: session.expires_at.toISOString(),
+          user: null,
+          token: null,
+        };
+      }
+      const user = consumida.usuario_id
+        ? await this.usersRepository.findById(consumida.usuario_id)
         : null;
+      const publicUser = user
+        ? { id: user.id, email: user.email, name: user.nombre, rol: user.rol }
+        : null;
+      return {
+        id: session.id,
+        status: 'approved' as const,
+        expiresAt: session.expires_at.toISOString(),
+        user: publicUser,
+        token: user ? this.authService.signToken(user) : null,
+      };
+    }
     return {
       id: session.id,
       status: session.status,
       expiresAt: session.expires_at.toISOString(),
-      user: publicUser,
-      token,
+      user: null,
+      token: null,
     };
   }
 

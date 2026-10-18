@@ -38,12 +38,22 @@ function buildSesion(overrides: Record<string, unknown> = {}) {
 
 describe('QrLoginService', () => {
   let service: QrLoginService;
-  let qrRepo: { create: jest.Mock; findById: jest.Mock; approve: jest.Mock };
+  let qrRepo: {
+    create: jest.Mock;
+    findById: jest.Mock;
+    approve: jest.Mock;
+    consumeApproved: jest.Mock;
+  };
   let usersRepo: { findById: jest.Mock };
   let authService: { verifyToken: jest.Mock; signToken: jest.Mock };
 
   beforeEach(async () => {
-    qrRepo = { create: jest.fn(), findById: jest.fn(), approve: jest.fn() };
+    qrRepo = {
+      create: jest.fn(),
+      findById: jest.fn(),
+      approve: jest.fn(),
+      consumeApproved: jest.fn(),
+    };
     usersRepo = { findById: jest.fn() };
     authService = { verifyToken: jest.fn(), signToken: jest.fn() };
 
@@ -86,7 +96,7 @@ describe('QrLoginService', () => {
     it('devuelve user null mientras la sesion esta pendiente', async () => {
       qrRepo.findById.mockResolvedValue(buildSesion());
 
-      const result = await service.getStatus(SESSION_ID);
+      const result = await service.getStatus(SESSION_ID, SESSION_TOKEN);
 
       expect(result.status).toBe('pending');
       expect(result.user).toBeNull();
@@ -94,14 +104,21 @@ describe('QrLoginService', () => {
     });
 
     it('devuelve el usuario y un JWT cuando la sesion fue aprobada', async () => {
-      qrRepo.findById.mockResolvedValue(
-        buildSesion({ status: 'approved', usuario_id: USUARIO_ID }),
-      );
+      const aprobada = buildSesion({
+        status: 'approved',
+        usuario_id: USUARIO_ID,
+      });
+      qrRepo.findById.mockResolvedValue(aprobada);
+      qrRepo.consumeApproved.mockResolvedValue(aprobada);
       usersRepo.findById.mockResolvedValue(buildUsuario());
       authService.signToken.mockReturnValue('jwt-de-prueba');
 
-      const result = await service.getStatus(SESSION_ID);
+      const result = await service.getStatus(SESSION_ID, SESSION_TOKEN);
 
+      expect(qrRepo.consumeApproved).toHaveBeenCalledWith(
+        SESSION_ID,
+        SESSION_TOKEN,
+      );
       expect(result.user).toEqual({
         id: USUARIO_ID,
         email: 'ana@example.com',
@@ -112,10 +129,32 @@ describe('QrLoginService', () => {
       expect(result.token).toBe('jwt-de-prueba');
     });
 
+    it('entrega el JWT una sola vez: la segunda poll queda sin token', async () => {
+      const aprobada = buildSesion({
+        status: 'approved',
+        usuario_id: USUARIO_ID,
+      });
+      qrRepo.findById.mockResolvedValue(aprobada);
+      qrRepo.consumeApproved
+        .mockResolvedValueOnce(aprobada)
+        .mockResolvedValueOnce(null);
+      usersRepo.findById.mockResolvedValue(buildUsuario());
+      authService.signToken.mockReturnValue('jwt-de-prueba');
+
+      const primera = await service.getStatus(SESSION_ID, SESSION_TOKEN);
+      const segunda = await service.getStatus(SESSION_ID, SESSION_TOKEN);
+
+      expect(primera.token).toBe('jwt-de-prueba');
+      expect(segunda.token).toBeNull();
+      expect(segunda.user).toBeNull();
+      expect(segunda.status).toBe('expired');
+      expect(usersRepo.findById).toHaveBeenCalledTimes(1);
+    });
+
     it('no devuelve JWT mientras la sesion esta pendiente', async () => {
       qrRepo.findById.mockResolvedValue(buildSesion());
 
-      const result = await service.getStatus(SESSION_ID);
+      const result = await service.getStatus(SESSION_ID, SESSION_TOKEN);
 
       expect(result.token).toBeNull();
     });
@@ -123,9 +162,25 @@ describe('QrLoginService', () => {
     it('lanza NotFoundException si la sesion no existe', async () => {
       qrRepo.findById.mockResolvedValue(null);
 
-      await expect(service.getStatus('no-existe')).rejects.toBeInstanceOf(
+      await expect(
+        service.getStatus('no-existe', SESSION_TOKEN),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lanza NotFoundException si falta el token del QR', async () => {
+      qrRepo.findById.mockResolvedValue(buildSesion());
+
+      await expect(service.getStatus(SESSION_ID, '')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+
+    it('lanza NotFoundException si el token del QR no coincide', async () => {
+      qrRepo.findById.mockResolvedValue(buildSesion());
+
+      await expect(
+        service.getStatus(SESSION_ID, 'otro-token'),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

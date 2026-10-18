@@ -182,7 +182,7 @@ describe('Estacionamientos (e2e)', () => {
 
     it('da 404 si la playa no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/estacionamientos/11111111-1111-1111-1111-111111111111')
+        .get('/api/estacionamientos/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin));
 
       expect(response.status).toBe(404);
@@ -389,7 +389,7 @@ describe('Estacionamientos (e2e)', () => {
 
     it('da 404 si la playa no existe', async () => {
       const response = await request(contexto.server)
-        .patch('/api/estacionamientos/11111111-1111-1111-1111-111111111111')
+        .patch('/api/estacionamientos/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin))
         .send({ nombre: 'Fantasma' });
 
@@ -437,7 +437,7 @@ describe('Estacionamientos (e2e)', () => {
 
     it('da 404 si la playa no existe', async () => {
       const response = await request(contexto.server)
-        .delete('/api/estacionamientos/11111111-1111-1111-1111-111111111111')
+        .delete('/api/estacionamientos/11111111-1111-4111-8111-111111111111')
         .set('Cookie', cookieDe(admin));
 
       expect(response.status).toBe(404);

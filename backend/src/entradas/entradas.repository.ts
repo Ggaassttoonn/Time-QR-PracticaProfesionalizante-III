@@ -74,6 +74,7 @@ export class EntradasRepository {
     filters: {
       evento_id?: string;
       titular_id?: string;
+      organizador_id?: string;
       status?: EntradaStatus;
     } = {},
   ): Promise<Entrada[]> {
@@ -83,6 +84,12 @@ export class EntradasRepository {
     if (filters.evento_id) {
       values.push(filters.evento_id);
       conditions.push(`evento_id = $${values.length}`);
+    }
+    if (filters.organizador_id) {
+      values.push(filters.organizador_id);
+      conditions.push(
+        `evento_id IN (SELECT id FROM eventos WHERE organizador_id = $${values.length})`,
+      );
     }
     if (filters.titular_id) {
       values.push(filters.titular_id);
@@ -183,15 +190,35 @@ export class EntradasRepository {
     });
   }
 
-  async expirar(id: string, operador_id: string): Promise<Entrada> {
+  async expirar(
+    id: string,
+    operador_id: string,
+  ): Promise<{ entrada: Entrada; yaEstabaUsada: boolean }> {
     return transaction(this.pool, async (client: PoolClient) => {
+      const entradaRes = await client.query<Entrada>(
+        'SELECT * FROM entradas WHERE id = $1 FOR UPDATE',
+        [id],
+      );
+      if (entradaRes.rows.length === 0) {
+        throw new Error('ENTRADA_NO_ENCONTRADA');
+      }
+      const entrada = entradaRes.rows[0];
+
+      // No se pisa el estado 'usada': conserva la evidencia del acceso y las
+      // metricas de asistencia.
+      if (entrada.status === 'usada') {
+        await client.query(
+          `INSERT INTO accesos (entrada_id, evento_id, operador_id, resultado, detalle)
+           VALUES ($1, $2, $3, 'usada', 'No se puede expirar una entrada ya usada')`,
+          [entrada.id, entrada.evento_id, operador_id],
+        );
+        return { entrada, yaEstabaUsada: true };
+      }
+
       const updateRes = await client.query<Entrada>(
         `UPDATE entradas SET status = 'expirada' WHERE id = $1 RETURNING *`,
         [id],
       );
-      if (updateRes.rows.length === 0) {
-        throw new Error('ENTRADA_NO_ENCONTRADA');
-      }
       const updated = updateRes.rows[0];
 
       await client.query(
@@ -200,7 +227,7 @@ export class EntradasRepository {
         [updated.id, updated.evento_id, operador_id],
       );
 
-      return updated;
+      return { entrada: updated, yaEstabaUsada: false };
     });
   }
 }

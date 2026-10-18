@@ -83,17 +83,26 @@ describe('QR-login (e2e)', () => {
   });
 
   describe('GET /api/qr-login/:id', () => {
-    it('devuelve la sesion pendiente sin usuario', async () => {
+    /** La PC conoce el token del QR solo via approveUrl (no se expone en el cuerpo). */
+    async function crearSesion(): Promise<{ id: string; token: string }> {
       const creada = await request(contexto.server)
         .post('/api/qr-login')
         .expect(201);
+      const token = new URL(creada.body.approveUrl).searchParams.get(
+        'token',
+      ) as string;
+      return { id: creada.body.id, token };
+    }
+
+    it('devuelve la sesion pendiente sin usuario', async () => {
+      const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${creada.body.id}`)
+        .get(`/api/qr-login/${sesion.id}?token=${sesion.token}`)
         .expect(200);
 
       expect(response.body).toEqual({
-        id: creada.body.id,
+        id: sesion.id,
         status: 'pending',
         expiresAt: expect.any(String),
         user: null,
@@ -104,7 +113,27 @@ describe('QR-login (e2e)', () => {
 
     it('devuelve 404 si la sesion no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/qr-login/11111111-1111-4111-8111-111111111111')
+        .get('/api/qr-login/11111111-1111-4111-8111-111111111111?token=abc')
+        .expect(404);
+
+      expect(response.body.error).toBe('Sesion no encontrada');
+    });
+
+    it('devuelve 404 si falta el token del QR (no exponer la sesion por id)', async () => {
+      const sesion = await crearSesion();
+
+      const response = await request(contexto.server)
+        .get(`/api/qr-login/${sesion.id}`)
+        .expect(404);
+
+      expect(response.body.error).toBe('Sesion no encontrada');
+    });
+
+    it('devuelve 404 si el token del QR no coincide', async () => {
+      const sesion = await crearSesion();
+
+      const response = await request(contexto.server)
+        .get(`/api/qr-login/${sesion.id}?token=token-que-no-corresponde`)
         .expect(404);
 
       expect(response.body.error).toBe('Sesion no encontrada');
@@ -112,7 +141,9 @@ describe('QR-login (e2e)', () => {
 
     it('devuelve 400 con un id mal formado', async () => {
       // ParseUUIDPipe rechaza el id antes de llegar al service.
-      await request(contexto.server).get('/api/qr-login/abc').expect(400);
+      await request(contexto.server)
+        .get('/api/qr-login/abc?token=x')
+        .expect(400);
     });
   });
 
@@ -162,7 +193,7 @@ describe('QR-login (e2e)', () => {
       expect(response.text).toContain('Sesion confirmada');
     });
 
-    it('la PC ve la sesion aprobada con el usuario autenticado', async () => {
+    it('la PC ve la sesion aprobada con el usuario autenticado y su JWT', async () => {
       const sesion = await crearSesion();
 
       await request(contexto.server)
@@ -172,10 +203,11 @@ describe('QR-login (e2e)', () => {
         .expect(200);
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`)
+        .get(`/api/qr-login/${sesion.id}?token=${sesion.token}`)
         .expect(200);
 
       expect(response.body.status).toBe('approved');
+      expect(response.body.token).toEqual(expect.any(String));
       expect(response.body.user).toEqual({
         id: participant.id,
         email: 'part@example.com',
@@ -183,6 +215,28 @@ describe('QR-login (e2e)', () => {
         rol: 'participant',
       });
       expect(response.body.user).not.toHaveProperty('password_hash');
+    });
+
+    it('entrega el JWT una sola vez: la segunda poll queda invalidada', async () => {
+      const sesion = await crearSesion();
+
+      await request(contexto.server)
+        .get(
+          `/api/qr-login/${sesion.id}/approve?token=${sesion.token}&auth_token=${tokenPara(participant)}`,
+        )
+        .expect(200);
+
+      const primera = await request(contexto.server)
+        .get(`/api/qr-login/${sesion.id}?token=${sesion.token}`)
+        .expect(200);
+      const segunda = await request(contexto.server)
+        .get(`/api/qr-login/${sesion.id}?token=${sesion.token}`)
+        .expect(200);
+
+      expect(primera.body.token).toEqual(expect.any(String));
+      expect(segunda.body.token).toBeNull();
+      expect(segunda.body.user).toBeNull();
+      expect(segunda.body.status).toBe('expired');
     });
 
     it('responde HTML de error si el token de la sesion no coincide', async () => {
@@ -237,13 +291,16 @@ describe('QR-login (e2e)', () => {
       const creada = await request(contexto.server)
         .post('/api/qr-login')
         .expect(201);
+      const token = new URL(creada.body.approveUrl).searchParams.get(
+        'token',
+      ) as string;
       const sesion = contexto.pool.sesiones_qr.find(
         (s) => s.id === creada.body.id,
       );
       sesion!.expires_at = new Date(Date.now() - 1000);
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${creada.body.id}`)
+        .get(`/api/qr-login/${creada.body.id}?token=${token}`)
         .expect(200);
 
       expect(response.body.status).toBe('expired');

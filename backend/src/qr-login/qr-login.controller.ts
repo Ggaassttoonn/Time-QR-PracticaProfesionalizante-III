@@ -49,8 +49,9 @@ export class QrLoginController {
   @Get(':id')
   async getStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('token') token?: string,
   ) {
-    return this.qrLoginService.getStatus(id);
+    return this.qrLoginService.getStatus(id, token ?? '');
   }
 
   @Get(':id/approve')

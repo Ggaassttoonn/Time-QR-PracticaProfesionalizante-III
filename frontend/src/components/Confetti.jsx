@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const PALETTE = [
   '#ffffff',
@@ -38,6 +38,13 @@ function makePieces(count) {
  */
 export default function Confetti({ active, count = 90, duration = 3400, onDone }) {
   const [pieces, setPieces] = useState([])
+  // onDone es normalmente una arrow inline: si entrase en las deps del
+  // effect, cada re-render del padre (p.ej. el parallax de mouse)
+  // reiniciaria el timer y regeneraria las piezas.
+  const onDoneRef = useRef(onDone)
+  useEffect(() => {
+    onDoneRef.current = onDone
+  })
 
   useEffect(() => {
     if (!active) return
@@ -45,10 +52,10 @@ export default function Confetti({ active, count = 90, duration = 3400, onDone }
     setPieces(makePieces(count))
     const t = setTimeout(() => {
       setPieces([])
-      onDone?.()
+      onDoneRef.current?.()
     }, duration)
     return () => clearTimeout(t)
-  }, [active, count, duration, onDone])
+  }, [active, count, duration])
 
   if (!active || pieces.length === 0) return null
 
