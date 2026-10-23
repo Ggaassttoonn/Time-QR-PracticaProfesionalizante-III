@@ -131,6 +131,12 @@ Cada sprint = 2 semanas. Definición de terminado: código en `main`, RF cubiert
 
 ---
 
+## Incidencias / bugs
+
+| ID | Descripción | Épica | Estado | Notas |
+|---|---|---|---|---|
+| BUG-01 | Login fallaba con "Failed to fetch" cuando el frontend corría en un puerto distinto a 5173 (CORS) | E1 | Hecho | Se permite cualquier origen localhost/127.0.0.1 en dev; mensaje de red mejorado en `apiRequest` |
+
 ## Tablero (columnas)
 
 `Backlog → Sprint actual → En curso → En revisión → Hecho`

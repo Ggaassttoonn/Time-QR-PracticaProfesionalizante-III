@@ -1,12 +1,15 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { EstacionamientosRepository } from './estacionamientos.repository';
 import { CreateEstacionamientoDto } from './dto/create-estacionamiento.dto';
 import { UpdateEstacionamientoDto } from './dto/update-estacionamiento.dto';
+import { QrService } from '../qr/qr.service';
 import { Usuario, EstacionamientoEstado } from '../common/domain.types';
 import { hasRole } from '../common/helpers/roles.helper';
 
@@ -14,6 +17,7 @@ import { hasRole } from '../common/helpers/roles.helper';
 export class EstacionamientosService {
   constructor(
     private readonly estacionamientosRepository: EstacionamientosRepository,
+    @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
   async list(estado?: EstacionamientoEstado, search?: string) {
@@ -99,5 +103,89 @@ export class EstacionamientosService {
       throw error;
     }
     return { id };
+  }
+
+  async getQr(id: string, origin: string) {
+    const estacionamiento = await this.getById(id);
+    const capacidad = Number(estacionamiento.capacidad);
+    const ocupados = Number(estacionamiento.ocupados);
+    const libres = Math.max(capacidad - ocupados, 0);
+    const url = this.qrService.buildEstacionamientoUrl(
+      origin,
+      estacionamiento.id,
+    );
+    const [qrDataUrl, svg] = await Promise.all([
+      this.qrService.generateDataUrl(url),
+      this.qrService.generateSvg(url),
+    ]);
+    return {
+      estacionamiento,
+      libres,
+      url,
+      qrDataUrl,
+      svg,
+    };
+  }
+
+  async getQrBuffer(id: string, origin: string): Promise<Buffer> {
+    const estacionamiento = await this.getById(id);
+    const url = this.qrService.buildEstacionamientoUrl(
+      origin,
+      estacionamiento.id,
+    );
+    return this.qrService.generatePngBuffer(url);
+  }
+
+  async validarQr(
+    user: Usuario,
+    id: string,
+    accion: 'ingreso' | 'egreso' = 'ingreso',
+  ) {
+    if (!hasRole(user, 'admin', 'organizer', 'staff')) {
+      throw new ForbiddenException('No autorizado');
+    }
+    const estacionamiento = await this.getById(id);
+    if (estacionamiento.estado === 'cerrado') {
+      throw new ConflictException('El estacionamiento esta cerrado');
+    }
+
+    const capacidad = Number(estacionamiento.capacidad);
+    const ocupados = Number(estacionamiento.ocupados);
+
+    if (accion === 'ingreso') {
+      if (estacionamiento.estado === 'lleno' || ocupados >= capacidad) {
+        throw new ConflictException(
+          'El estacionamiento no tiene lugares disponibles',
+        );
+      }
+      const nuevosOcupados = ocupados + 1;
+      const nuevoEstado: EstacionamientoEstado =
+        nuevosOcupados >= capacidad ? 'lleno' : 'disponible';
+      const actualizado = await this.estacionamientosRepository.update(id, {
+        ocupados: nuevosOcupados,
+        estado: nuevoEstado,
+      });
+      return {
+        estacionamiento: actualizado,
+        accion: 'ingreso' as const,
+        libres: Math.max(capacidad - nuevosOcupados, 0),
+      };
+    }
+
+    if (ocupados <= 0) {
+      throw new ConflictException('No hay vehiculos registrados para egreso');
+    }
+    const nuevosOcupados = ocupados - 1;
+    const nuevoEstado: EstacionamientoEstado =
+      nuevosOcupados >= capacidad ? 'lleno' : 'disponible';
+    const actualizado = await this.estacionamientosRepository.update(id, {
+      ocupados: nuevosOcupados,
+      estado: nuevoEstado,
+    });
+    return {
+      estacionamiento: actualizado,
+      accion: 'egreso' as const,
+      libres: Math.max(capacidad - nuevosOcupados, 0),
+    };
   }
 }

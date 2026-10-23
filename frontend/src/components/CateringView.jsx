@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
-import { listCatering } from '../api/client'
+import Confetti from './Confetti'
+import { listCatering, fetchCateringQr, validarCateringQr } from '../api/client'
 import './styles/dashboard.css'
+import './styles/premium.css'
 import './styles/god.css'
 
 const NAV = [
@@ -20,6 +23,111 @@ const formatPrecio = (precio) =>
     maximumFractionDigits: 2,
   })}`
 
+function CateringQrModal({ item, canValidate, onClose, onValidated }) {
+  const [qrData, setQrData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [validating, setValidating] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    // oxlint-disable-next-line react/set-state-in-effect
+    setLoading(true)
+    fetchCateringQr(item.id)
+      .then((res) => {
+        if (alive) setQrData(res)
+      })
+      .catch(async () => {
+        const fallbackUrl = `${window.location.origin}/catering/${item.id}`
+        const qrDataUrl = await QRCode.toDataURL(fallbackUrl, {
+          width: 320,
+          margin: 1,
+          color: { dark: '#1f4638', light: '#ffffff' },
+        })
+        if (alive) {
+          setQrData({
+            catering: item,
+            eventName: '',
+            url: fallbackUrl,
+            qrDataUrl,
+          })
+        }
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [item])
+
+  async function handleValidate() {
+    setValidating(true)
+    setError('')
+    setMessage('')
+    try {
+      const res = await validarCateringQr(item.id)
+      setMessage(`QR validado correctamente${res.eventName ? ` · ${res.eventName}` : ''}`)
+      onValidated?.()
+    } catch (err) {
+      setError(err.message || 'No se pudo validar el QR de catering')
+    } finally {
+      setValidating(false)
+    }
+  }
+
+  return (
+    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`QR de ${item.nombre}`}>
+      <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 400 }}>
+        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">
+          ✕
+        </button>
+        <span className="catering__tag" style={{ display: 'inline-block', marginBottom: 8 }}>
+          {item.categoria}
+        </span>
+        <h3 className="event-edit-modal__title">{item.nombre}</h3>
+        <p className="event-edit-modal__name">
+          {qrData?.eventName ? `${qrData.eventName} · ` : ''}
+          {formatPrecio(item.precio)}
+        </p>
+
+        <div style={{ display: 'grid', placeItems: 'center', margin: '14px 0' }}>
+          <div className="qr-box glow strong" style={{ width: 230, height: 230 }}>
+            {loading || !qrData?.qrDataUrl ? (
+              <span style={{ color: '#22302b' }}>Generando QR…</span>
+            ) : (
+              <>
+                <img src={qrData.qrDataUrl} alt={`QR de ${item.nombre}`} />
+                <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+                <span className="qr-scanline" aria-hidden="true" />
+              </>
+            )}
+          </div>
+        </div>
+
+        {qrData?.url && (
+          <p style={{ fontSize: 12, color: 'var(--text-soft)', wordBreak: 'break-all' }}>{qrData.url}</p>
+        )}
+
+        {message && <p style={{ color: 'var(--ok)', fontSize: 13, fontWeight: 600 }}>{message}</p>}
+        {error && <p className="event-edit-modal__error">{error}</p>}
+
+        <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
+          {canValidate && item.activo && (
+            <button type="button" className="confirm-btn" onClick={handleValidate} disabled={validating}>
+              {validating ? 'Validando…' : 'Validar consumo QR'}
+            </button>
+          )}
+          <button type="button" className="cancel-btn" onClick={onClose}>
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function CateringView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
@@ -30,6 +138,10 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selectedQrItem, setSelectedQrItem] = useState(null)
+  const [celebrate, setCelebrate] = useState(false)
+
+  const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
 
   const load = useCallback(async () => {
     setError('')
@@ -61,6 +173,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
   return (
     <main className="dash-wrap">
+      <Confetti active={celebrate} count={90} onDone={() => setCelebrate(false)} />
       <div className="dash-bg" aria-hidden="true">
         <span className="rondel rondel-1" />
         <span className="rondel rondel-2" />
@@ -90,7 +203,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
       <section className="catering catering--page" aria-label="Catalogo de catering">
         <div className="catering__head">
           <h2 className="catering__title">Catering</h2>
-          <p className="catering__sub">Catalogo maestro — cada evento ofrece su propia seleccion</p>
+          <p className="catering__sub">Catalogo maestro — cada evento ofrece su propia seleccion y QR de consumo</p>
         </div>
 
         <div className="catering__stats">
@@ -123,11 +236,29 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
+                <div className="catering__actions">
+                  <button
+                    type="button"
+                    className="event-edit-btn"
+                    onClick={() => setSelectedQrItem(item)}
+                  >
+                    Ver QR
+                  </button>
+                </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      {selectedQrItem && (
+        <CateringQrModal
+          item={selectedQrItem}
+          canValidate={canValidate}
+          onClose={() => setSelectedQrItem(null)}
+          onValidated={() => setCelebrate(true)}
+        />
+      )}
     </main>
   )
 }

@@ -1,6 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
+import Confetti from './Confetti'
+import {
+  listEstacionamientos,
+  createEstacionamiento,
+  updateEstacionamiento,
+  deleteEstacionamiento,
+  fetchEstacionamientoQr,
+  validarEstacionamientoQr,
+} from '../api/client'
 import './styles/dashboard.css'
+import './styles/premium.css'
 import './styles/god.css'
 
 const NAV = [
@@ -16,6 +27,8 @@ const NAV = [
 const STORAGE_KEY = 'timeqr_estacionamientos'
 const EMPTY_FORM = { nombre: '', lugar: '', capacidad: '', precio: '', estado: 'disponible' }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 function loadInitial() {
   const SEED = [
     { id: 'playa-norte', nombre: 'Playa Norte', lugar: 'Av. Principal 123', capacidad: 120, ocupados: 35, precio: 2500, estado: 'disponible' },
@@ -24,7 +37,6 @@ function loadInitial() {
   ]
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    // JSON.parse puede devolver null u otro tipo: si no es array, se ignora.
     if (raw) {
       const parsed = JSON.parse(raw)
       if (Array.isArray(parsed)) return parsed
@@ -33,6 +45,159 @@ function loadInitial() {
     // almacenamiento corrupto: se cae al seed
   }
   return SEED
+}
+
+function EstacionamientoQrModal({ item, canValidate, onClose, onUpdated }) {
+  const [qrData, setQrData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [feedback, setFeedback] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    // oxlint-disable-next-line react/set-state-in-effect
+    setLoading(true)
+
+    const fallback = async () => {
+      const url = `${window.location.origin}/estacionamientos/${item.id}`
+      const qrDataUrl = await QRCode.toDataURL(url, {
+        width: 320,
+        margin: 1,
+        color: { dark: '#1f4638', light: '#ffffff' },
+      })
+      if (alive) {
+        setQrData({
+          estacionamiento: item,
+          libres: Math.max(Number(item.capacidad || 0) - Number(item.ocupados || 0), 0),
+          url,
+          qrDataUrl,
+        })
+      }
+    }
+
+    if (UUID_REGEX.test(String(item.id))) {
+      fetchEstacionamientoQr(item.id)
+        .then((res) => {
+          if (alive) setQrData(res)
+        })
+        .catch(fallback)
+        .finally(() => {
+          if (alive) setLoading(false)
+        })
+    } else {
+      fallback().finally(() => {
+        if (alive) setLoading(false)
+      })
+    }
+
+    return () => {
+      alive = false
+    }
+  }, [item])
+
+  async function handleValidarAccion(accion) {
+    setBusy(true)
+    setError('')
+    setFeedback('')
+    try {
+      if (UUID_REGEX.test(String(item.id))) {
+        const res = await validarEstacionamientoQr(item.id, accion)
+        setQrData((prev) =>
+          prev
+            ? {
+                ...prev,
+                estacionamiento: res.estacionamiento,
+                libres: res.libres,
+              }
+            : prev,
+        )
+        setFeedback(`QR ${accion} registrado · Libres: ${res.libres}`)
+        onUpdated?.(res.estacionamiento)
+      } else {
+        // Modo local fallback
+        const cap = Number(item.capacidad || 0)
+        const cur = Number(qrData?.estacionamiento?.ocupados ?? item.ocupados ?? 0)
+        if (accion === 'ingreso' && cur >= cap) {
+          throw new Error('La playa ya alcanzó su capacidad máxima')
+        }
+        const nextOcupados = accion === 'ingreso' ? Math.min(cap, cur + 1) : Math.max(0, cur - 1)
+        const nextEstado = nextOcupados >= cap ? 'lleno' : 'disponible'
+        const updated = { ...item, ocupados: nextOcupados, estado: nextEstado }
+        const libres = Math.max(cap - nextOcupados, 0)
+        setQrData((prev) => (prev ? { ...prev, estacionamiento: updated, libres } : prev))
+        setFeedback(`QR ${accion} registrado · Libres: ${libres}`)
+        onUpdated?.(updated)
+      }
+    } catch (err) {
+      setError(err.message || 'No se pudo validar el QR de estacionamiento')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const currentEst = qrData?.estacionamiento ?? item
+  const libres =
+    qrData?.libres ?? Math.max(Number(currentEst.capacidad || 0) - Number(currentEst.ocupados || 0), 0)
+
+  return (
+    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`QR de ${currentEst.nombre}`}>
+      <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 420 }}>
+        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">
+          ✕
+        </button>
+        <span className="catering__tag" style={{ display: 'inline-block', marginBottom: 8 }}>
+          {currentEst.estado}
+        </span>
+        <h3 className="event-edit-modal__title">{currentEst.nombre}</h3>
+        <p className="event-edit-modal__name">
+          {currentEst.lugar} · Libres: <b>{libres}</b> / {currentEst.capacidad}
+        </p>
+
+        <div style={{ display: 'grid', placeItems: 'center', margin: '14px 0' }}>
+          <div className="qr-box glow strong" style={{ width: 230, height: 230 }}>
+            {loading || !qrData?.qrDataUrl ? (
+              <span style={{ color: '#22302b' }}>Generando QR…</span>
+            ) : (
+              <>
+                <img src={qrData.qrDataUrl} alt={`QR de ${currentEst.nombre}`} />
+                <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+                <span className="qr-scanline" aria-hidden="true" />
+              </>
+            )}
+          </div>
+        </div>
+
+        {qrData?.url && (
+          <p style={{ fontSize: 12, color: 'var(--text-soft)', wordBreak: 'break-all' }}>{qrData.url}</p>
+        )}
+
+        {feedback && <p style={{ color: 'var(--ok)', fontSize: 13, fontWeight: 600 }}>{feedback}</p>}
+        {error && <p className="event-edit-modal__error">{error}</p>}
+
+        {canValidate && (
+          <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="confirm-btn"
+              disabled={busy || currentEst.estado === 'cerrado'}
+              onClick={() => handleValidarAccion('ingreso')}
+            >
+              Registrar ingreso QR
+            </button>
+            <button
+              type="button"
+              className="cancel-btn"
+              disabled={busy || Number(currentEst.ocupados || 0) <= 0}
+              onClick={() => handleValidarAccion('egreso')}
+            >
+              Registrar egreso QR
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function EstacionamientosView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
@@ -46,6 +211,26 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
+  const [selectedQrPlaya, setSelectedQrPlaya] = useState(null)
+  const [celebrate, setCelebrate] = useState(false)
+
+  const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
+
+  const fetchFromBackend = useCallback(async () => {
+    try {
+      const res = await listEstacionamientos()
+      if (Array.isArray(res?.estacionamientos) && res.estacionamientos.length > 0) {
+        setItems(res.estacionamientos)
+      }
+    } catch {
+      // mantiene el estado local
+    }
+  }, [])
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    fetchFromBackend()
+  }, [fetchFromBackend])
 
   useEffect(() => {
     try {
@@ -78,31 +263,48 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!form.nombre.trim() || !form.lugar.trim() || !form.capacidad) return
+    const payload = {
+      nombre: form.nombre.trim(),
+      lugar: form.lugar.trim(),
+      capacidad: Number(form.capacidad),
+      precio: Number(form.precio || 0),
+      estado: form.estado,
+    }
     if (editingId) {
+      if (UUID_REGEX.test(String(editingId))) {
+        try {
+          const { estacionamiento } = await updateEstacionamiento(editingId, payload)
+          setItems((prev) => prev.map((i) => (i.id === editingId ? estacionamiento : i)))
+          setEditingId(null)
+          setForm(EMPTY_FORM)
+          return
+        } catch {
+          // fallback local
+        }
+      }
       setItems((prev) =>
-        prev.map((i) =>
-          i.id === editingId
-            ? { ...i, nombre: form.nombre.trim(), lugar: form.lugar.trim(), capacidad: Number(form.capacidad), precio: Number(form.precio || 0), estado: form.estado }
-            : i,
-        ),
+        prev.map((i) => (i.id === editingId ? { ...i, ...payload } : i)),
       )
       setEditingId(null)
     } else {
-      setItems((prev) => [
-        ...prev,
-        {
-          id: `playa-${Date.now()}`,
-          nombre: form.nombre.trim(),
-          lugar: form.lugar.trim(),
-          capacidad: Number(form.capacidad),
-          ocupados: 0,
-          precio: Number(form.precio || 0),
-          estado: form.estado,
-        },
-      ])
+      try {
+        const { estacionamiento } = await createEstacionamiento(payload)
+        setItems((prev) => [estacionamiento, ...prev])
+        setForm(EMPTY_FORM)
+        return
+      } catch {
+        setItems((prev) => [
+          ...prev,
+          {
+            id: `playa-${Date.now()}`,
+            ...payload,
+            ocupados: 0,
+          },
+        ])
+      }
     }
     setForm(EMPTY_FORM)
   }
@@ -118,7 +320,14 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     })
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
+    if (UUID_REGEX.test(String(id))) {
+      try {
+        await deleteEstacionamiento(id)
+      } catch {
+        // continuar con borrado local
+      }
+    }
     setItems((prev) => prev.filter((i) => i.id !== id))
     if (editingId === id) {
       setEditingId(null)
@@ -128,6 +337,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
   return (
     <main className="dash-wrap">
+      <Confetti active={celebrate} count={90} onDone={() => setCelebrate(false)} />
       <div className="dash-bg" aria-hidden="true">
         <span className="rondel rondel-1" />
         <span className="rondel rondel-2" />
@@ -157,7 +367,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       <section className="catering catering--page" aria-label="Estacionamientos">
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
-          <p className="catering__sub">Gestión de playas y cupos por evento — categoría principal del panel</p>
+          <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
         </div>
 
         <div className="catering__stats">
@@ -251,6 +461,13 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
                   $ {Number(item.precio ?? 0).toLocaleString('es-AR')}
                 </p>
                 <div className="catering__actions">
+                  <button
+                    type="button"
+                    className="event-edit-btn"
+                    onClick={() => setSelectedQrPlaya(item)}
+                  >
+                    Ver QR
+                  </button>
                   <button type="button" className="event-edit-btn" onClick={() => handleEdit(item)}>
                     Editar
                   </button>
@@ -263,6 +480,19 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           })}
         </div>
       </section>
+
+      {selectedQrPlaya && (
+        <EstacionamientoQrModal
+          item={selectedQrPlaya}
+          canValidate={canValidate}
+          onClose={() => setSelectedQrPlaya(null)}
+          onUpdated={(updated) => {
+            setCelebrate(true)
+            setItems((prev) => prev.map((it) => (it.id === updated.id ? updated : it)))
+            setSelectedQrPlaya(updated)
+          }}
+        />
+      )}
     </main>
   )
 }

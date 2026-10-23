@@ -1,6 +1,6 @@
 const API_BASE = '/api'
 
-function getToken() {
+export function getToken() {
   try {
     const session = localStorage.getItem('timeqr_session')
     return session ? JSON.parse(session).token : null
@@ -43,10 +43,17 @@ export async function apiRequest(path, options = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  })
+  let res
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers,
+    })
+  } catch (err) {
+    throw new Error(
+      'No se pudo conectar con el servidor. Verificá que el backend esté corriendo y que no haya bloqueos de red/CORS.',
+    )
+  }
 
   const data = await res.json().catch(() => null)
 
@@ -105,6 +112,123 @@ export async function listEntradas({ eventoId, status } = {}) {
 
 export async function createEntrada(eventoId) {
   return apiRequest(`/eventos/${eventoId}/entradas`, { method: 'POST' })
+}
+
+export async function fetchEntradaByToken(token) {
+  return apiRequest(`/entrada/${token}`)
+}
+
+export async function fetchEntradaQr(token) {
+  return apiRequest(`/entrada/${token}/qr`)
+}
+
+export async function usarEntrada(token) {
+  return apiRequest(`/entrada/${token}/usar`, { method: 'POST' })
+}
+
+export async function expirarEntrada(token) {
+  return apiRequest(`/entrada/${token}/expirar`, { method: 'POST' })
+}
+
+export async function createQrLoginSession() {
+  return apiRequest('/qr-login', { method: 'POST' })
+}
+
+export async function pollQrLoginSession(id, token) {
+  const params = new URLSearchParams()
+  if (token) params.set('token', token)
+  const qs = params.toString()
+  return apiRequest(`/qr-login/${id}${qs ? `?${qs}` : ''}`)
+}
+
+export async function fetchQrLoginQr(id, token) {
+  const params = new URLSearchParams()
+  if (token) params.set('token', token)
+  const qs = params.toString()
+  return apiRequest(`/qr-login/${id}/qr${qs ? `?${qs}` : ''}`)
+}
+
+export async function approveQrLoginSession(id, token, authToken) {
+  const jwt = authToken || getToken()
+  return apiRequest(`/qr-login/${id}/approve`, {
+    method: 'POST',
+    headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
+    body: JSON.stringify({ token, auth_token: jwt }),
+  })
+}
+
+export async function fetchCateringQr(id) {
+  return apiRequest(`/catering/${id}/qr`)
+}
+
+export async function validarCateringQr(id) {
+  return apiRequest(`/catering/${id}/validar-qr`, { method: 'POST' })
+}
+
+export async function listEstacionamientos({ estado, search } = {}) {
+  const params = new URLSearchParams()
+  if (estado) params.set('estado', estado)
+  if (search) params.set('search', search)
+  const qs = params.toString()
+  return apiRequest(`/estacionamientos${qs ? `?${qs}` : ''}`)
+}
+
+export async function createEstacionamiento(payload) {
+  return apiRequest('/estacionamientos', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateEstacionamiento(id, payload) {
+  return apiRequest(`/estacionamientos/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteEstacionamiento(id) {
+  return apiRequest(`/estacionamientos/${id}`, { method: 'DELETE' })
+}
+
+export async function fetchEstacionamientoQr(id) {
+  return apiRequest(`/estacionamientos/${id}/qr`)
+}
+
+export async function validarEstacionamientoQr(id, accion = 'ingreso') {
+  return apiRequest(`/estacionamientos/${id}/validar-qr`, {
+    method: 'POST',
+    body: JSON.stringify({ accion }),
+  })
+}
+
+export async function generarQrCustom(payload) {
+  return apiRequest('/qr/generar', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function verificarCodigoQr(code) {
+  return apiRequest('/qr/verificar', {
+    method: 'POST',
+    body: JSON.stringify({ code }),
+  })
+}
+
+export async function escanearCodigoQr(code, accion) {
+  return apiRequest('/qr/escanear', {
+    method: 'POST',
+    body: JSON.stringify(accion ? { code, accion } : { code }),
+  })
+}
+
+export async function fetchEventoAccesos(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/accesos`)
+}
+
+export async function fetchEventoStats(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/stats`)
 }
 
 export async function listCatering({ eventoId, categoria } = {}) {

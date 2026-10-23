@@ -4,11 +4,13 @@ import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
 import { SHANE_IMAGES } from './shaneImages'
-import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento } from '../api/client'
+import { renderEntranceQr } from '../hooks/useEntradaQr'
+import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento, createEntrada } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
 import './styles/repeating.css'
+import './styles/eventoCard.css'
 
 const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
@@ -231,7 +233,7 @@ function CreateEventoModal({ onClose, onCreated }) {
   )
 }
 
-function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {} }) {
+function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {}, onNavigate = null }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
@@ -247,6 +249,11 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [voiceError, setVoiceError] = useState('')
   const [, setCanScrollPrev] = useState(false)
   const [, setCanScrollNext] = useState(true)
+  const [activeEventoId, setActiveEventoId] = useState('')
+  const [activeEstado, setActiveEstado] = useState('')
+  const [ticketQr, setTicketQr] = useState(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
+  const [ticketError, setTicketError] = useState('')
 
   const updateArrows = () => {
     const [prev, next] = computeArrowState(gridRef.current)
@@ -474,6 +481,10 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           return
         }
         currentItem = item
+        setActiveEventoId(item.dataset.eventoId || '')
+        setActiveEstado(item.dataset.eventoEstado || '')
+        setTicketQr(null)
+        setTicketError('')
         setPanelContent({ src, title, desc })
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
@@ -615,6 +626,21 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
   }
 
+  async function handleEmitTicket() {
+    if (!activeEventoId || ticketBusy) return
+    setTicketBusy(true)
+    setTicketError('')
+    try {
+      const { entrada } = await createEntrada(activeEventoId)
+      const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
+      setTicketQr({ entrada, url, qr: qrDataUrl })
+    } catch (err) {
+      setTicketError(err.message || 'No se pudo generar la entrada QR')
+    } finally {
+      setTicketBusy(false)
+    }
+  }
+
   async function handleDelete() {
     if (!confirmDelete) return
     setDeleting(true)
@@ -732,9 +758,73 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 role="img"
                 aria-labelledby={`shane-cap-${i}`}
                 data-evento-id={item.id ?? ''}
+                data-evento-estado={item.estado ?? ''}
                 onClick={handleItemClick}
               >
-                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})` }} />
+                <a
+                  href="#"
+                  className="yatch-card group"
+                  data-id={item.id ?? ''}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    handleItemClick(e)
+                  }}
+                >
+                  <div className="yatch-card-media">
+                    <picture>
+                      <source srcSet={item.img} type="image/avif" />
+                      <source srcSet={item.img} type="image/webp" />
+                      <img
+                        src={item.img}
+                        alt={item.title}
+                        className="yacht-card-image"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
+                  </div>
+                  <div className="yatch-card-overlay">
+                    <button
+                      type="button"
+                      className="yacht-fav-btn"
+                      aria-label="Add to Favorites"
+                      onClick={(e) => e.preventDefault()}
+                    >
+                      <span className="yacht-fav-icon">♥</span>
+                      <span className="yacht-fav-text">Add to Favorites</span>
+                    </button>
+                    <div className="yatch-card-bottom">
+                      <div className="yatch-card-info">
+                        <div className="yatch-card-location">
+                          <img
+                            src="/img/flags/hr.svg"
+                            alt=""
+                            width="24"
+                            height="24"
+                            className="yatch-card-flag"
+                          />
+                          <span>{item.desc?.split(' · ')[0] || item.desc}</span>
+                        </div>
+                        <p className="yatch-card-title">
+                          <b>{item.title}</b>
+                        </p>
+                        <p className="yatch-card-meta">{item.desc?.includes(' · ') ? item.desc.split(' · ')[1] : item.desc}</p>
+                      </div>
+                      <div className="yatch-card-price">
+                        <div className="yatch-card-price-col">
+                          <span className="yatch-card-from">from</span>
+                          <p className="yatch-card-price-row">
+                            <b className="yatch-card-price-main">90</b>
+                            <span className="yatch-card-price-side">
+                              <span className="yatch-card-price-currency">000 €</span>
+                              <small className="yatch-card-price-period">/week</small>
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </a>
                 {canEdit && item.id && canManage(item.ownerId) && (
                   <div className="event-item-actions">
                     {item.estado === 'borrador' && (
@@ -789,10 +879,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                     {item.estado}
                   </span>
                 )}
-                <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </figcaption>
               </figure>
             ))}
           </div>
@@ -838,9 +924,70 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               <div className="lolla-access">ACCESS</div>
             </div>
             <div className="lolla-footer">
-              <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
+              {activeEventoId && activeEstado === 'publicado' && user?.rol !== 'staff' ? (
+                <button
+                  type="button"
+                  className="lolla-reserva"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                  disabled={ticketBusy}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleEmitTicket()
+                  }}
+                >
+                  {ticketBusy ? 'GENERANDO QR…' : '★ OBTENER ENTRADA QR ★'}
+                </button>
+              ) : (
+                <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
+              )}
               <span className="lolla-cut">✂</span>
             </div>
+            {ticketError && (
+              <p className="event-edit-modal__error" style={{ textAlign: 'center', margin: '4px 0 0' }}>
+                {ticketError}
+              </p>
+            )}
+            {ticketQr && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: 12,
+                  borderRadius: 12,
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(184, 255, 106, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <img
+                  src={ticketQr.qr}
+                  alt="Código QR de la entrada"
+                  style={{ width: 96, height: 96, borderRadius: 10, background: '#fff', padding: 4 }}
+                />
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ fontSize: 11, color: '#b8ff6a', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Entrada emitida · {ticketQr.entrada.status}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#ccc', wordBreak: 'break-all', margin: '4px 0 8px' }}>
+                    {ticketQr.url}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    style={{ padding: '5px 12px', fontSize: 11 }}
+                    onClick={() => {
+                      apiRef.current?.close()
+                      if (onNavigate) onNavigate(`/entrada/${ticketQr.entrada.token}`)
+                      else window.location.assign(`/entrada/${ticketQr.entrada.token}`)
+                    }}
+                  >
+                    Abrir QR en puerta →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </figcaption>
       </figure>
@@ -1248,6 +1395,7 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           user={user}
           onImagenUpdated={loadEventos}
           onEventosUpdated={loadEventos}
+          onNavigate={onNavigate}
         />
 
         <TiltFooter />

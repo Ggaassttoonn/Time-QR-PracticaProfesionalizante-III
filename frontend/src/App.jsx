@@ -10,6 +10,7 @@ import EstacionamientosView from './components/EstacionamientosView'
 import CalendarioView from './components/CalendarioView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
+import QrApproveView from './components/QrApproveView'
 import CommandPalette from './components/CommandPalette'
 import './components/styles/god.css'
 
@@ -18,9 +19,21 @@ function getEntradaTokenFromPath() {
   return match ? match[1] : null
 }
 
+function getQrLoginParamsFromUrl() {
+  const match = window.location.pathname.match(/^\/qr-login\/([^/]+)/)
+  if (!match) return null
+  const params = new URLSearchParams(window.location.search)
+  return {
+    id: match[1],
+    token: params.get('token') ?? '',
+  }
+}
+
 function getRoute() {
   const token = getEntradaTokenFromPath()
   if (token) return { name: 'entrada', extra: token }
+  const qrParams = getQrLoginParamsFromUrl()
+  if (qrParams) return { name: 'qr-login', extra: qrParams }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
   if (window.location.pathname === '/catering') return { name: 'catering' }
   if (window.location.pathname === '/entradas') return { name: 'entradas' }
@@ -191,7 +204,18 @@ function App() {
 
   let view
   if (route.name === 'entrada') {
-    view = <EntranceView token={route.extra} theme={theme} />
+    view = <EntranceView token={route.extra} theme={theme} user={auth.user} onNavigate={navigate} />
+  } else if (route.name === 'qr-login') {
+    view = (
+      <QrApproveView
+        sessionId={route.extra.id}
+        qrToken={route.extra.token}
+        user={auth.user}
+        auth={auth}
+        theme={theme}
+        onNavigate={navigate}
+      />
+    )
   } else if (route.name === 'dashboard' && auth.user) {
     view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
   } else if (route.name === 'entradas' && auth.user) {
@@ -219,6 +243,7 @@ function App() {
         onSubmit={handleFormSubmit}
         onLogout={handleLogout}
         onGoDashboard={() => navigate('/dashboard')}
+        onNavigate={navigate}
         theme={theme}
       />
     )

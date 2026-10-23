@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { renderEntranceQr } from '../hooks/useEntradaQr'
+import { createEntrada } from '../api/client'
 import './styles/dashboard.css'
 import './styles/repeating.css'
 
@@ -61,12 +63,33 @@ function formatNumeroEntrada(id) {
  * Al montarlo corre la animacion de apertura. Se cierra con Escape o con
  * el boton Close, y avisa via onClose para que el padre lo desmonte.
  */
-export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose }) {
+export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, user, onNavigate }) {
   const panelRef = useRef(null)
   const imgRef = useRef(null)
   const contentRef = useRef(null)
   const closeRef = useRef(null)
   const closingRef = useRef(false)
+  const [ticketQr, setTicketQr] = useState(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
+  const [ticketError, setTicketError] = useState('')
+
+  const isRealEvento = Boolean(evento?.id) && !String(evento.id).startsWith('demo-')
+  const canEmit = isRealEvento && (evento?.estado === 'publicado' || !evento?.estado) && user?.rol !== 'staff'
+
+  async function handleEmitTicket() {
+    if (!isRealEvento || ticketBusy) return
+    setTicketBusy(true)
+    setTicketError('')
+    try {
+      const { entrada } = await createEntrada(evento.id)
+      const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
+      setTicketQr({ entrada, url, qr: qrDataUrl })
+    } catch (err) {
+      setTicketError(err.message || 'No se pudo generar la entrada QR')
+    } finally {
+      setTicketBusy(false)
+    }
+  }
 
   useEffect(() => {
     const panel = panelRef.current
@@ -239,7 +262,7 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose })
     <div className="rip dash-rip-strip rip-preview-root">
       <figure className="panel" role="img" aria-label={`Vista previa de ${nombre}`} ref={panelRef}>
         <img className="panel__img" alt="" ref={imgRef} src={imagen} />
-        <figcaption className="panel__content">
+        <figcaption className="panel__content" ref={contentRef}>
           <button
             type="button"
             className="panel__close"
@@ -285,9 +308,67 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose })
               <div className="lolla-access">ACCESS</div>
             </div>
             <div className="lolla-footer">
-              <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
+              {canEmit ? (
+                <button
+                  type="button"
+                  className="lolla-reserva"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                  disabled={ticketBusy}
+                  onClick={handleEmitTicket}
+                >
+                  {ticketBusy ? 'GENERANDO QR…' : '★ OBTENER ENTRADA QR ★'}
+                </button>
+              ) : (
+                <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
+              )}
               <span className="lolla-cut">✂</span>
             </div>
+            {ticketError && (
+              <p className="event-edit-modal__error" style={{ textAlign: 'center', margin: '4px 0 0' }}>
+                {ticketError}
+              </p>
+            )}
+            {ticketQr && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: 12,
+                  borderRadius: 12,
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(184, 255, 106, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <img
+                  src={ticketQr.qr}
+                  alt="Código QR de la entrada"
+                  style={{ width: 96, height: 96, borderRadius: 10, background: '#fff', padding: 4 }}
+                />
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ fontSize: 11, color: '#b8ff6a', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Entrada emitida · {ticketQr.entrada.status}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#ccc', wordBreak: 'break-all', margin: '4px 0 8px' }}>
+                    {ticketQr.url}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    style={{ padding: '5px 12px', fontSize: 11 }}
+                    onClick={() => {
+                      closeRef.current?.()
+                      if (onNavigate) onNavigate(`/entrada/${ticketQr.entrada.token}`)
+                      else window.location.assign(`/entrada/${ticketQr.entrada.token}`)
+                    }}
+                  >
+                    Abrir QR en puerta →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </figcaption>
       </figure>

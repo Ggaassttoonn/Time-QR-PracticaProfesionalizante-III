@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Brand from './Brand'
 import useEntradaQr from '../hooks/useEntradaQr'
+import useQrLogin from '../hooks/useQrLogin'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
 import './styles/login.css'
@@ -11,10 +12,46 @@ const PANEL_IMAGE = '/Diseños/800d96788ee9dcfc25c67c111e366b9a.jpg'
 const PANEL_IMAGE_LUEGO = '/Diseños/7fca7a85f67f079845b8b1a9f6e1da6f.jpg'
 const PANEL_IMAGE_TERCERA = '/Diseños/ca499ec402a6c13616fced0a69244c5f.jpg'
 
-export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDashboard, theme }) {
-  const { entrada, url, qr, busy, error, generar } = useEntradaQr()
+function formatCountdown(seconds) {
+  const s = Math.max(0, Number(seconds) || 0)
+  const mins = Math.floor(s / 60)
+  const rem = s % 60
+  return `${mins}:${String(rem).padStart(2, '0')}`
+}
+
+export default function LoginView({
+  mode,
+  user,
+  auth,
+  onSubmit,
+  onLogout,
+  onGoDashboard,
+  onNavigate,
+  theme,
+}) {
+  const {
+    eventos,
+    selectedEventoId,
+    setSelectedEventoId,
+    entrada,
+    url,
+    qr,
+    busy,
+    error,
+    generar,
+  } = useEntradaQr()
+
   const [celebrate, setCelebrate] = useState(false)
+  const [copied, setCopied] = useState(false)
   const mouse = useMouseParallax(8)
+
+  const qrLogin = useQrLogin({
+    onApproved: ({ token, user: approvedUser }) => {
+      auth?.acceptSession?.(token, approvedUser)
+      setCelebrate(true)
+      onGoDashboard?.()
+    },
+  })
 
   useEffect(() => {
     if (qr) {
@@ -22,6 +59,18 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
       setCelebrate(true)
     }
   }, [qr])
+
+  async function handleCopy(text) {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // ignore
+    }
+  }
+
   const {
     email,
     setEmail,
@@ -35,15 +84,28 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
     submitting,
   } = auth
 
+  const isQrLoginExpired = qrLogin.session?.status === 'expired'
+
   return (
     <main className="login-wrap">
       <Confetti active={celebrate} count={110} onDone={() => setCelebrate(false)} />
-      <div className="login-card glass" style={{ transform: `perspective(1000px) rotateY(${mouse.x * 0.08}deg) rotateX(${mouse.y * -0.08}deg)` }}>
+      <div
+        className="login-card glass"
+        style={{
+          transform: `perspective(1000px) rotateY(${mouse.x * 0.08}deg) rotateX(${mouse.y * -0.08}deg)`,
+        }}
+      >
         <section className="form-side">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <Brand />
             {theme && (
-              <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button" style={{ flexShrink: 0 }}>
+              <button
+                className="theme-toggle"
+                onClick={theme.toggle}
+                aria-label="Cambiar tema"
+                type="button"
+                style={{ flexShrink: 0 }}
+              >
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
               </button>
             )}
@@ -55,6 +117,31 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
                 <h1>¡Hola, {user.name ?? user.email}!</h1>
                 <p>Sesión iniciada correctamente.</p>
               </div>
+
+              {eventos.length > 0 && (
+                <label className="field" style={{ marginBottom: 14 }}>
+                  <span className="field-label">Evento para tu entrada</span>
+                  <select
+                    value={selectedEventoId}
+                    onChange={(e) => setSelectedEventoId(e.target.value)}
+                    style={{
+                      width: '100%',
+                      border: '1px solid var(--border)',
+                      background: 'var(--input-bg)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '12px 14px',
+                      font: 'inherit',
+                      color: 'var(--text)',
+                    }}
+                  >
+                    {eventos.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.nombre} {ev.lugar ? `· ${ev.lugar}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               <div className="demo-hint" style={{ margin: 'auto 0 28px' }}>
                 {entrada
@@ -74,7 +161,14 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
             <>
               <form className="login-form" onSubmit={onSubmit} noValidate>
                 <div className="login-actions">
-                  <button className="btn btn-primary login-action" type="submit" disabled={submitting}>
+                  <button
+                    className="btn btn-primary login-action"
+                    type="submit"
+                    disabled={submitting}
+                    onClick={() => {
+                      if (qrLogin.active) qrLogin.stop()
+                    }}
+                  >
                     <svg
                       width="20"
                       height="20"
@@ -99,7 +193,12 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
                     <span>{submitting ? 'Ingresando…' : 'Iniciar sesión'}</span>
                   </button>
 
-                  <button className="btn btn-qr login-action" type="button">
+                  <button
+                    className={`btn btn-qr login-action${qrLogin.active ? ' is-active' : ''}`}
+                    type="button"
+                    onClick={() => (qrLogin.active ? qrLogin.stop() : qrLogin.start())}
+                    aria-pressed={qrLogin.active}
+                  >
                     <svg
                       width="20"
                       height="20"
@@ -117,7 +216,7 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
                       <path d="M15 15h.01M18 15h.01M15 18h.01M18 18h.01M15 12h.01M18 12h.01" />
                       <line x1="12" y1="15" x2="12" y2="15" />
                     </svg>
-                    <span>QR Code</span>
+                    <span>{qrLogin.active ? 'Cerrar QR' : 'QR Code'}</span>
                   </button>
                 </div>
 
@@ -214,14 +313,17 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
           )}
         </section>
 
-        <aside className="qr-side" style={{ transform: `translate3d(${mouse.x * 0.3}px, ${mouse.y * 0.3}px, 0)` }}>
+        <aside
+          className="qr-side"
+          style={{ transform: `translate3d(${mouse.x * 0.3}px, ${mouse.y * 0.3}px, 0)` }}
+        >
           {mode === 'entrada' ? (
             <>
               <span className="qr-deco qr-deco-1" aria-hidden="true" />
               <span className="qr-deco qr-deco-2" aria-hidden="true" />
               <span className="qr-deco qr-deco-3" aria-hidden="true" />
 
-              <div className="qr-copy">
+              <div className="qr-copy" style={{ textAlign: 'center' }}>
                 <h2>Tu entrada</h2>
                 <p>Escaneá el código para verificar tu acceso al evento.</p>
               </div>
@@ -234,29 +336,138 @@ export default function LoginView({ mode, user, auth, onSubmit, onLogout, onGoDa
                     <span className="qr-scanline" aria-hidden="true" />
                   </>
                 ) : (
-                  <button className="btn btn-primary" onClick={generar} disabled={busy}>
+                  <button className="btn btn-primary" onClick={() => generar()} disabled={busy}>
                     {busy ? 'Generando…' : 'Generar mi entrada'}
                   </button>
                 )}
               </div>
 
               {error && !busy && (
-                <p className="form-error" role="alert" style={{ maxWidth: 260 }}>
+                <p className="form-error" role="alert" style={{ maxWidth: 260, textAlign: 'center', marginTop: 12 }}>
                   {error}
                 </p>
               )}
 
               {qr && (
-                <p
-                  style={{
-                    fontSize: 12,
-                    wordBreak: 'break-all',
-                    color: 'var(--text-soft)',
-                    maxWidth: 260,
-                  }}
-                >
-                  {url}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 14 }}>
+                  <p
+                    style={{
+                      fontSize: 12,
+                      wordBreak: 'break-all',
+                      color: 'var(--text-soft)',
+                      maxWidth: 260,
+                      textAlign: 'center',
+                      margin: 0,
+                    }}
+                  >
+                    {url}
+                  </p>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn-glass"
+                      style={{ padding: '6px 12px', fontSize: 11.5 }}
+                      onClick={() => handleCopy(url)}
+                    >
+                      {copied ? '¡Copiado!' : 'Copiar enlace'}
+                    </button>
+                    {entrada?.token && (
+                      <button
+                        type="button"
+                        className="btn-glass"
+                        style={{ padding: '6px 12px', fontSize: 11.5 }}
+                        onClick={() =>
+                          onNavigate
+                            ? onNavigate(`/entrada/${entrada.token}`)
+                            : window.location.assign(`/entrada/${entrada.token}`)
+                        }
+                      >
+                        Abrir entrada
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-glass"
+                      style={{ padding: '6px 12px', fontSize: 11.5 }}
+                      onClick={() => generar()}
+                      disabled={busy}
+                    >
+                      Nueva
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : qrLogin.active ? (
+            <>
+              <span className="qr-deco qr-deco-1" aria-hidden="true" />
+              <span className="qr-deco qr-deco-2" aria-hidden="true" />
+              <span className="qr-deco qr-deco-3" aria-hidden="true" />
+
+              <div className="qr-copy" style={{ textAlign: 'center' }}>
+                <h2>Ingresar con QR</h2>
+                <p>
+                  Escaneá este código desde tu celular para aprobar el inicio de sesión en esta computadora.
                 </p>
+              </div>
+
+              <div
+                className={`qr-box glow${qrLogin.qr && !isQrLoginExpired ? ' strong' : ''}`}
+                style={{ width: 280, height: 280 }}
+              >
+                {qrLogin.busy && <span style={{ color: '#22302b', fontWeight: 600 }}>Generando QR…</span>}
+
+                {!qrLogin.busy && qrLogin.qr && !isQrLoginExpired && (
+                  <>
+                    <img src={qrLogin.qr} alt="Código QR para iniciar sesión" />
+                    <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+                    <span className="qr-scanline" aria-hidden="true" />
+                  </>
+                )}
+
+                {!qrLogin.busy && isQrLoginExpired && (
+                  <div style={{ textAlign: 'center', padding: 12, color: '#22302b' }}>
+                    <p style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 600 }}>
+                      El código QR expiró
+                    </p>
+                    <button type="button" className="btn btn-primary" onClick={qrLogin.start}>
+                      Reintentar QR
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {qrLogin.error && !qrLogin.busy && (
+                <p className="form-error" role="alert" style={{ maxWidth: 260, textAlign: 'center', marginTop: 12 }}>
+                  {qrLogin.error}
+                </p>
+              )}
+
+              {qrLogin.session && !isQrLoginExpired && (
+                <div style={{ textAlign: 'center', marginTop: 14, display: 'grid', gap: 6 }}>
+                  <span style={{ fontSize: 12.5, color: 'var(--text-soft)' }}>
+                    Expira en <strong>{formatCountdown(qrLogin.secondsLeft)}</strong> · esperando confirmación…
+                  </span>
+                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-glass"
+                      style={{ padding: '5px 11px', fontSize: 11 }}
+                      onClick={() => handleCopy(qrLogin.approveUrl)}
+                    >
+                      {copied ? '¡Enlace copiado!' : 'Copiar enlace móvil'}
+                    </button>
+                    <a
+                      href={qrLogin.approveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-glass"
+                      style={{ padding: '5px 11px', fontSize: 11, textDecoration: 'none' }}
+                    >
+                      Simular escaneo ↗
+                    </a>
+                  </div>
+                </div>
               )}
             </>
           ) : (

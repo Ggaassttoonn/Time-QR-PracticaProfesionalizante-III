@@ -80,6 +80,13 @@ export default function useAuth() {
     if (!remember) setEmail('')
   }
 
+  const acceptSession = useCallback((token, loggedUser) => {
+    if (!token || !loggedUser) return null
+    saveSession(token, loggedUser)
+    setUser(loggedUser)
+    return loggedUser
+  }, [])
+
   return {
     user,
     setUser,
@@ -98,5 +105,6 @@ export default function useAuth() {
     login,
     logout,
     refreshSession,
+    acceptSession,
   }
 }

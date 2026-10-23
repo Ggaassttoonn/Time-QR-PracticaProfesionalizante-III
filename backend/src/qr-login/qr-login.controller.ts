@@ -4,9 +4,11 @@ import {
   Post,
   Param,
   Query,
+  Body,
   Req,
   Res,
   ParseUUIDPipe,
+  HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { QrLoginService } from './qr-login.service';
@@ -36,6 +38,16 @@ const SUCCESS_HTML = `<!doctype html>
 
 const ERROR_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`;
 
+function extractBearerOrCookie(req: Request): string {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  const cookieToken = (req as Request & { cookies?: Record<string, string> })
+    .cookies?.token;
+  return cookieToken ?? '';
+}
+
 @Controller('qr-login')
 export class QrLoginController {
   constructor(private readonly qrLoginService: QrLoginService) {}
@@ -54,6 +66,31 @@ export class QrLoginController {
     return this.qrLoginService.getStatus(id, token ?? '');
   }
 
+  @Get(':id/qr')
+  async getQr(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('token') token: string | undefined,
+    @Query('format') format: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const origin = `${req.protocol}://${req.get('host')}`;
+    const qrToken = token ?? '';
+    if (format === 'png') {
+      const buffer = await this.qrLoginService.getQrBuffer(id, qrToken, origin);
+      res.setHeader('Content-Type', 'image/png');
+      res.end(buffer);
+      return;
+    }
+    const data = await this.qrLoginService.getQr(id, qrToken, origin);
+    if (format === 'svg') {
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.send(data.svg);
+      return;
+    }
+    return data;
+  }
+
   @Get(':id/approve')
   async approve(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
@@ -64,5 +101,20 @@ export class QrLoginController {
     const session = await this.qrLoginService.approve(id, token, authToken);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
+  }
+
+  @Post(':id/approve')
+  @HttpCode(200)
+  async approvePost(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('token') queryToken: string | undefined,
+    @Query('auth_token') queryAuthToken: string | undefined,
+    @Body() body: { token?: string; auth_token?: string } | undefined,
+    @Req() req: Request,
+  ) {
+    const token = queryToken || body?.token || '';
+    const authToken =
+      queryAuthToken || body?.auth_token || extractBearerOrCookie(req);
+    return this.qrLoginService.approveJson(id, token, authToken);
   }
 }

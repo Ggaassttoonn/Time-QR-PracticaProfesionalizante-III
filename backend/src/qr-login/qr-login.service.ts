@@ -1,11 +1,14 @@
 import {
   Injectable,
+  Optional,
   UnauthorizedException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { QrLoginRepository } from './qr-login.repository';
 import { UsersRepository } from '../users/users.repository';
 import { AuthService } from '../auth/auth.service';
+import { QrService } from '../qr/qr.service';
 
 @Injectable()
 export class QrLoginService {
@@ -13,6 +16,7 @@ export class QrLoginService {
     private readonly qrLoginRepository: QrLoginRepository,
     private readonly usersRepository: UsersRepository,
     private readonly authService: AuthService,
+    @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
   async create(origin: string) {
@@ -83,5 +87,51 @@ export class QrLoginService {
       throw new NotFoundException('Usuario no encontrado');
     }
     return this.qrLoginRepository.approve(id, token, user.id);
+  }
+
+  async approveJson(id: string, token: string, authToken: string) {
+    const session = await this.approve(id, token, authToken);
+    if (!session) {
+      throw new ConflictException('Codigo invalido o expirado');
+    }
+    return {
+      ok: true,
+      id: session.id,
+      status: session.status,
+      expiresAt: session.expires_at.toISOString(),
+    };
+  }
+
+  async getQr(id: string, token: string, origin: string) {
+    const session = await this.qrLoginRepository.findById(id);
+    if (!session || !token || session.token !== token) {
+      throw new NotFoundException('Sesion no encontrada');
+    }
+    const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+    const [qrDataUrl, svg] = await Promise.all([
+      this.qrService.generateDataUrl(approveUrl),
+      this.qrService.generateSvg(approveUrl),
+    ]);
+    return {
+      id: session.id,
+      status: session.status,
+      expiresAt: session.expires_at.toISOString(),
+      approveUrl,
+      qrDataUrl,
+      svg,
+    };
+  }
+
+  async getQrBuffer(
+    id: string,
+    token: string,
+    origin: string,
+  ): Promise<Buffer> {
+    const session = await this.qrLoginRepository.findById(id);
+    if (!session || !token || session.token !== token) {
+      throw new NotFoundException('Sesion no encontrada');
+    }
+    const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+    return this.qrService.generatePngBuffer(approveUrl);
   }
 }

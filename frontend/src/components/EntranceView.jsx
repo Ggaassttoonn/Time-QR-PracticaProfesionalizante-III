@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
-import { apiRequest } from '../api/client'
+import { renderEntranceQr } from '../hooks/useEntradaQr'
+import { fetchEntradaByToken, usarEntrada, expirarEntrada } from '../api/client'
 import './styles/entrance.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -16,20 +17,34 @@ const copy = {
   error: { title: 'Sin conexión con el servidor', dot: 'var(--danger)' },
 }
 
-export default function EntranceView({ token, theme }) {
+export default function EntranceView({ token, theme, user, onNavigate }) {
   const [status, setStatus] = useState('loading')
   const [entrada, setEntrada] = useState(null)
+  const [qr, setQr] = useState(null)
+  const [entranceUrl, setEntranceUrl] = useState('')
   const [using, setUsing] = useState(false)
+  const [expiring, setExpiring] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [copied, setCopied] = useState(false)
   const [celebrate, setCelebrate] = useState(false)
   const mouse = useMouseParallax(10)
 
+  const canValidate =
+    user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
+  const canExpire = user?.rol === 'admin' || user?.rol === 'organizer'
+
   const load = useCallback(async () => {
     setStatus('loading')
+    setActionError('')
     try {
-      const data = await apiRequest(`/entrada/${token}`)
+      const data = await fetchEntradaByToken(token)
       setEntrada(data)
       setStatus(data.status)
       if (data.status === 'valida') setCelebrate(true)
+
+      const { url, qrDataUrl } = await renderEntranceQr(data.token || token)
+      setEntranceUrl(url)
+      setQr(qrDataUrl)
     } catch (err) {
       // 404 = entrada inexistente; 400 = token con formato invalido
       // (ParseUUIDPipe del backend), que tambien es "entrada invalida".
@@ -49,16 +64,56 @@ export default function EntranceView({ token, theme }) {
 
   async function handleUsar() {
     setUsing(true)
+    setActionError('')
     try {
-      const data = await apiRequest(`/entrada/${token}/usar`, { method: 'POST' })
+      const data = await usarEntrada(token)
       setEntrada(data)
       setStatus(data.status)
       if (data.status === 'usada') setCelebrate(true)
     } catch (err) {
-      setStatus(err.status === 401 || err.status === 403 ? 'no-autorizado' : 'error')
+      if (err.status === 401 || err.status === 403) {
+        setStatus('no-autorizado')
+      } else if (err.status === 409) {
+        setActionError(err.message || 'No se pudo validar la entrada')
+      } else {
+        setStatus('error')
+      }
     } finally {
       setUsing(false)
     }
+  }
+
+  async function handleExpirar() {
+    setExpiring(true)
+    setActionError('')
+    try {
+      const data = await expirarEntrada(token)
+      setEntrada(data)
+      setStatus(data.status)
+    } catch (err) {
+      setActionError(err.message || 'No se pudo expirar la entrada')
+    } finally {
+      setExpiring(false)
+    }
+  }
+
+  async function handleCopy() {
+    if (!entranceUrl) return
+    try {
+      await navigator.clipboard.writeText(entranceUrl)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // ignore
+    }
+  }
+
+  function handleDownloadQr() {
+    if (!qr) return
+    const link = document.createElement('a')
+    link.href = qr
+    link.download = `entrada-${(entrada?.token || token).slice(0, 8)}.png`
+    link.click()
   }
 
   // Fallback ante estados nuevos del backend que no estén mapeados.
@@ -69,7 +124,11 @@ export default function EntranceView({ token, theme }) {
       <Confetti active={celebrate} count={120} onDone={() => setCelebrate(false)} />
       <div
         className={`welcome-card glass${status === 'valida' ? ' glow' : ''}`}
-        style={{ transform: `perspective(900px) rotateY(${mouse.x * 0.12}deg) rotateX(${mouse.y * -0.12}deg)` }}
+        style={{
+          maxWidth: 460,
+          width: '100%',
+          transform: `perspective(900px) rotateY(${mouse.x * 0.12}deg) rotateX(${mouse.y * -0.12}deg)`,
+        }}
       >
         {theme && (
           <button
@@ -82,13 +141,84 @@ export default function EntranceView({ token, theme }) {
             {theme.isDark ? '☀️' : '🌙'}
           </button>
         )}
-        <span className="welcome-check" style={{ background: current.dot, color: '#fff', boxShadow: status === 'valida' ? '0 0 24px rgba(143,143,143,0.55)' : 'none' }}>
+        <span
+          className="welcome-check"
+          style={{
+            background: current.dot,
+            color: '#fff',
+            boxShadow: status === 'valida' ? '0 0 24px rgba(143,143,143,0.55)' : 'none',
+          }}
+        >
           {status === 'valida' ? '✓' : '!'}
         </span>
         <h1>{current.title}</h1>
-        <p>{entrada ? entrada.eventName : 'Escaneá este código contra una entrada real.'}</p>
+        <p style={{ marginBottom: 16 }}>
+          {entrada ? entrada.eventName : 'Escaneá este código contra una entrada real.'}
+        </p>
 
-        {status === 'valida' && (
+        {entrada && qr && (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+            <div
+              className={`qr-box glow${status === 'valida' ? ' strong' : ''}`}
+              style={{
+                width: 220,
+                height: 220,
+                opacity: status === 'valida' ? 1 : 0.55,
+              }}
+            >
+              <img src={qr} alt={`Código QR de la entrada ${entrada.token}`} />
+              {status === 'valida' && (
+                <>
+                  <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+                  <span className="qr-scanline" aria-hidden="true" />
+                </>
+              )}
+            </div>
+
+            <div style={{ fontSize: 12, color: 'var(--text-soft)', display: 'grid', gap: 3 }}>
+              <span>
+                Token: <code style={{ color: 'var(--text)' }}>{entrada.token.slice(0, 12)}…</code>
+              </span>
+              {entrada.expires_at && (
+                <span>
+                  Vence: {new Date(entrada.expires_at).toLocaleString('es-AR')}
+                </span>
+              )}
+              {entrada.used_at && (
+                <span>
+                  Usada: {new Date(entrada.used_at).toLocaleString('es-AR')}
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn-glass"
+                style={{ padding: '6px 12px', fontSize: 11.5 }}
+                onClick={handleCopy}
+              >
+                {copied ? '¡Copiado!' : 'Copiar URL'}
+              </button>
+              <button
+                type="button"
+                className="btn-glass"
+                style={{ padding: '6px 12px', fontSize: 11.5 }}
+                onClick={handleDownloadQr}
+              >
+                Descargar QR
+              </button>
+            </div>
+          </div>
+        )}
+
+        {actionError && (
+          <p className="form-error" role="alert" style={{ marginBottom: 14 }}>
+            {actionError}
+          </p>
+        )}
+
+        {status === 'valida' && (!user || canValidate) && (
           <button
             className="btn btn-primary"
             onClick={handleUsar}
@@ -99,17 +229,48 @@ export default function EntranceView({ token, theme }) {
           </button>
         )}
 
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault()
-            window.history.replaceState(null, '', '/')
-            window.location.reload()
-          }}
-          style={{ display: 'inline-block', marginTop: 22, fontSize: 14 }}
-        >
-          Volver al inicio
-        </a>
+        {status === 'valida' && canExpire && (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={handleExpirar}
+            disabled={expiring}
+            style={{ width: '100%', marginTop: 10 }}
+          >
+            {expiring ? 'Anulando…' : 'Expirar / Anular entrada'}
+          </button>
+        )}
+
+        <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 22, flexWrap: 'wrap' }}>
+          {user && (
+            <a
+              href="/entradas"
+              onClick={(e) => {
+                e.preventDefault()
+                if (onNavigate) onNavigate('/entradas')
+                else window.location.assign('/entradas')
+              }}
+              style={{ fontSize: 14 }}
+            >
+              Ir a Entradas
+            </a>
+          )}
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault()
+              if (onNavigate) {
+                onNavigate(user ? '/dashboard' : '/')
+              } else {
+                window.history.replaceState(null, '', '/')
+                window.location.reload()
+              }
+            }}
+            style={{ fontSize: 14 }}
+          >
+            {user ? 'Volver al panel' : 'Volver al inicio'}
+          </a>
+        </div>
       </div>
     </main>
   )

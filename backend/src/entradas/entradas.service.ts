@@ -1,11 +1,13 @@
 import {
   Injectable,
+  Optional,
   NotFoundException,
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
 import { EntradasRepository } from './entradas.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
+import { QrService } from '../qr/qr.service';
 import { Usuario, EntradaStatus } from '../common/domain.types';
 import {
   canManageEvent,
@@ -18,6 +20,7 @@ export class EntradasService {
   constructor(
     private readonly entradasRepository: EntradasRepository,
     private readonly eventosRepository: EventosRepository,
+    @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
   async create(user: Usuario, eventoId: string) {
@@ -124,5 +127,29 @@ export class EntradasService {
       throw new ConflictException('La entrada ya fue usada');
     }
     return { ...actualizada, eventName: evento.nombre };
+  }
+
+  async generarQr(token: string, origin: string) {
+    const entrada = await this.findByToken(token);
+    const url = this.qrService.buildEntradaUrl(origin, entrada.token);
+    const [qrDataUrl, svg] = await Promise.all([
+      this.qrService.generateDataUrl(url),
+      this.qrService.generateSvg(url),
+    ]);
+    return {
+      entrada,
+      token: entrada.token,
+      status: entrada.status,
+      eventName: entrada.eventName,
+      url,
+      qrDataUrl,
+      svg,
+    };
+  }
+
+  async generarQrBuffer(token: string, origin: string): Promise<Buffer> {
+    const entrada = await this.findByToken(token);
+    const url = this.qrService.buildEntradaUrl(origin, entrada.token);
+    return this.qrService.generatePngBuffer(url);
   }
 }

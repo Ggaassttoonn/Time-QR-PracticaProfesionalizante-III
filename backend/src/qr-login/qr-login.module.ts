@@ -9,5 +9,6 @@ import { AuthModule } from '../auth/auth.module';
   imports: [UsersModule, AuthModule],
   providers: [QrLoginService, QrLoginRepository],
   controllers: [QrLoginController],
+  exports: [QrLoginService, QrLoginRepository],
 })
 export class QrLoginModule {}

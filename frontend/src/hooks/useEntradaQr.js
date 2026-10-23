@@ -1,46 +1,92 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { listEventos, createEntrada } from '../api/client'
 
+export async function renderEntranceQr(tokenOrUrl, width = 340) {
+  const url = tokenOrUrl.startsWith('http')
+    ? tokenOrUrl
+    : `${window.location.origin}/entrada/${tokenOrUrl}`
+  const qrDataUrl = await QRCode.toDataURL(url, {
+    width,
+    margin: 1,
+    color: { dark: '#1f4638', light: '#ffffff' },
+  })
+  return { url, qrDataUrl }
+}
+
 export default function useEntradaQr() {
+  const [eventos, setEventos] = useState([])
+  const [selectedEventoId, setSelectedEventoId] = useState('')
   const [entrada, setEntrada] = useState(null)
   const [url, setUrl] = useState('')
   const [qr, setQr] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function generar() {
+  const cargarEventos = useCallback(async () => {
+    try {
+      const { eventos: lista } = await listEventos()
+      const publicados = (lista ?? []).filter((ev) => ev.estado === 'publicado')
+      setEventos(publicados)
+      setSelectedEventoId((prev) => {
+        if (prev && publicados.some((ev) => ev.id === prev)) return prev
+        return publicados[0]?.id ?? ''
+      })
+      return publicados
+    } catch {
+      return []
+    }
+  }, [])
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    cargarEventos()
+  }, [cargarEventos])
+
+  async function generar(eventoIdParam) {
     setBusy(true)
     setError('')
     setQr(null)
     setUrl('')
     try {
-      // La API real emite entradas contra un evento publicado
-      // (POST /eventos/:id/entradas), no contra un endpoint libre.
-      const { eventos } = await listEventos()
-      const evento = (eventos ?? []).find((ev) => ev.estado === 'publicado')
-      if (!evento) {
+      let targetId =
+        typeof eventoIdParam === 'string' && eventoIdParam ? eventoIdParam : selectedEventoId
+
+      if (!targetId) {
+        const publicados = await cargarEventos()
+        targetId = publicados[0]?.id ?? ''
+      }
+      if (!targetId) {
         throw new Error('No hay eventos publicados para generar una entrada')
       }
-      const { entrada: nueva } = await createEntrada(evento.id)
-      const entranceUrl = `${window.location.origin}/entrada/${nueva.token}`
-      const qrDataUrl = await QRCode.toDataURL(entranceUrl, {
-        width: 340,
-        margin: 1,
-        color: { dark: '#1f4638', light: '#ffffff' },
-      })
+
+      const { entrada: nueva } = await createEntrada(targetId)
+      const { url: entranceUrl, qrDataUrl } = await renderEntranceQr(nueva.token)
       setEntrada(nueva)
       setUrl(entranceUrl)
       setQr(qrDataUrl)
+      return { entrada: nueva, url: entranceUrl, qr: qrDataUrl }
     } catch (err) {
       setError(err.message || 'No se pudo generar la entrada')
       setEntrada(null)
       setUrl('')
       setQr(null)
+      return null
     } finally {
       setBusy(false)
     }
   }
 
-  return { entrada, url, qr, busy, error, generar }
+  return {
+    eventos,
+    selectedEventoId,
+    setSelectedEventoId,
+    cargarEventos,
+    entrada,
+    url,
+    qr,
+    busy,
+    error,
+    generar,
+  }
 }

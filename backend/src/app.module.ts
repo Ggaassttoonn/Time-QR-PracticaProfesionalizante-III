@@ -8,6 +8,7 @@ import { EntradasModule } from './entradas/entradas.module';
 import { CateringModule } from './catering/catering.module';
 import { EstacionamientosModule } from './estacionamientos/estacionamientos.module';
 import { QrLoginModule } from './qr-login/qr-login.module';
+import { QrModule } from './qr/qr.module';
 import { TimeModule } from './time/time.module';
 import { StatsModule } from './stats/stats.module';
 
@@ -25,6 +26,7 @@ import { StatsModule } from './stats/stats.module';
     CateringModule,
     EstacionamientosModule,
     QrLoginModule,
+    QrModule,
     TimeModule,
     StatsModule,
   ],

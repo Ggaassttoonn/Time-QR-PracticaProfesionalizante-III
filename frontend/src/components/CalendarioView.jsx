@@ -830,6 +830,8 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
           evento={preview.ev}
           imagen={preview.imagen}
           sourceEl={preview.sourceEl}
+          user={user}
+          onNavigate={onNavigate}
           onClose={() => setPreview(null)}
         />
       )}

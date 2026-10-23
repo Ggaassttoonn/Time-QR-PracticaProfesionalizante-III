@@ -4,11 +4,13 @@ import {
   Post,
   Param,
   Query,
-  Body,
+  Req,
+  Res,
   UseGuards,
   ParseUUIDPipe,
   HttpCode,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { EntradasService } from './entradas.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -56,6 +58,29 @@ export class EntradasController {
     @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
   ) {
     return this.entradasService.findByToken(token);
+  }
+
+  @Get('entrada/:token/qr')
+  async getQr(
+    @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
+    @Query('format') format: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const origin = `${req.protocol}://${req.get('host')}`;
+    if (format === 'png') {
+      const buffer = await this.entradasService.generarQrBuffer(token, origin);
+      res.setHeader('Content-Type', 'image/png');
+      res.end(buffer);
+      return;
+    }
+    const data = await this.entradasService.generarQr(token, origin);
+    if (format === 'svg') {
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.send(data.svg);
+      return;
+    }
+    return data;
   }
 
   @Post('entrada/:token/usar')

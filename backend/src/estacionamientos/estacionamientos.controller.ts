@@ -7,10 +7,14 @@ import {
   Param,
   Query,
   Body,
+  Req,
+  Res,
   UseGuards,
   ParseUUIDPipe,
   BadRequestException,
+  HttpCode,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { EstacionamientosService } from './estacionamientos.service';
 import { CreateEstacionamientoDto } from './dto/create-estacionamiento.dto';
 import { UpdateEstacionamientoDto } from './dto/update-estacionamiento.dto';
@@ -21,6 +25,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario, EstacionamientoEstado } from '../common/domain.types';
 
 const ESTADOS: EstacionamientoEstado[] = ['disponible', 'lleno', 'cerrado'];
+const ACCIONES_QR = ['ingreso', 'egreso'] as const;
 
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -50,6 +55,50 @@ export class EstacionamientosController {
   async getById(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
     const estacionamiento = await this.estacionamientosService.getById(id);
     return { estacionamiento };
+  }
+
+  @Get('estacionamientos/:id/qr')
+  async getQr(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query('format') format: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const origin = `${req.protocol}://${req.get('host')}`;
+    if (format === 'png') {
+      const buffer = await this.estacionamientosService.getQrBuffer(id, origin);
+      res.setHeader('Content-Type', 'image/png');
+      res.end(buffer);
+      return;
+    }
+    const data = await this.estacionamientosService.getQr(id, origin);
+    if (format === 'svg') {
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.send(data.svg);
+      return;
+    }
+    return data;
+  }
+
+  @Post('estacionamientos/:id/validar-qr')
+  @HttpCode(200)
+  @Roles('admin', 'organizer', 'staff')
+  async validarQr(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body?: { accion?: string },
+  ) {
+    const accionRaw = body?.accion ?? 'ingreso';
+    if (
+      !ACCIONES_QR.includes(accionRaw as (typeof ACCIONES_QR)[number])
+    ) {
+      throw new BadRequestException('accion invalida');
+    }
+    return this.estacionamientosService.validarQr(
+      user,
+      id,
+      accionRaw as 'ingreso' | 'egreso',
+    );
   }
 
   @Post('estacionamientos')

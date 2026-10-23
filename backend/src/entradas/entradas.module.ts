@@ -8,5 +8,6 @@ import { EventosModule } from '../eventos/eventos.module';
   imports: [EventosModule],
   providers: [EntradasService, EntradasRepository],
   controllers: [EntradasController],
+  exports: [EntradasService, EntradasRepository],
 })
 export class EntradasModule {}
