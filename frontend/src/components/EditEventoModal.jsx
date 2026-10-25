@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { updateEvento, uploadEventoImagen } from '../api/client'
+import { updateEvento, uploadEventoImagen, uploadEventoTicketImagen } from '../api/client'
 
 export default function EditEventoModal({ evento, onClose, onSaved }) {
   const [form, setForm] = useState({
@@ -11,6 +11,8 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
+  const [ticketFile, setTicketFile] = useState(null)
+  const [ticketPreview, setTicketPreview] = useState(evento?.ticket_imagen_url || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -27,6 +29,18 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
     }
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setError('')
+  }
+
+  function onTicketFileSelected(e) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (!f.type.startsWith('image/')) {
+      setError('Solo se permiten imagenes')
+      return
+    }
+    setTicketFile(f)
+    setTicketPreview(URL.createObjectURL(f))
     setError('')
   }
 
@@ -50,6 +64,16 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
           await uploadEventoImagen(evento.id, file)
         } catch {
           setError('Datos guardados, pero la imagen no se pudo subir')
+          setBusy(false)
+          onSaved()
+          return
+        }
+      }
+      if (ticketFile) {
+        try {
+          await uploadEventoTicketImagen(evento.id, ticketFile)
+        } catch {
+          setError('Datos guardados, pero la imagen del ticket no se pudo subir')
           setBusy(false)
           onSaved()
           return
@@ -97,8 +121,18 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
         </label>
 
         <label className="event-edit-modal__file-label">
-          Imagen (parte de abajo)
+          Imagen portada
           <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
+        </label>
+
+        {ticketPreview ? (
+          <img className="event-edit-modal__preview" src={ticketPreview} alt="Ticket" />
+        ) : (
+          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen de ticket</div>
+        )}
+        <label className="event-edit-modal__file-label">
+          Imagen del ticket (azul)
+          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onTicketFileSelected} />
         </label>
         {error && <p className="event-edit-modal__error">{error}</p>}
         <div className="event-edit-modal__actions">

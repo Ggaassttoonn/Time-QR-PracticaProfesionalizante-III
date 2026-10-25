@@ -25,4 +25,8 @@ export class UpdateEventoDto {
   @IsOptional()
   @IsString({ message: 'imagen_url invalida' })
   imagen_url?: string;
+
+  @IsOptional()
+  @IsString({ message: 'ticket_imagen_url invalida' })
+  ticket_imagen_url?: string;
 }

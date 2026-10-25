@@ -70,6 +70,7 @@ export class EventosService {
       fecha_hora?: string;
       aforo?: number;
       imagen_url?: string;
+      ticket_imagen_url?: string;
     },
   ) {
     const evento = await this.eventosRepository.findById(id);
@@ -89,6 +90,7 @@ export class EventosService {
     }
     if (dto.aforo !== undefined) updates.aforo = dto.aforo;
     if (dto.imagen_url !== undefined) updates.imagen_url = dto.imagen_url;
+    if (dto.ticket_imagen_url !== undefined) updates.ticket_imagen_url = dto.ticket_imagen_url;
 
     return this.eventosRepository.update(id, updates);
   }
@@ -116,6 +118,11 @@ export class EventosService {
   async updateImagen(user: Usuario, id: string, imagenUrl: string) {
     await this.getByIdForManagement(user, id);
     return this.eventosRepository.update(id, { imagen_url: imagenUrl });
+  }
+
+  async updateTicketImagen(user: Usuario, id: string, imagenUrl: string) {
+    await this.getByIdForManagement(user, id);
+    return this.eventosRepository.update(id, { ticket_imagen_url: imagenUrl });
   }
 
   async remove(user: Usuario, id: string) {

@@ -137,6 +137,44 @@ export class EventosController {
     return { evento };
   }
 
+  @Post(':id/ticket-imagen')
+  @Roles('admin', 'organizer')
+  @UseInterceptors(
+    FileInterceptor('imagen', {
+      storage: diskStorage({
+        destination: path.join(process.cwd(), 'uploads'),
+        filename: (_req, file, cb) => cb(null, randomImageName(file)),
+      }),
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!IMAGE_MIMES.includes(file.mimetype)) {
+          return cb(
+            new BadRequestException(
+              'Solo se permiten imǭgenes (JPG, PNG, WEBP, GIF)',
+            ),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  async updateTicketImagen(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Debe enviar un archivo de imagen');
+    }
+    const evento = await this.eventosService.updateTicketImagen(
+      user,
+      id,
+      `/api/uploads/${file.filename}`,
+    );
+    return { evento };
+  }
+
   @Delete(':id')
   @Roles('admin', 'organizer')
   async remove(

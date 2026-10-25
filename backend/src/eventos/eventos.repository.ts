@@ -10,6 +10,7 @@ export type CreateEventoInput = {
   fecha_hora: Date;
   aforo: number;
   imagen_url?: string | null;
+  ticket_imagen_url?: string | null;
 };
 
 export type UpdateEventoInput = Partial<
@@ -30,8 +31,8 @@ export class EventosRepository {
 
   async create(input: CreateEventoInput): Promise<Evento> {
     const rows = await this.query<Evento>(
-      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, aforo, imagen_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, aforo, imagen_url, ticket_imagen_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         input.organizador_id,
@@ -41,6 +42,7 @@ export class EventosRepository {
         input.fecha_hora,
         input.aforo,
         input.imagen_url ?? null,
+        input.ticket_imagen_url ?? null,
       ],
     );
     return rows[0];
@@ -116,6 +118,10 @@ export class EventosRepository {
     if (input.imagen_url !== undefined) {
       values.push(input.imagen_url);
       sets.push(`imagen_url = $${values.length}`);
+    }
+    if (input.ticket_imagen_url !== undefined) {
+      values.push(input.ticket_imagen_url);
+      sets.push(`ticket_imagen_url = $${values.length}`);
     }
 
     if (sets.length === 0) return this.findById(id);

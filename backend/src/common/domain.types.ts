@@ -32,6 +32,7 @@ export type Evento = {
   fecha_hora: Date;
   aforo: number;
   imagen_url: string | null;
+  ticket_imagen_url: string | null;
   estado: EventoEstado;
   created_at: Date;
   updated_at: Date;

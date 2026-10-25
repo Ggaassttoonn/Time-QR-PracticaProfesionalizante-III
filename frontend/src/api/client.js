@@ -291,3 +291,12 @@ export async function uploadEventoImagen(id, file) {
     body: formData,
   })
 }
+
+export async function uploadEventoTicketImagen(id, file) {
+  const formData = new FormData()
+  formData.append('imagen', file)
+  return apiRequest(`/eventos/${id}/ticket-imagen`, {
+    method: 'POST',
+    body: formData,
+  })
+}
