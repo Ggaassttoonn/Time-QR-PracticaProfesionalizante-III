@@ -5,7 +5,7 @@ import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
-import { listEventos, uploadEventoImagen, createEvento, updateEvento, deleteEvento, publicarEvento } from '../api/client'
+import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -236,6 +236,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
+  const panelTicketFileRef = useRef(null)
+  const currentPanelEventoIdRef = useRef(null)
   const [editTarget, setEditTarget] = useState(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
@@ -260,6 +262,27 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     if (!el) return
     const amount = el.clientWidth * 0.82
     el.scrollBy({ left: dir === 'next' ? amount : -amount, behavior: 'smooth' })
+  }
+
+  async function handlePanelTicketImgChange(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    const id = currentPanelEventoIdRef.current
+    if (!f || !id) return
+    if (!f.type.startsWith('image/')) return
+    const panel = document.querySelector('.rip.dash-rip-strip .panel') || document.querySelector('.panel')
+    const barcode = panel?.querySelector('.lolla-barcode')
+    const img = panel?.querySelector('.lolla-ticket-img')
+    if (barcode) barcode.style.display = 'none'
+    if (img) img.style.display = 'block'
+    try {
+      const { evento: ev } = await uploadEventoTicketImagen(id, f)
+      if (img) img.src = ev?.ticket_imagen_url || URL.createObjectURL(f)
+      onEventosUpdated()
+    } catch {
+      if (img) img.style.display = 'none'
+      if (barcode) barcode.style.display = ''
+    }
   }
 
   useEffect(() => {
@@ -364,6 +387,19 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         ticket.querySelector('.lolla-precio').textContent = '$85.000'
         const stage = ticket.querySelector('.lolla-stage-img')
         if (stage) stage.style.backgroundImage = `url(${src})`
+        const id = currentPanelEventoIdRef.current
+        const ev = (eventos || []).find((e) => String(e.id) === String(id))
+        const tImg = ev?.ticket_imagen_url
+        const barcode = ticket.querySelector('.lolla-barcode')
+        const timg = ticket.querySelector('.lolla-ticket-img')
+        if (tImg && timg) {
+          timg.src = tImg
+          timg.style.display = 'block'
+          if (barcode) barcode.style.display = 'none'
+        } else {
+          if (timg) { timg.style.display = 'none'; timg.src = '' }
+          if (barcode) barcode.style.display = ''
+        }
       }
     }
     const computeStaggerDelays = (clickedItem, items) => {
@@ -475,6 +511,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           return
         }
         currentItem = item
+        currentPanelEventoIdRef.current = item.getAttribute('data-evento-id') || ''
         setPanelContent({ src, title, desc })
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
@@ -827,10 +864,25 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 <div className="lolla-field"><span>TIPO DE ENTRADA:</span><b className="lolla-tipo">General</b></div>
                 <div className="lolla-field"><span>PRECIO:</span><b className="lolla-precio">$85.000</b></div>
               </div>
-              <div className="lolla-right">
+              <div className="lolla-right" style={{ position: 'relative' }}>
                 <div className="lolla-n">N° ENTRADA:</div>
                 <div className="lolla-num">—</div>
                 <div className="lolla-barcode" aria-hidden="true" />
+                <img className="lolla-ticket-img" alt="Ticket" style={{ display: 'none', width: '100%', height: 92, objectFit: 'cover', borderRadius: 4, border: '1px solid rgba(184,255,106,0.25)' }} />
+                {canEdit && (
+                  <>
+                    <button
+                      type="button"
+                      className="lolla-ticket-edit"
+                      onClick={() => panelTicketFileRef.current?.click()}
+                      style={{ position: 'absolute', top: 2, right: 2, padding: '2px 6px', borderRadius: 6, border: 'none', background: 'rgba(0,0,0,0.65)', color: '#fff', cursor: 'pointer', fontSize: 9, fontWeight: 700 }}
+                      aria-label="Cambiar imagen del ticket"
+                    >
+                      ✎
+                    </button>
+                    <input ref={panelTicketFileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePanelTicketImgChange} />
+                  </>
+                )}
                 <div className="lolla-scissors">✂</div>
               </div>
             </div>

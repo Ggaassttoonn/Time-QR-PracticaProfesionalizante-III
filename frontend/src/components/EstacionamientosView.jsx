@@ -520,7 +520,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       <section className="catering catering--page" aria-label="Estacionamientos">
         <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
           <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
-          {user?.rol === 'admin' && (
+          {(user?.rol === 'admin' || user?.rol === 'organizer') && (
             <>
               <button
                 type="button"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
-import { createEntrada } from '../api/client'
+import { createEntrada, uploadEventoTicketImagen } from '../api/client'
 import './styles/dashboard.css'
 import './styles/repeating.css'
 
@@ -72,6 +72,10 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
   const [ticketQr, setTicketQr] = useState(null)
   const [ticketBusy, setTicketBusy] = useState(false)
   const [ticketError, setTicketError] = useState('')
+  const [ticketImg, setTicketImg] = useState(evento?.ticket_imagen_url || '')
+  const [ticketImgBusy, setTicketImgBusy] = useState(false)
+  const ticketFileRef = useRef(null)
+  const canEditTicketImg = user?.rol === 'admin' || user?.rol === 'organizer'
 
   const isRealEvento = Boolean(evento?.id) && !String(evento.id).startsWith('demo-')
   const canEmit = isRealEvento && (evento?.estado === 'publicado' || !evento?.estado) && user?.rol !== 'staff'
@@ -88,6 +92,26 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
       setTicketError(err.message || 'No se pudo generar la entrada QR')
     } finally {
       setTicketBusy(false)
+    }
+  }
+
+  async function handleTicketImgSelected(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f || !isRealEvento) return
+    if (!f.type.startsWith('image/')) {
+      setTicketError('Solo se permiten imagenes')
+      return
+    }
+    setTicketImgBusy(true)
+    setTicketError('')
+    try {
+      const { evento: ev } = await uploadEventoTicketImagen(evento.id, f)
+      setTicketImg(ev?.ticket_imagen_url || URL.createObjectURL(f))
+    } catch (err) {
+      setTicketError(err.message || 'No se pudo subir la imagen')
+    } finally {
+      setTicketImgBusy(false)
     }
   }
 
@@ -296,10 +320,56 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                   <b className="lolla-precio">$85.000</b>
                 </div>
               </div>
-              <div className="lolla-right">
+              <div className="lolla-right" style={{ position: 'relative' }}>
                 <div className="lolla-n">N° ENTRADA:</div>
                 <div className="lolla-num">{formatNumeroEntrada(evento?.id)}</div>
-                <div className="lolla-barcode" aria-hidden="true" />
+                {ticketImg ? (
+                  <img
+                    src={ticketImg}
+                    alt="Ticket"
+                    style={{
+                      width: '100%',
+                      height: 92,
+                      objectFit: 'cover',
+                      borderRadius: 4,
+                      border: '1px solid rgba(184,255,106,0.25)',
+                    }}
+                  />
+                ) : (
+                  <div className="lolla-barcode" aria-hidden="true" />
+                )}
+                {canEditTicketImg && isRealEvento && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => ticketFileRef.current?.click()}
+                      disabled={ticketImgBusy}
+                      style={{
+                        position: 'absolute',
+                        top: 2,
+                        right: 2,
+                        padding: '2px 6px',
+                        borderRadius: 6,
+                        border: 'none',
+                        background: 'rgba(0,0,0,0.65)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        fontSize: 9,
+                        fontWeight: 700,
+                      }}
+                      aria-label="Cambiar imagen del ticket"
+                    >
+                      {ticketImgBusy ? '…' : '✎'}
+                    </button>
+                    <input
+                      ref={ticketFileRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={handleTicketImgSelected}
+                    />
+                  </>
+                )}
                 <div className="lolla-scissors">✂</div>
               </div>
             </div>
