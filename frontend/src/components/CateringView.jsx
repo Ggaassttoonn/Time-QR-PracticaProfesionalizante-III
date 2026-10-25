@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
 import { listCatering, fetchCateringQr, validarCateringQr } from '../api/client'
+import { cateringImageFor } from './cateringImages'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -231,6 +232,13 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 key={item.id}
                 className={`catering__card${item.activo ? '' : ' catering__card--inactive'}`}
               >
+                <div className="catering__card-media">
+                  <img
+                    src={cateringImageFor(item.categoria)}
+                    alt={item.categoria || 'Catering'}
+                    loading="lazy"
+                  />
+                </div>
                 <span className="catering__tag">{item.categoria}</span>
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>

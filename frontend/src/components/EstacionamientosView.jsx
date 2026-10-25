@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
@@ -213,6 +213,79 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const [editingId, setEditingId] = useState(null)
   const [selectedQrPlaya, setSelectedQrPlaya] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
+  const [heroImage, setHeroImage] = useState(() => {
+    try { return localStorage.getItem('estacionamiento_hero_image') || '/estacionamientos/estacionamiento.jpg' } catch { return '/estacionamientos/estacionamiento.jpg' }
+  })
+  const fileInputRef = useRef(null)
+  const [zonas, setZonas] = useState([
+    { id: 'z1', x: 18, y: 28, ocupado: false },
+    { id: 'z2', x: 34, y: 28, ocupado: true },
+    { id: 'z3', x: 50, y: 28, ocupado: false },
+    { id: 'z4', x: 66, y: 28, ocupado: false },
+    { id: 'z5', x: 82, y: 28, ocupado: true },
+    { id: 'z6', x: 18, y: 62, ocupado: false },
+    { id: 'z7', x: 34, y: 62, ocupado: false },
+    { id: 'z8', x: 50, y: 62, ocupado: true },
+    { id: 'z9', x: 66, y: 62, ocupado: false },
+    { id: 'z10', x: 82, y: 62, ocupado: false },
+  ])
+  const [dragging, setDragging] = useState(null)
+  const [didDrag, setDidDrag] = useState(false)
+  const heroRef = useRef(null)
+  useEffect(() => {
+    try { localStorage.setItem('estacionamiento_hero_image', heroImage) } catch { /* ignore */ }
+  }, [heroImage])
+
+  function handleImageChange(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => setHeroImage(String(reader.result))
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  function addZona() {
+    setZonas((prev) => [...prev, { id: `z-${Date.now()}`, x: 50, y: 50, ocupado: false }])
+  }
+  function removeZona() {
+    setZonas((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev))
+  }
+
+  function toggleZona(id) {
+    if (didDrag) return
+    setZonas((prev) => prev.map((z) => (z.id === id ? { ...z, ocupado: !z.ocupado } : z)))
+  }
+  function startDrag(e, id) {
+    e.preventDefault()
+    e.stopPropagation()
+    setDragging(id)
+  }
+  useEffect(() => {
+    if (!dragging) return
+    function onMove(ev) {
+      const rect = heroRef.current?.getBoundingClientRect()
+      if (!rect) return
+      setDidDrag(true)
+      const x = ((ev.clientX - rect.left) / rect.width) * 100
+      const y = ((ev.clientY - rect.top) / rect.height) * 100
+      setZonas((prev) =>
+        prev.map((z) =>
+          z.id === dragging ? { ...z, x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) } : z,
+        ),
+      )
+    }
+    function onUp() {
+      setDragging(null)
+      setTimeout(() => setDidDrag(false), 100)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [dragging])
 
   const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
 
@@ -248,15 +321,16 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     )
   }, [items, query])
 
-  const totalCapacidad = items.reduce((acc, i) => acc + Number(i.capacidad || 0), 0)
-  const totalOcupados = items.reduce((acc, i) => acc + Number(i.ocupados || 0), 0)
-  const disponibles = items.filter((i) => i.estado === 'disponible').length
+  const totalCapacidad = zonas.length
+  const totalOcupados = zonas.filter((z) => z.ocupado).length
+  const totalLibres = zonas.filter((z) => !z.ocupado).length
+  const estadoGeneral = totalLibres === 0 ? 'lleno' : totalOcupados === 0 ? 'disponible' : 'disponible'
 
   const stats = [
-    { label: 'Playas', value: String(items.length) },
+    { label: 'Playas', value: String(items.length || 1) },
     { label: 'Capacidad', value: String(totalCapacidad) },
     { label: 'Ocupados', value: String(totalOcupados) },
-    { label: 'Disponibles', value: String(disponibles) },
+    { label: 'Disponibles', value: String(totalLibres) },
   ]
 
   function setField(name) {
@@ -365,6 +439,52 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       />
 
       <section className="catering catering--page" aria-label="Estacionamientos">
+        <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
+          <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
+          {user?.rol === 'admin' && (
+            <>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                style={{ position: 'absolute', top: 8, right: 8, padding: '6px 10px', borderRadius: 8, border: 'none', background: 'rgba(0,0,0,0.6)', color: '#fff', cursor: 'pointer', fontSize: 12 }}
+              >
+                Cambiar imagen
+              </button>
+              <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageChange} />
+            </>
+          )}
+          {zonas.map((z) => (
+            <button
+              key={z.id}
+              type="button"
+              onMouseDown={(e) => startDrag(e, z.id)}
+              onClick={() => toggleZona(z.id)}
+              title={z.ocupado ? 'Ocupado - click para liberar' : 'Libre - click para ocupar'}
+              style={{
+                position: 'absolute',
+                left: `${z.x}%`,
+                top: `${z.y}%`,
+                width: 26,
+                height: 26,
+                borderRadius: '50%',
+                background: z.ocupado ? '#e74c3c' : '#2ecc71',
+                border: '2px solid #fff',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
+                cursor: dragging === z.id ? 'grabbing' : 'grab',
+                transform: 'translate(-50%, -50%)',
+                padding: 0,
+              }}
+              aria-label={z.ocupado ? 'Ocupado' : 'Libre'}
+            />
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#2ecc71', marginRight: 4 }} />Libre</span>
+          <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#e74c3c', marginRight: 4 }} />Ocupado</span>
+          <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado · Arrastrar para mover</span>
+          <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
+          <button type="button" onClick={removeZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>- Lugar</button>
+        </div>
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
           <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
@@ -392,54 +512,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="catering__card" style={{ marginBottom: '1.5rem' }}>
-          <h3 className="catering__name">{editingId ? 'Editar playa' : 'Nueva playa'}</h3>
-          <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
-            <label className="event-form-label">
-              Nombre *
-              <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={120} placeholder="Ej: Playa Norte" />
-            </label>
-            <label className="event-form-label">
-              Lugar / referencia *
-              <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Av. Principal 123" />
-            </label>
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <label className="event-form-label" style={{ flex: 1, minWidth: 140 }}>
-                Capacidad *
-                <input className="event-form-input" type="number" min="1" value={form.capacidad} onChange={setField('capacidad')} placeholder="100" />
-              </label>
-              <label className="event-form-label" style={{ flex: 1, minWidth: 140 }}>
-                Precio ($)
-                <input className="event-form-input" type="number" min="0" value={form.precio} onChange={setField('precio')} placeholder="2500" />
-              </label>
-              <label className="event-form-label" style={{ flex: 1, minWidth: 140 }}>
-                Estado
-                <select className="event-form-input" value={form.estado} onChange={setField('estado')}>
-                  <option value="disponible">Disponible</option>
-                  <option value="lleno">Lleno</option>
-                  <option value="cerrado">Cerrado</option>
-                </select>
-              </label>
-            </div>
-          </div>
-          <div className="catering__actions" style={{ marginTop: '0.8rem' }}>
-            <button type="submit" className="confirm-btn">
-              {editingId ? 'Guardar cambios' : 'Agregar playa'}
-            </button>
-            {editingId && (
-              <button
-                type="button"
-                className="cancel-btn"
-                onClick={() => {
-                  setEditingId(null)
-                  setForm(EMPTY_FORM)
-                }}
-              >
-                Cancelar
-              </button>
-            )}
-          </div>
-        </form>
+        {/* Formulario de alta/edicion de playa eliminado a pedido del usuario */}
 
         {filtered.length === 0 && (
           <p className="catering__note">Sin resultados para “{query.trim()}”.</p>
@@ -451,6 +524,9 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             const pct = item.capacidad ? Math.min(Math.round((Number(item.ocupados || 0) / Number(item.capacidad)) * 100), 100) : 0
             return (
               <article key={item.id} className="catering__card">
+                <div className="catering__card-media estacionamiento__card-media">
+                  <img src="/estacionamientos/estacionamiento.jpg" alt={item.nombre} loading="lazy" />
+                </div>
                 <span className="catering__tag">{item.estado}</span>
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.lugar}</p>

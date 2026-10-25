@@ -1842,6 +1842,47 @@
   text-align: center;
 }
 /* = Cards de catering = */
+.catering__card-media {
+  width: 100%;
+  height: 120px;
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+  margin-bottom: 0.6rem;
+  background: var(--panel-bg);
+}
+
+.catering__card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Imagen de estacionamiento: se muestra completa y clara */
+.estacionamiento__card-media {
+  height: 180px;
+  background: var(--panel-bg, #f4f4f4);
+}
+.estacionamiento__card-media img {
+  object-fit: contain;
+}
+
+/* Hero superior de estacionamientos */
+.estacionamiento__hero {
+  width: 100%;
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+.estacionamiento__hero img {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+  display: block;
+}
+
 .catering__card {
   position: relative;
 }
