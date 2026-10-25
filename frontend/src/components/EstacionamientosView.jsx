@@ -240,6 +240,12 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   })
   const [dragging, setDragging] = useState(null)
   const [didDrag, setDidDrag] = useState(false)
+  const [selectedSpot, setSelectedSpot] = useState(null)
+  const [rentSpot, setRentSpot] = useState(null)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [refundMsg, setRefundMsg] = useState('')
+  const [qrPaySpot, setQrPaySpot] = useState(null)
+  const [qrPayDataUrl, setQrPayDataUrl] = useState('')
   const heroRef = useRef(null)
   useEffect(() => {
     try { localStorage.setItem('estacionamiento_hero_image', heroImage) } catch { /* ignore */ }
@@ -275,9 +281,15 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     )
   }
 
-  const [selectedSpot, setSelectedSpot] = useState(null)
-  const [rentSpot, setRentSpot] = useState(null)
-  const [checkoutOpen, setCheckoutOpen] = useState(false)
+  useEffect(() => {
+    if (!qrPaySpot) { setQrPayDataUrl(''); return }
+    let alive = true
+    QRCode.toDataURL(`pago:${qrPaySpot}`, { width: 200, margin: 1 }).then((url) => {
+      if (alive) setQrPayDataUrl(url)
+    })
+    return () => { alive = false }
+  }, [qrPaySpot])
+
   function toggleZona(id) {
     if (didDrag) return
     const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
@@ -293,6 +305,14 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     if (!rentSpot) return
     setCheckoutOpen(true)
   }
+  function cancelRental() {
+    if (!selectedSpot) return
+    setZonas((prev) => prev.map((z) => (z.id === selectedSpot ? { ...z, ocupado: false } : z)))
+    setSelectedSpot(null)
+    setRefundMsg('Alquiler cancelado. Reembolso procesado.')
+    setTimeout(() => setRefundMsg(''), 4000)
+  }
+
   function payCheckout() {
     if (!rentSpot) return
     setZonas((prev) => prev.map((z) => {
@@ -387,7 +407,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const estadoGeneral = totalLibres === 0 ? 'lleno' : totalOcupados === 0 ? 'disponible' : 'disponible'
 
   const stats = [
-    { label: 'Playas', value: String(items.length || 1) },
     { label: 'Capacidad', value: String(totalCapacidad) },
     { label: 'Ocupados', value: String(totalOcupados) },
     { label: 'Disponibles', value: String(totalLibres) },
@@ -542,13 +561,41 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#2ecc71', marginRight: 4 }} />Libre</span>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#e74c3c', marginRight: 4 }} />Ocupado</span>
           <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado · Arrastrar para mover</span>
-          <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
-          <button type="button" onClick={removeZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>- Lugar</button>
-          <button type="button" onClick={ordenarZonas} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>Ordenar</button>
+          {(user?.rol === 'admin' || user?.rol === 'organizer') && (
+            <>
+              <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
+              <button type="button" onClick={removeZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>- Lugar</button>
+              <button type="button" onClick={ordenarZonas} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>Ordenar</button>
+            </>
+          )}
         </div>
         {selectedSpot && (
           <p style={{ color: 'var(--ok, #2ecc71)', fontSize: 13, fontWeight: 600, marginBottom: '1rem' }}>
             Lugar reservado: {selectedSpot}. (Click en un verde para elegir otro)
+          </p>
+        )}
+        {selectedSpot && (
+          <div style={{ marginBottom: '1rem' }}>
+            <button
+              type="button"
+              onClick={cancelRental}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#e74c3c',
+                color: '#fff',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              Cancelar alquiler y pedir reembolso
+            </button>
+          </div>
+        )}
+        {refundMsg && (
+          <p style={{ color: 'var(--ok, #2ecc71)', fontSize: 13, fontWeight: 600, marginBottom: '1rem' }}>
+            {refundMsg}
           </p>
         )}
         {rentSpot && (
@@ -556,9 +603,23 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             <div style={{ background: 'var(--panel-bg, #fff)', padding: '1.2rem', borderRadius: 12, maxWidth: 320, textAlign: 'center' }}>
               <h3 style={{ marginTop: 0 }}>Alquilar lugar</h3>
               <p>¿Quieres alquilar el lugar <b>{rentSpot}</b>?</p>
-              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
                 <button type="button" onClick={openCheckout} className="confirm-btn">Alquilar</button>
+                <button type="button" onClick={() => setQrPaySpot(rentSpot)} className="confirm-btn" style={{ background: '#8b5cf6' }}>Pagar con QR</button>
                 <button type="button" onClick={() => setRentSpot(null)} className="cancel-btn">Cancelar</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {qrPaySpot && (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 1002 }}>
+            <div style={{ background: 'var(--panel-bg, #fff)', padding: '1.2rem', borderRadius: 12, maxWidth: 320, textAlign: 'center' }}>
+              <h3 style={{ marginTop: 0 }}>Pagar con QR</h3>
+              <p>Lugar: <b>{qrPaySpot}</b></p>
+              {qrPayDataUrl && <img src={qrPayDataUrl} alt="QR de pago" style={{ margin: '10px auto' }} />}
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem' }}>
+                <button type="button" onClick={() => { setRentSpot(qrPaySpot); payCheckout(); setQrPaySpot(null) }} className="confirm-btn">Ya pagué</button>
+                <button type="button" onClick={() => setQrPaySpot(null)} className="cancel-btn">Cancelar</button>
               </div>
             </div>
           </div>
@@ -567,7 +628,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           <div className="fixed inset-0 z-[1001] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
             <div className="w-full max-w-[460px] bg-white rounded-3xl shadow-xl p-8 relative">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Payment details</h2>
+                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Detalles de pago</h2>
                 <button onClick={() => setCheckoutOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Close">
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
@@ -575,17 +636,17 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
               <form onSubmit={(e) => { e.preventDefault(); payCheckout() }} className="space-y-4">
                 <div className="grid grid-cols-12 gap-3">
                   <div className="col-span-7 sm:col-span-8">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Name on card</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Nombre en la tarjeta</label>
                     <input type="text" defaultValue="Abigail Lorincz" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm" />
                   </div>
                   <div className="col-span-5 sm:col-span-4">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Expiry</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Vencimiento</label>
                     <input type="text" defaultValue="08 / 2024" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm text-center" />
                   </div>
                 </div>
                 <div className="grid grid-cols-12 gap-3">
                   <div className="col-span-7 sm:col-span-8 relative">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Card number</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Número de tarjeta</label>
                     <input type="text" defaultValue="1234 5678 9012 3456" className="w-full pl-3.5 pr-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm tracking-wider" />
                   </div>
                   <div className="col-span-5 sm:col-span-4">
@@ -598,7 +659,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
                     <span>Subtotal</span><span className="font-bold text-slate-900">$2.500</span>
                   </div>
                   <div className="flex justify-between text-sm font-semibold text-slate-700">
-                    <span>Sales tax</span><span className="font-bold text-slate-900">$0</span>
+                    <span>Impuestos</span><span className="font-bold text-slate-900">$0</span>
                   </div>
                   <hr className="border-slate-100 my-2" />
                   <div className="flex justify-between items-center pt-1">
@@ -608,7 +669,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
                 </div>
                 <div className="pt-4">
                   <button type="submit" className="w-full py-3.5 px-4 bg-[#4A69D6] hover:bg-[#3b58c2] text-white font-bold text-base rounded-xl shadow-md transition-all">
-                    Place your order
+                    Realizar pago
                   </button>
                 </div>
               </form>
@@ -629,18 +690,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           ))}
         </div>
 
-        <div className="event-search" role="search" style={{ marginBottom: '1rem' }}>
-          <div className="InputContainer">
-            <input
-              className="input"
-              placeholder="Buscar por nombre, lugar o estado..."
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Buscar estacionamiento"
-            />
-          </div>
-        </div>
+        {/* Busqueda de playas eliminada */}
 
         {/* Formulario de alta/edicion de playa eliminado a pedido del usuario */}
 
