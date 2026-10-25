@@ -3,8 +3,9 @@ import gsap from 'gsap'
 import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
+import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
-import { listEventos, uploadEventoImagen, createEvento, deleteEvento, publicarEvento } from '../api/client'
+import { listEventos, uploadEventoImagen, createEvento, updateEvento, deleteEvento, publicarEvento } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -845,7 +846,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         </figcaption>
       </figure>
       {editTarget && (
-        <ImageEditModal
+        <EditEventoModal
           evento={editTarget}
           onClose={() => setEditTarget(null)}
           onSaved={() => {

@@ -268,6 +268,13 @@ export async function createEvento(payload) {
   })
 }
 
+export async function updateEvento(id, payload) {
+  return apiRequest(`/eventos/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function deleteEvento(id) {
   return apiRequest(`/eventos/${id}`, { method: 'DELETE' })
 }
