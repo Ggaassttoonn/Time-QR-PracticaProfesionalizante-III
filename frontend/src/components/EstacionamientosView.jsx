@@ -217,24 +217,37 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     try { return localStorage.getItem('estacionamiento_hero_image') || '/estacionamientos/estacionamiento.jpg' } catch { return '/estacionamientos/estacionamiento.jpg' }
   })
   const fileInputRef = useRef(null)
-  const [zonas, setZonas] = useState([
-    { id: 'z1', x: 18, y: 28, ocupado: false },
-    { id: 'z2', x: 34, y: 28, ocupado: true },
-    { id: 'z3', x: 50, y: 28, ocupado: false },
-    { id: 'z4', x: 66, y: 28, ocupado: false },
-    { id: 'z5', x: 82, y: 28, ocupado: true },
-    { id: 'z6', x: 18, y: 62, ocupado: false },
-    { id: 'z7', x: 34, y: 62, ocupado: false },
-    { id: 'z8', x: 50, y: 62, ocupado: true },
-    { id: 'z9', x: 66, y: 62, ocupado: false },
-    { id: 'z10', x: 82, y: 62, ocupado: false },
-  ])
+  const [zonas, setZonas] = useState(() => {
+    try {
+      const raw = localStorage.getItem('estacionamiento_zonas')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) return parsed
+      }
+    } catch { /* ignore */ }
+    return [
+      { id: 'z1', x: 18, y: 28, ocupado: false },
+      { id: 'z2', x: 34, y: 28, ocupado: true },
+      { id: 'z3', x: 50, y: 28, ocupado: false },
+      { id: 'z4', x: 66, y: 28, ocupado: false },
+      { id: 'z5', x: 82, y: 28, ocupado: true },
+      { id: 'z6', x: 18, y: 62, ocupado: false },
+      { id: 'z7', x: 34, y: 62, ocupado: false },
+      { id: 'z8', x: 50, y: 62, ocupado: true },
+      { id: 'z9', x: 66, y: 62, ocupado: false },
+      { id: 'z10', x: 82, y: 62, ocupado: false },
+    ]
+  })
   const [dragging, setDragging] = useState(null)
   const [didDrag, setDidDrag] = useState(false)
   const heroRef = useRef(null)
   useEffect(() => {
     try { localStorage.setItem('estacionamiento_hero_image', heroImage) } catch { /* ignore */ }
   }, [heroImage])
+
+  useEffect(() => {
+    try { localStorage.setItem('estacionamiento_zonas', JSON.stringify(zonas)) } catch { /* ignore */ }
+  }, [zonas])
 
   function handleImageChange(e) {
     const file = e.target.files?.[0]
@@ -251,12 +264,49 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   function removeZona() {
     setZonas((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev))
   }
+  function ordenarZonas() {
+    const snap = 5
+    setZonas((prev) =>
+      prev.map((z) => ({
+        ...z,
+        x: Math.round(z.x / snap) * snap,
+        y: Math.round(z.y / snap) * snap,
+      })),
+    )
+  }
 
+  const [selectedSpot, setSelectedSpot] = useState(null)
+  const [rentSpot, setRentSpot] = useState(null)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   function toggleZona(id) {
     if (didDrag) return
-    setZonas((prev) => prev.map((z) => (z.id === id ? { ...z, ocupado: !z.ocupado } : z)))
+    const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
+    if (isAdmin) {
+      setZonas((prev) => prev.map((z) => (z.id === id ? { ...z, ocupado: !z.ocupado } : z)))
+      return
+    }
+    const target = zonas.find((z) => z.id === id)
+    if (!target || target.ocupado) return
+    setRentSpot(id)
+  }
+  function openCheckout() {
+    if (!rentSpot) return
+    setCheckoutOpen(true)
+  }
+  function payCheckout() {
+    if (!rentSpot) return
+    setZonas((prev) => prev.map((z) => {
+      if (z.id === rentSpot) return { ...z, ocupado: true }
+      if (z.id === selectedSpot) return { ...z, ocupado: false }
+      return z
+    }))
+    setSelectedSpot(rentSpot)
+    setRentSpot(null)
+    setCheckoutOpen(false)
   }
   function startDrag(e, id) {
+    const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
+    if (!isAdmin) return
     e.preventDefault()
     e.stopPropagation()
     setDragging(id)
@@ -267,13 +317,23 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       const rect = heroRef.current?.getBoundingClientRect()
       if (!rect) return
       setDidDrag(true)
-      const x = ((ev.clientX - rect.left) / rect.width) * 100
-      const y = ((ev.clientY - rect.top) / rect.height) * 100
-      setZonas((prev) =>
-        prev.map((z) =>
-          z.id === dragging ? { ...z, x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) } : z,
-        ),
-      )
+      let x = ((ev.clientX - rect.left) / rect.width) * 100
+      let y = ((ev.clientY - rect.top) / rect.height) * 100
+      x = Math.max(0, Math.min(100, x))
+      y = Math.max(0, Math.min(100, y))
+      setZonas((prev) => {
+        const others = prev.filter((z) => z.id !== dragging)
+        // Evitar que un boton quede exactamente arriba de otro, sin empujar de mas
+        const snap = 2
+        let tries = 0
+        while (tries < 5 && others.some((o) => Math.abs(o.x - x) < snap && Math.abs(o.y - y) < snap)) {
+          x = Math.min(100, x + snap)
+          tries++
+        }
+        return prev.map((z) =>
+          z.id === dragging ? { ...z, x, y } : z,
+        )
+      })
     }
     function onUp() {
       setDragging(null)
@@ -484,7 +544,77 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado · Arrastrar para mover</span>
           <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
           <button type="button" onClick={removeZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>- Lugar</button>
+          <button type="button" onClick={ordenarZonas} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>Ordenar</button>
         </div>
+        {selectedSpot && (
+          <p style={{ color: 'var(--ok, #2ecc71)', fontSize: 13, fontWeight: 600, marginBottom: '1rem' }}>
+            Lugar reservado: {selectedSpot}. (Click en un verde para elegir otro)
+          </p>
+        )}
+        {rentSpot && (
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
+            <div style={{ background: 'var(--panel-bg, #fff)', padding: '1.2rem', borderRadius: 12, maxWidth: 320, textAlign: 'center' }}>
+              <h3 style={{ marginTop: 0 }}>Alquilar lugar</h3>
+              <p>¿Quieres alquilar el lugar <b>{rentSpot}</b>?</p>
+              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem' }}>
+                <button type="button" onClick={openCheckout} className="confirm-btn">Alquilar</button>
+                <button type="button" onClick={() => setRentSpot(null)} className="cancel-btn">Cancelar</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {checkoutOpen && (
+          <div className="fixed inset-0 z-[1001] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+            <div className="w-full max-w-[460px] bg-white rounded-3xl shadow-xl p-8 relative">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Payment details</h2>
+                <button onClick={() => setCheckoutOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Close">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+              </div>
+              <form onSubmit={(e) => { e.preventDefault(); payCheckout() }} className="space-y-4">
+                <div className="grid grid-cols-12 gap-3">
+                  <div className="col-span-7 sm:col-span-8">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Name on card</label>
+                    <input type="text" defaultValue="Abigail Lorincz" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm" />
+                  </div>
+                  <div className="col-span-5 sm:col-span-4">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Expiry</label>
+                    <input type="text" defaultValue="08 / 2024" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm text-center" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 gap-3">
+                  <div className="col-span-7 sm:col-span-8 relative">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Card number</label>
+                    <input type="text" defaultValue="1234 5678 9012 3456" className="w-full pl-3.5 pr-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm tracking-wider" />
+                  </div>
+                  <div className="col-span-5 sm:col-span-4">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5">CVV</label>
+                    <input type="password" defaultValue="123" maxLength={4} className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm text-center tracking-widest" />
+                  </div>
+                </div>
+                <div className="space-y-2.5 pt-4">
+                  <div className="flex justify-between text-sm font-semibold text-slate-700">
+                    <span>Subtotal</span><span className="font-bold text-slate-900">$2.500</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold text-slate-700">
+                    <span>Sales tax</span><span className="font-bold text-slate-900">$0</span>
+                  </div>
+                  <hr className="border-slate-100 my-2" />
+                  <div className="flex justify-between items-center pt-1">
+                    <span className="text-base font-extrabold text-slate-900">Total</span>
+                    <span className="text-lg font-extrabold text-slate-900">$2.500</span>
+                  </div>
+                </div>
+                <div className="pt-4">
+                  <button type="submit" className="w-full py-3.5 px-4 bg-[#4A69D6] hover:bg-[#3b58c2] text-white font-bold text-base rounded-xl shadow-md transition-all">
+                    Place your order
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
           <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
@@ -514,47 +644,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
         {/* Formulario de alta/edicion de playa eliminado a pedido del usuario */}
 
-        {filtered.length === 0 && (
-          <p className="catering__note">Sin resultados para “{query.trim()}”.</p>
-        )}
-
-        <div className="catering__grid">
-          {filtered.map((item) => {
-            const libres = Math.max(Number(item.capacidad || 0) - Number(item.ocupados || 0), 0)
-            const pct = item.capacidad ? Math.min(Math.round((Number(item.ocupados || 0) / Number(item.capacidad)) * 100), 100) : 0
-            return (
-              <article key={item.id} className="catering__card">
-                <div className="catering__card-media estacionamiento__card-media">
-                  <img src="/estacionamientos/estacionamiento.jpg" alt={item.nombre} loading="lazy" />
-                </div>
-                <span className="catering__tag">{item.estado}</span>
-                <h3 className="catering__name">{item.nombre}</h3>
-                <p className="catering__desc">{item.lugar}</p>
-                <p className="catering__desc">
-                  Capacidad: <b>{item.capacidad}</b> · Libres: <b>{libres}</b> · Ocupación: <b>{pct}%</b>
-                </p>
-                <p className="catering__price">
-                  $ {Number(item.precio ?? 0).toLocaleString('es-AR')}
-                </p>
-                <div className="catering__actions">
-                  <button
-                    type="button"
-                    className="event-edit-btn"
-                    onClick={() => setSelectedQrPlaya(item)}
-                  >
-                    Ver QR
-                  </button>
-                  <button type="button" className="event-edit-btn" onClick={() => handleEdit(item)}>
-                    Editar
-                  </button>
-                  <button type="button" className="event-delete-btn" onClick={() => handleDelete(item.id)} aria-label={`Borrar ${item.nombre}`}>
-                    Borrar
-                  </button>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+        {/* Tarjetas de playa eliminadas a pedido del usuario */}
       </section>
 
       {selectedQrPlaya && (
