@@ -300,3 +300,25 @@ export async function uploadEventoTicketImagen(id, file) {
     body: formData,
   })
 }
+
+
+export async function forgotPassword(email) {
+  return apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export async function resetPassword(token, password) {
+  return apiRequest('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, password }),
+  })
+}
+
+export async function register(email, password, nombre) {
+  return apiRequest('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, nombre }),
+  })
+}

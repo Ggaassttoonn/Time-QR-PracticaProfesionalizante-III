@@ -5,7 +5,8 @@ import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
-import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento } from '../api/client'
+import { renderEntranceQr } from '../hooks/useEntradaQr'
+import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -15,7 +16,7 @@ const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
-  { label: 'Entradas', href: '/entradas', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
+  { label: 'Billetera', href: '/billetera', d: 'M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12M15 12h7v5h-7a2.5 2.5 0 0 1 0-5Z' },
   { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
   { label: 'Calendario', href: '/calendario', d: 'M5 6h14v14H5zM8 3v5M16 3v5M5 10h14M9 14h6M9 17h4' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
@@ -33,6 +34,13 @@ const SHANE_ITEMS = [
   { title: 'whisper — v87', desc: 'Model: Milana Petrova' },
   { title: 'trace — z05', desc: 'Model: Sofia Carter' },
   { title: 'flicker — q62', desc: 'Model: Alina Kuznetsova' },
+]
+
+const SHANE_DEMO_DATES = [
+  '2027-03-12T21:00:00-03:00',
+  '2027-03-18T20:00:00-03:00',
+  '2027-03-24T19:30:00-03:00',
+  '2027-04-02T21:00:00-03:00',
 ]
 
 const SHANE_CONFIG = {
@@ -70,6 +78,77 @@ const normalizeText = (value) =>
 const computeArrowState = (el) => {
   if (!el) return [false, false]
   return [el.scrollLeft > 8, el.scrollLeft + el.clientWidth < el.scrollWidth - 8]
+}
+
+function getEventDateParts(value) {
+  const date = value ? new Date(value) : null
+  if (!date || Number.isNaN(date.getTime())) {
+    return { day: '—', month: 'Fecha', year: 'Por confirmar', time: 'A confirmar' }
+  }
+
+  return {
+    day: new Intl.DateTimeFormat('es-AR', { day: '2-digit' }).format(date),
+    month: new Intl.DateTimeFormat('es-AR', { month: 'long' }).format(date),
+    year: new Intl.DateTimeFormat('es-AR', { year: 'numeric' }).format(date),
+    time: `${new Intl.DateTimeFormat('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date)} h`,
+  }
+}
+
+const CHECKOUT_METHODS = [
+  { id: 'qr', label: 'Código QR' },
+  { id: 'tarjeta', label: 'Tarjeta' },
+  { id: 'efectivo', label: 'Efectivo' },
+  { id: 'billetera', label: 'Billetera virtual' },
+]
+
+function CheckoutIcon({ name, size = 20 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === 'qr' && (
+        <>
+          <rect x="3" y="3" width="6" height="6" rx="1" />
+          <rect x="15" y="3" width="6" height="6" rx="1" />
+          <rect x="3" y="15" width="6" height="6" rx="1" />
+          <path d="M15 15h2v2h-2zM19 15h2M15 19v2M19 19h2v2" />
+        </>
+      )}
+      {name === 'tarjeta' && (
+        <>
+          <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+          <path d="M2.5 9.5h19M6 15h4" />
+        </>
+      )}
+      {name === 'efectivo' && (
+        <>
+          <rect x="2.5" y="6" width="19" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M6 9.5h.01M18 14.5h.01" />
+        </>
+      )}
+      {name === 'billetera' && (
+        <>
+          <path d="M4 6.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12" />
+          <path d="M15 11h6v5h-6a2.5 2.5 0 0 1 0-5Z" />
+        </>
+      )}
+      {name === 'close' && <path d="m7 7 10 10M17 7 7 17" />}
+      {name === 'arrow' && <path d="M5 12h14m-5-5 5 5-5 5" />}
+    </svg>
+  )
 }
 
 const SpeechRecognitionAPI =
@@ -232,12 +311,17 @@ function CreateEventoModal({ onClose, onCreated }) {
   )
 }
 
-function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {} }) {
+function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenUpdated = () => {}, onEventosUpdated = () => {}, onNavigate = null }) {
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
   const panelTicketFileRef = useRef(null)
   const currentPanelEventoIdRef = useRef(null)
+  const ticketRequestIdRef = useRef(0)
+  const latestRef = useRef({ eventos, user, onNavigate })
+  useEffect(() => {
+    latestRef.current = { eventos, user, onNavigate }
+  }, [eventos, user, onNavigate])
   const [editTarget, setEditTarget] = useState(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
@@ -245,6 +329,11 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [deleting, setDeleting] = useState(false)
   const [publishingId, setPublishingId] = useState(null)
   const [publishError, setPublishError] = useState('')
+  const [checkoutEvento, setCheckoutEvento] = useState(null)
+  const [checkoutQr, setCheckoutQr] = useState(null)
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('qr')
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -495,6 +584,53 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       lenis.start()
       document.body.style.overflow = ''
     }
+    const resetQrBlock = () => {
+      const qrBlock = panel.querySelector('.lolla-qr-block')
+      const qrErrorEl = panel.querySelector('.lolla-qr-error')
+      const reservaEl = panel.querySelector('.lolla-reserva')
+      if (qrBlock) qrBlock.style.display = 'none'
+      if (qrErrorEl) qrErrorEl.style.display = 'none'
+      if (reservaEl) reservaEl.textContent = '★ RESERVA TU ENTRADA ★'
+    }
+
+    const emitTicketForEvento = async (eventoId) => {
+      const qrImg = panel.querySelector('.lolla-qr-img')
+      const qrBlock = panel.querySelector('.lolla-qr-block')
+      const qrStatus = panel.querySelector('.lolla-qr-status')
+      const qrUrlEl = panel.querySelector('.lolla-qr-url')
+      const qrErrorEl = panel.querySelector('.lolla-qr-error')
+      const reservaEl = panel.querySelector('.lolla-reserva')
+      const openBtn = panel.querySelector('.lolla-qr-open')
+      const requestId = ++ticketRequestIdRef.current
+
+      try {
+        const { entrada } = await createEntrada(eventoId)
+        const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
+        if (cancelled || ticketRequestIdRef.current !== requestId) return
+        if (qrImg) qrImg.src = qrDataUrl
+        if (qrStatus) qrStatus.textContent = `Entrada emitida · ${entrada.status}`
+        if (qrUrlEl) qrUrlEl.textContent = url
+        if (openBtn) {
+          openBtn.onclick = () => {
+            apiRef.current?.close()
+            const path = `/entrada/${entrada.token}`
+            const nav = latestRef.current.onNavigate
+            if (nav) nav(path)
+            else window.location.assign(path)
+          }
+        }
+        if (qrBlock) qrBlock.style.display = 'flex'
+        if (reservaEl) reservaEl.textContent = '★ ENTRADA EMITIDA ★'
+      } catch (err) {
+        if (cancelled || ticketRequestIdRef.current !== requestId) return
+        if (qrErrorEl) {
+          qrErrorEl.textContent = err.message || 'No se pudo generar la entrada QR'
+          qrErrorEl.style.display = 'block'
+        }
+        if (reservaEl) reservaEl.textContent = '★ RESERVA TU ENTRADA ★'
+      }
+    }
+
     const onGridItemClick = (item) => {
       if (isAnimating) return
       isAnimating = true
@@ -511,8 +647,18 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           return
         }
         currentItem = item
-        currentPanelEventoIdRef.current = item.getAttribute('data-evento-id') || ''
+        const eventoId = item.getAttribute('data-evento-id') || ''
+        currentPanelEventoIdRef.current = eventoId
         setPanelContent({ src, title, desc })
+        resetQrBlock()
+        const { eventos: freshEventos, user: freshUser } = latestRef.current
+        const evFull = freshEventos.find((e) => String(e.id) === String(eventoId))
+        const canEmit = Boolean(eventoId) && (!evFull || evFull.estado === 'publicado' || !evFull.estado) && freshUser?.rol !== 'staff'
+        if (canEmit) {
+          const reservaEl = panel.querySelector('.lolla-reserva')
+          if (reservaEl) reservaEl.textContent = 'GENERANDO QR…'
+          emitTicketForEvento(eventoId)
+        }
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
         animateGridItems(allItems, item, delays)
@@ -527,6 +673,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const resetView = () => {
       if (isAnimating) return
       isAnimating = true
+      ticketRequestIdRef.current++
+      resetQrBlock()
       const allItems = root.querySelectorAll('.grid__item')
       const delays = computeStaggerDelays(currentItem, allItems)
       gsap.timeline({
@@ -574,7 +722,45 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
   }, [])
 
-  const handleItemClick = (e) => { apiRef.current?.open(e.currentTarget) }
+  const handleItemClick = (e) => {
+    const el = e.currentTarget
+    const id = el.getAttribute('data-evento-id') || ''
+    const title = el.querySelector('h3')?.textContent || 'Evento'
+    const place = el.querySelector('.event-ticket__location')?.textContent || ''
+    const ev = eventos.find((x) => String(x.id) === String(id)) || {
+      id: id || null,
+      nombre: title,
+      lugar: place,
+      estado: id ? 'publicado' : null,
+    }
+    setCheckoutEvento(ev)
+    setCheckoutQr(null)
+    setCheckoutError('')
+    setCheckoutBusy(true)
+    createEntrada(id)
+      .then(async ({ entrada }) => {
+        const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
+        setCheckoutQr({ entrada, url, qr: qrDataUrl })
+      })
+      .catch(async (err) => {
+        // Fallback: si no se puede emitir una entrada (evento no publicado,
+        // usuario staff, demo, etc.), generamos un QR local al evento para
+        // que el modal siempre muestre un codigo QR.
+        try {
+          const fallbackUrl = id
+            ? `${window.location.origin}/eventos/${id}`
+            : `${window.location.origin}/dashboard#eventos`
+          const { url, qrDataUrl } = await renderEntranceQr(fallbackUrl)
+          setCheckoutQr({ entrada: null, url, qr: qrDataUrl })
+          setCheckoutError('')
+        } catch {
+          setCheckoutError(err.message || 'No se pudo generar el código QR')
+        }
+      })
+      .finally(() => {
+        setCheckoutBusy(false)
+      })
+  }
 
   const recognitionRef = useRef(null)
 
@@ -676,9 +862,10 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           ownerId: ev.organizador_id,
           estado: ev.estado,
           title: ev.nombre,
-          desc: ev.lugar
-            ? `${ev.lugar} · ${new Date(ev.fecha_hora).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`
-            : '',
+          desc: ev.lugar || 'Lugar por confirmar',
+          description: ev.descripcion || 'Viví una experiencia única y asegurá tu lugar con acceso digital mediante código QR.',
+          aforo: ev.aforo,
+          ...getEventDateParts(ev.fecha_hora),
           img: ev.imagen_url || SHANE_IMAGES[i % SHANE_IMAGES.length],
         }))
       : SHANE_ITEMS.map((item, i) => ({
@@ -688,6 +875,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           estado: null,
           title: item.title,
           desc: item.desc,
+          description: 'Una experiencia seleccionada para vos, con acceso digital y validación rápida mediante código QR.',
+          aforo: null,
+          ...getEventDateParts(SHANE_DEMO_DATES[i % SHANE_DEMO_DATES.length]),
           img: SHANE_IMAGES[i % SHANE_IMAGES.length],
         }))
 
@@ -766,7 +956,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
             {items.map((item, i) => (
               <figure
                 key={item.key}
-                className="grid__item"
+                className="grid__item event-ticket"
                 role="img"
                 aria-labelledby={`shane-cap-${i}`}
                 data-evento-id={item.id ?? ''}
@@ -827,10 +1017,38 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                     {item.estado}
                   </span>
                 )}
-                <figcaption className="grid__item-caption" id={`shane-cap-${i}`}>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
+                <figcaption className="grid__item-caption event-ticket__content" id={`shane-cap-${i}`}>
+                  <div className="event-ticket__header">
+                    <div className="event-ticket__heading">
+                      <span className="event-ticket__brand">TIMEQR · ENTRADA DIGITAL</span>
+                      <h3>{item.title}</h3>
+                    </div>
+                    <p className="event-ticket__location">{item.desc}</p>
+                  </div>
+                  <p className="event-ticket__description">{item.description}</p>
+                  <div className="event-ticket__footer">
+                    <div className="event-ticket__date">
+                      <strong>{item.day}</strong>
+                      <span>
+                        {item.month}
+                        <small>{item.year}</small>
+                      </span>
+                    </div>
+                    <div className="event-ticket__schedule">
+                      <span>
+                        <small>Inicio</small>
+                        {item.time}
+                      </span>
+                      <span>
+                        <small>Aforo</small>
+                        {item.aforo ? `${item.aforo} personas` : 'General'}
+                      </span>
+                    </div>
+                  </div>
                 </figcaption>
+                <div className="event-ticket__barcode" aria-hidden="true">
+                  <span>{item.id ? String(item.id).slice(0, 8).toUpperCase() : `DEMO-${i + 1}`}</span>
+                </div>
               </figure>
             ))}
           </div>
@@ -894,6 +1112,17 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
               <span className="lolla-cut">✂</span>
             </div>
+            <div className="lolla-qr-block" style={{ display: 'none' }}>
+              <img className="lolla-qr-img" alt="Código QR de la entrada" />
+              <div className="lolla-qr-info">
+                <div className="lolla-qr-status" />
+                <div className="lolla-qr-url" />
+                <button type="button" className="lolla-qr-open btn-glass">
+                  Abrir QR en puerta →
+                </button>
+              </div>
+            </div>
+            <p className="lolla-qr-error" style={{ display: 'none' }} />
           </div>
         </figcaption>
       </figure>
@@ -916,6 +1145,98 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           }}
         />
       )}
+      {checkoutEvento && (
+        <div className="event-edit-modal event-checkout" role="dialog" aria-modal="true" aria-label={`Checkout de ${checkoutEvento.nombre}`}>
+          <div className="event-checkout__card">
+            <button
+              type="button"
+              className="event-checkout__close"
+              onClick={() => setCheckoutEvento(null)}
+              aria-label="Cerrar checkout"
+            >
+              <CheckoutIcon name="close" size={16} />
+            </button>
+
+            <header className="event-checkout__header">
+              <h3>{checkoutEvento.nombre}</h3>
+              <p>Entrada general · $85.000</p>
+            </header>
+
+            <div className="event-checkout__methods" role="group" aria-label="Método de pago">
+              {CHECKOUT_METHODS.map((method) => (
+                <button
+                  key={method.id}
+                  type="button"
+                  className={`event-checkout__method${paymentMethod === method.id ? ' is-active' : ''}`}
+                  onClick={() => setPaymentMethod(method.id)}
+                  aria-label={method.label}
+                  aria-pressed={paymentMethod === method.id}
+                  title={method.label}
+                >
+                  <CheckoutIcon name={method.id} />
+                </button>
+              ))}
+            </div>
+
+            {paymentMethod === 'tarjeta' && (
+              <div className="event-checkout__card-fields">
+                <input aria-label="Nombre en la tarjeta" placeholder="Nombre en la tarjeta" />
+                <input aria-label="Número de tarjeta" placeholder="Número de tarjeta" inputMode="numeric" />
+                <div>
+                  <input aria-label="Vencimiento" placeholder="MM/AA" inputMode="numeric" />
+                  <input aria-label="CVV" placeholder="CVV" inputMode="numeric" />
+                </div>
+              </div>
+            )}
+            {paymentMethod === 'efectivo' && (
+              <p className="event-checkout__method-note">Pagás en puerta al presentar el QR.</p>
+            )}
+            {paymentMethod === 'billetera' && (
+              <p className="event-checkout__method-note">Usá tu billetera virtual para completar el pago.</p>
+            )}
+
+            <div className="event-checkout__qr">
+              {checkoutBusy || (!checkoutQr && !checkoutError) ? (
+                <span className="event-checkout__qr-status">
+                  <span className="event-checkout__spinner" aria-hidden="true" />
+                  Generando QR…
+                </span>
+              ) : checkoutError ? (
+                <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
+              ) : (
+                <img src={checkoutQr.qr} alt="Código QR de la entrada" />
+              )}
+            </div>
+
+            <p className="event-checkout__hint">Escaneá el código con tu celular para acceder a tu entrada.</p>
+
+            <button
+              type="button"
+              className="event-checkout__pay"
+              disabled={checkoutBusy || !checkoutQr || Boolean(checkoutError)}
+              onClick={() => {
+                if (!checkoutQr) return
+                const path = checkoutQr.entrada?.token
+                  ? `/entrada/${checkoutQr.entrada.token}`
+                  : checkoutQr.url
+                window.location.assign(path)
+              }}
+            >
+              <CheckoutIcon name="tarjeta" size={16} />
+              Pagar $85.000 manualmente
+            </button>
+            <span className="event-checkout__divider">O</span>
+            <button
+              type="button"
+              className="event-checkout__wallet"
+              onClick={() => setPaymentMethod('billetera')}
+            >
+              <CheckoutIcon name="billetera" size={17} />
+              Conectar billetera
+            </button>
+          </div>
+        </div>
+      )}
       {confirmDelete && (
         <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label="Borrar evento">
           <div className="event-edit-modal__card">
@@ -935,8 +1256,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     </section>
   )
 }
-
-const HOME_TILT_MAX = 14
 
 const FAQ_ITEMS = [
   {
@@ -1055,64 +1374,6 @@ function FaqSection() {
           })}
         </div>
       </div>
-    </section>
-  )
-}
-
-function TiltFooter() {
-  const ref = useRef(null)
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, glare: 0, glareX: 50, glareY: 50 })
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let raf = null
-
-    function onMove(e) {
-      const r = el.getBoundingClientRect()
-      const px = (e.clientX - r.left) / r.width
-      const py = (e.clientY - r.top) / r.height
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        setTilt({
-          rx: (0.5 - py) * HOME_TILT_MAX,
-          ry: (px - 0.5) * HOME_TILT_MAX,
-          glare: 1,
-          glareX: px * 100,
-          glareY: py * 100,
-        })
-      })
-    }
-
-    function onLeave() {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => setTilt({ rx: 0, ry: 0, glare: 0, glareX: 50, glareY: 50 }))
-    }
-
-    el.addEventListener('mousemove', onMove)
-    el.addEventListener('mouseleave', onLeave)
-    return () => {
-      el.removeEventListener('mousemove', onMove)
-      el.removeEventListener('mouseleave', onLeave)
-      cancelAnimationFrame(raf)
-    }
-  }, [])
-
-  return (
-    <section
-      ref={ref}
-      className="dash-footer tilt-card"
-      style={{ '--rx': `${tilt.rx}deg`, '--ry': `${tilt.ry}deg` }}
-    >
-      <img className="tilt-image" src="/Diseños/footer.jpg" alt="Cierre Time QR" draggable="false" />
-      <span
-        className="tilt-glare"
-        aria-hidden="true"
-        style={{
-          background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(255,255,255,0.28), transparent 55%)`,
-          opacity: tilt.glare,
-        }}
-      />
     </section>
   )
 }
@@ -1301,9 +1562,8 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
           user={user}
           onImagenUpdated={loadEventos}
           onEventosUpdated={loadEventos}
+          onNavigate={onNavigate}
         />
-
-        <TiltFooter />
 
         <FaqSection />
 

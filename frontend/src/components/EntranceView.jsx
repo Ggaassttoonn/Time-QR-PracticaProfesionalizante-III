@@ -244,15 +244,15 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
         <div style={{ display: 'flex', gap: 16, justifyContent: 'center', marginTop: 22, flexWrap: 'wrap' }}>
           {user && (
             <a
-              href="/entradas"
+              href="/billetera"
               onClick={(e) => {
                 e.preventDefault()
-                if (onNavigate) onNavigate('/entradas')
-                else window.location.assign('/entradas')
+                if (onNavigate) onNavigate('/billetera')
+                else window.location.assign('/billetera')
               }}
               style={{ fontSize: 14 }}
             >
-              Ir a Entradas
+              Ir a Billetera
             </a>
           )}
           <a

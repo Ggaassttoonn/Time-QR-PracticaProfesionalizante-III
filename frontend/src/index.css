@@ -51,6 +51,24 @@
   background: var(--bg);
 }
 
+/* Light mode: soporte para catering, estacionamientos y billetera */
+[data-theme='light'] .catering,
+[data-theme='light'] .estacionamiento,
+[data-theme='light'] .wallet-page,
+[data-theme='light'] .wallet-app {
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-theme='light'] .catering__card,
+[data-theme='light'] .catering__stat,
+[data-theme='light'] .estacionamiento__hero,
+[data-theme='light'] .wallet-app__scene {
+  background: var(--card-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
 /* Transición suave entre temas */
 html {
   transition: background-color 0.35s ease, color 0.35s ease;

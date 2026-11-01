@@ -10,7 +10,7 @@ const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '/dashboard#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
-  { label: 'Entradas', href: '/entradas', d: 'M3 7c3 0 4 2 4 5s-1 5-4 5l1 4 18-3V3L3 7zM4 12h8' },
+  { label: 'Billetera', href: '/billetera', d: 'M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12M15 12h7v5h-7a2.5 2.5 0 0 1 0-5Z' },
   { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
   { label: 'Calendario', href: '/calendario', d: 'M5 6h14v14H5zM8 3v5M16 3v5M5 10h14M9 14h6M9 17h4' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
@@ -577,7 +577,8 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
           </div>
         </div>
 
-        {/* ── 1. HERO SLIDER & CAPAS SUPERPUESTAS (Despliegue tridimensional desde contenedor central) ── */}
+        {/* Seccion 1 ocultada a pedido: solo se deja el acordeon visual */}
+        {false && (
         <section
           className="cal-hero-stage"
           ref={heroStageRef}
@@ -724,8 +725,53 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
             </div>
           </div>
         </section>
+        )}
+
+        <section className="cal-month-grid" aria-label="Calendario mensual" style={{ margin: '2rem 0', backgroundImage: 'url(/calendar-bg.jpg)', backgroundSize: 'cover', backgroundPosition: 'center', borderRadius: 16, padding: 16 }}>
+          <h2 style={{ marginBottom: '1rem', fontSize: 28, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>Calendario del mes</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
+            {DOW.map((d) => (
+              <div key={d} style={{ textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>
+                {d}
+              </div>
+            ))}
+            {cells.map((cell) => {
+              const evs = byDay.get(cell.key) ?? []
+              const hasEvent = evs.length > 0
+              const img =
+                dayImages[cell.key] ||
+                (hasEvent ? evs[0]?.imagen_url : null)
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  onClick={() => {
+                    setSelected(cell.key)
+                    if (evs[0]) openPreview(evs[0], null)
+                  }}
+                  style={{
+                    minHeight: 72,
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                    background: img
+                      ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url(${img}) center/cover`
+                      : 'var(--panel-bg)',
+                    color: img ? '#fff' : 'var(--text)',
+                    fontWeight: 800,
+                    textShadow: '0 1px 4px rgba(0,0,0,0.9)',
+                    cursor: 'pointer',
+                    opacity: cell.inMonth ? 1 : 0.45,
+                  }}
+                >
+                  {cell.date.getDate()}
+                </button>
+              )
+            })}
+          </div>
+        </section>
 
         {/* ── 3. STACKED CARDS EN CASCADA (Scroll Storytelling cinemático) ── */}
+        {false && (
         <section
           className="cal-stack-section"
           ref={stackSectionRef}
@@ -820,6 +866,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
             ))}
           </div>
         </section>
+        )}
 
 
       </section>

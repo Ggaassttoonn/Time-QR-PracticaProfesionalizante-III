@@ -43,6 +43,26 @@ export default function LoginView({
 
   const [celebrate, setCelebrate] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [showForgot, setShowForgot] = useState(false)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotStep, setForgotStep] = useState('email')
+  const [forgotMsg, setForgotMsg] = useState('')
+  const [forgotError, setForgotError] = useState('')
+  const [forgotBusy, setForgotBusy] = useState(false)
+  const [forgotPasswordValue, setForgotPasswordValue] = useState('')
+  const [forgotToken, setForgotToken] = useState('')
+  const [showForgotPassword, setShowForgotPassword] = useState(false)
+  const [showRegister, setShowRegister] = useState(false)
+  const [regEmail, setRegEmail] = useState('')
+  const [regPassword, setRegPassword] = useState('')
+  const [regNombre, setRegNombre] = useState('')
+  const [regError, setRegError] = useState('')
+  const [regMsg, setRegMsg] = useState('')
+  const [regBusy, setRegBusy] = useState(false)
+  const [regShowPassword, setRegShowPassword] = useState(false)
+  const [regShowConfirm, setRegShowConfirm] = useState(false)
+  const [regConfirm, setRegConfirm] = useState('')
+  const [regTerms, setRegTerms] = useState(false)
   const mouse = useMouseParallax(8)
 
   const qrLogin = useQrLogin({
@@ -291,9 +311,9 @@ export default function LoginView({
                     />
                     <span>Recordarme</span>
                   </label>
-                  <a href="#" onClick={(e) => e.preventDefault()}>
-                    ¿Olvidaste tu contraseña?
-                  </a>
+                  <button type="button" className="link-btn" onClick={() => { setShowForgot(true); setForgotEmail(email || ""); setForgotStep("email"); setForgotMsg(""); setForgotError("") }}>
+                    Olvidaste tu contrasena?
+                  </button>
                 </div>
 
                 {formError && <p className="form-error">{formError}</p>}
@@ -305,9 +325,9 @@ export default function LoginView({
 
               <p className="signup">
                 ¿No tenés cuenta?{' '}
-                <a href="#" onClick={(e) => e.preventDefault()}>
+                <button type="button" className="link-btn" onClick={() => { setShowRegister(true); setRegEmail(""); setRegPassword(""); setRegNombre(""); setRegError(""); setRegMsg("") }}>
                   Registrate gratis
-                </a>
+                </button>
               </p>
             </>
           )}
@@ -491,6 +511,99 @@ export default function LoginView({
           )}
         </aside>
       </div>
+    {showForgot && (
+      <div className="forgot-overlay" onClick={() => setShowForgot(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div className="forgot-modal" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--card-bg, #fff)', padding: 24, borderRadius: 12, width: 360, maxWidth: '90%' }}>
+          <h2>Recuperar contrasena</h2>
+          {forgotStep === 'email' ? (
+            <form onSubmit={async (e) => { e.preventDefault(); setForgotBusy(true); setForgotError(''); setForgotMsg(''); try { await forgotPassword(forgotEmail.trim()); setForgotMsg('Si el email existe, te enviamos un codigo de verificacion.'); setForgotStep('reset') } catch (err) { setForgotError(err.message || 'Error al solicitar recuperacion') } finally { setForgotBusy(false) } }}>
+              <label className="field"><span className="field-label">Email</span><input type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="tu@email.com" /></label>
+              {forgotError && <p className="form-error">{forgotError}</p>}
+              {forgotMsg && <p className="form-success">{forgotMsg}</p>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary" type="submit" disabled={forgotBusy}>{forgotBusy ? 'Enviando...' : 'Enviar codigo'}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setShowForgot(false)}>Cancelar</button>
+              </div>
+            </form>
+          ) : forgotStep === 'reset' ? (
+            <form onSubmit={async (e) => { e.preventDefault(); setForgotBusy(true); setForgotError(''); setForgotMsg(''); try { await resetPassword(forgotToken.trim(), forgotPasswordValue); setForgotMsg('Contrasena actualizada. Ya puedes iniciar sesion.'); setForgotStep('done') } catch (err) { setForgotError(err.message || 'Error al restablecer') } finally { setForgotBusy(false) } }}>
+              <label className="field"><span className="field-label">Codigo / token recibido</span><input type="text" value={forgotToken} onChange={(e) => setForgotToken(e.target.value)} placeholder="codigo de verificacion" /></label>
+              <label className="field"><span className="field-label">Nueva contrasena</span><div className="password-input"><input type={showForgotPassword ? 'text' : 'password'} value={forgotPasswordValue} onChange={(e) => setForgotPasswordValue(e.target.value)} placeholder="min 8 caracteres" /><button type="button" className="eye" onClick={() => setShowForgotPassword((v) => !v)}>{showForgotPassword ? 'Ocultar' : 'Ver'}</button></div></label>
+              {forgotError && <p className="form-error">{forgotError}</p>}
+              {forgotMsg && <p className="form-success">{forgotMsg}</p>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary" type="submit" disabled={forgotBusy}>{forgotBusy ? 'Guardando...' : 'Cambiar contrasena'}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setShowForgot(false)}>Cerrar</button>
+              </div>
+            </form>
+          ) : (
+            <div>
+              <p>{forgotMsg}</p>
+              <button type="button" className="btn btn-primary" onClick={() => setShowForgot(false)}>Cerrar</button>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+    {showRegister && (
+      <div className="register-overlay" onClick={() => setShowRegister(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div className="register-modal" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--card-bg, #fff)', padding: 24, borderRadius: 12, width: 360, maxWidth: '90%' }}>
+          <h2>Crear cuenta</h2>
+          <form onSubmit={async (e) => {
+            e.preventDefault()
+            setRegError('')
+            setRegMsg('')
+            if (!regTerms) { setRegError('Debes aceptar los Terminos y Condiciones'); return }
+            if (regPassword !== regConfirm) { setRegError('Las contrasenas no coinciden'); return }
+            if (regPassword.length < 8) { setRegError('La contrasena debe tener al menos 8 caracteres'); return }
+            setRegBusy(true)
+            try {
+              const data = await register(regEmail.trim(), regPassword, regNombre.trim())
+              auth?.acceptSession?.(data.token, data.user)
+              setRegMsg('Cuenta creada. Bienvenido!')
+              setShowRegister(false)
+            } catch (err) {
+              setRegError(err.message || 'Error al registrarse')
+            } finally {
+              setRegBusy(false)
+            }
+          }} className="login-form" noValidate>
+            <label className="field">
+              <span className="field-label">Tu usuario</span>
+              <input type="text" value={regNombre} onChange={(e) => setRegNombre(e.target.value)} placeholder="JohnDoe" autoComplete="username" />
+            </label>
+            <label className="field">
+              <span className="field-label">Email</span>
+              <input type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="tu@email.com" autoComplete="email" />
+            </label>
+            <label className="field">
+              <span className="field-label">Contrasena</span>
+              <div className="password-input">
+                <input type={regShowPassword ? 'text' : 'password'} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
+                <button type="button" className="eye" onClick={() => setRegShowPassword((v) => !v)}>{regShowPassword ? 'Ocultar' : 'Ver'}</button>
+              </div>
+            </label>
+            <label className="field">
+              <span className="field-label">Confirmar contrasena</span>
+              <div className="password-input">
+                <input type={regShowConfirm ? 'text' : 'password'} value={regConfirm} onChange={(e) => setRegConfirm(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
+                <button type="button" className="eye" onClick={() => setRegShowConfirm((v) => !v)}>{regShowConfirm ? 'Ocultar' : 'Ver'}</button>
+              </div>
+            </label>
+            <label className="remember">
+              <input type="checkbox" checked={regTerms} onChange={(e) => setRegTerms(e.target.checked)} />
+              <span>Acepto los Terminos y Condiciones</span>
+            </label>
+            {regError && <p className="form-error">{regError}</p>}
+            {regMsg && <p className="form-success">{regMsg}</p>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button className="btn btn-primary" type="submit" disabled={regBusy}>{regBusy ? 'Creando...' : 'Crear cuenta'}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setShowRegister(false)}>Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )}
     </main>
   )
 }
