@@ -10,6 +10,7 @@ import EstacionamientosView from './components/EstacionamientosView'
 import CalendarioView from './components/CalendarioView'
 import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
+import CheckoutResultView from './components/CheckoutResultView'
 import QrApproveView from './components/QrApproveView'
 import CommandPalette from './components/CommandPalette'
 import './components/styles/god.css'
@@ -29,9 +30,16 @@ function getQrLoginParamsFromUrl() {
   }
 }
 
+function getCheckoutStatusFromPath() {
+  const match = window.location.pathname.match(/^\/checkout\/(success|failure|pending)/)
+  return match ? match[1] : null
+}
+
 function getRoute() {
   const token = getEntradaTokenFromPath()
   if (token) return { name: 'entrada', extra: token }
+  const checkoutStatus = getCheckoutStatusFromPath()
+  if (checkoutStatus) return { name: 'checkout-result', extra: checkoutStatus }
   const qrParams = getQrLoginParamsFromUrl()
   if (qrParams) return { name: 'qr-login', extra: qrParams }
   if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
@@ -205,6 +213,8 @@ function App() {
   let view
   if (route.name === 'entrada') {
     view = <EntranceView token={route.extra} theme={theme} user={auth.user} onNavigate={navigate} />
+  } else if (route.name === 'checkout-result') {
+    view = <CheckoutResultView status={route.extra} onNavigate={navigate} />
   } else if (route.name === 'qr-login') {
     view = (
       <QrApproveView

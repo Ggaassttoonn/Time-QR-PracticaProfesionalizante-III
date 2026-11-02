@@ -29,6 +29,7 @@ export class EventosService {
       fecha_hora: string;
       aforo: number;
       imagen_url?: string;
+      precio?: number;
     },
   ) {
     const fechaHora = new Date(dto.fecha_hora);
@@ -43,6 +44,7 @@ export class EventosService {
       fecha_hora: fechaHora,
       aforo: dto.aforo,
       imagen_url: dto.imagen_url ?? null,
+      precio: dto.precio ?? 0,
     });
   }
 
@@ -71,6 +73,7 @@ export class EventosService {
       aforo?: number;
       imagen_url?: string;
       ticket_imagen_url?: string;
+      precio?: number;
     },
   ) {
     const evento = await this.eventosRepository.findById(id);
@@ -91,6 +94,7 @@ export class EventosService {
     if (dto.aforo !== undefined) updates.aforo = dto.aforo;
     if (dto.imagen_url !== undefined) updates.imagen_url = dto.imagen_url;
     if (dto.ticket_imagen_url !== undefined) updates.ticket_imagen_url = dto.ticket_imagen_url;
+    if (dto.precio !== undefined) updates.precio = dto.precio;
 
     return this.eventosRepository.update(id, updates);
   }

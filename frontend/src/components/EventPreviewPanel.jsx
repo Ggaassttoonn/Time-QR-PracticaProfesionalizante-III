@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
-import { createEntrada, uploadEventoTicketImagen } from '../api/client'
+import { createEntrada, crearPago, uploadEventoTicketImagen } from '../api/client'
 import './styles/dashboard.css'
 import './styles/repeating.css'
 
@@ -49,6 +49,12 @@ function formatFecha(fechaHora) {
     .toUpperCase()
 }
 
+function formatPrecio(precio) {
+  const n = Number(precio ?? 0)
+  if (!n) return 'Gratuita'
+  return `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+}
+
 function formatNumeroEntrada(id) {
   if (id == null || id === '') return '—'
   // Los ids pueden ser UUIDs largos: nos quedamos con las 4 ultimas cifras.
@@ -80,11 +86,19 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
   const isRealEvento = Boolean(evento?.id) && !String(evento.id).startsWith('demo-')
   const canEmit = isRealEvento && (evento?.estado === 'publicado' || !evento?.estado) && user?.rol !== 'staff'
 
+  const precio = Number(evento?.precio || 0)
+  const requierePago = precio > 0 && user?.rol !== 'admin' && user?.rol !== 'organizer'
+
   async function handleEmitTicket() {
     if (!isRealEvento || ticketBusy) return
     setTicketBusy(true)
     setTicketError('')
     try {
+      if (requierePago) {
+        const { initPoint } = await crearPago(evento.id)
+        window.location.assign(initPoint)
+        return
+      }
       const { entrada } = await createEntrada(evento.id)
       const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
       setTicketQr({ entrada, url, qr: qrDataUrl })
@@ -317,7 +331,7 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                 </div>
                 <div className="lolla-field">
                   <span>PRECIO:</span>
-                  <b className="lolla-precio">$85.000</b>
+                  <b className="lolla-precio">{formatPrecio(evento?.precio)}</b>
                 </div>
               </div>
               <div className="lolla-right" style={{ position: 'relative' }}>
@@ -386,7 +400,9 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                   disabled={ticketBusy}
                   onClick={handleEmitTicket}
                 >
-                  {ticketBusy ? 'GENERANDO QR…' : '★ OBTENER ENTRADA QR ★'}
+                  {ticketBusy
+                    ? (requierePago ? 'REDIRIGIENDO A MERCADO PAGO…' : 'GENERANDO QR…')
+                    : (requierePago ? `★ PAGAR ${formatPrecio(precio)} ★` : '★ OBTENER ENTRADA QR ★')}
                 </button>
               ) : (
                 <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>

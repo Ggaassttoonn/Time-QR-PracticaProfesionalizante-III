@@ -83,6 +83,7 @@ export class FakePool {
   readonly tokens_recuperacion: Row[] = [];
   readonly catering: Row[] = [];
   readonly estacionamientos: Row[] = [];
+  readonly pagos: Row[] = [];
 
   async connect() {
     return {
@@ -184,6 +185,42 @@ export class FakePool {
     }
     if (sql.startsWith('SELECT') && sql.includes('FROM estacionamientos')) {
       return { rows: this.consultaEstacionamientos(sql, p) };
+    }
+
+    if (sql.startsWith('INSERT INTO pagos')) {
+      return { rows: [this.insertPago(p)] };
+    }
+    if (sql.startsWith('UPDATE pagos SET mp_preference_id')) {
+      const pago = this.pagos.find((x) => x.id === p[1]);
+      if (pago) pago.mp_preference_id = p[0];
+      return { rows: pago ? [pago] : [] };
+    }
+    if (sql.startsWith('UPDATE pagos SET')) {
+      const id = p[p.length - 1];
+      const pago = this.pagos.find((x) => x.id === id && x.estado === 'pendiente');
+      if (!pago) return { rows: [] };
+      if (sql.includes("estado = 'aprobado'")) {
+        pago.estado = 'aprobado';
+        pago.entrada_id = p[0];
+        pago.mp_payment_id = p[1];
+        pago.detalle = null;
+      } else if (sql.includes("estado = 'rechazado'")) {
+        pago.estado = 'rechazado';
+        pago.mp_payment_id = p[0];
+        pago.detalle = p[1];
+      }
+      return { rows: [pago] };
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM pagos')) {
+      if (sql.includes('WHERE id = $1')) {
+        const pago = this.pagos.find((x) => x.id === p[0]);
+        return { rows: pago ? [pago] : [] };
+      }
+      if (sql.includes('WHERE mp_payment_id = $1')) {
+        const pago = this.pagos.find((x) => x.mp_payment_id === p[0]);
+        return { rows: pago ? [pago] : [] };
+      }
+      return { rows: [...this.pagos] };
     }
 
     if (sql.startsWith('INSERT INTO eventos')) {
@@ -484,6 +521,24 @@ export class FakePool {
     }
     evento.updated_at = new Date();
     return evento;
+  }
+
+  private insertPago(p: unknown[]): Row {
+    const pago: Row = {
+      id: randomUUID(),
+      evento_id: p[0],
+      usuario_id: p[1],
+      monto: p[2],
+      estado: 'pendiente',
+      entrada_id: null,
+      mp_preference_id: null,
+      mp_payment_id: null,
+      detalle: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    this.pagos.push(pago);
+    return pago;
   }
 
   private insertEntrada(p: unknown[]): Row {

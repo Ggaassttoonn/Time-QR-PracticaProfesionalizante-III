@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, Min, IsISO8601 } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsNumber, Min, IsISO8601 } from 'class-validator';
 
 export class CreateEventoDto {
   @IsString({ message: 'nombre invalido' })
@@ -21,4 +21,9 @@ export class CreateEventoDto {
   @IsOptional()
   @IsString({ message: 'imagen_url invalida' })
   imagen_url?: string;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'precio debe ser numerico' })
+  @Min(0, { message: 'precio no puede ser negativo' })
+  precio?: number;
 }

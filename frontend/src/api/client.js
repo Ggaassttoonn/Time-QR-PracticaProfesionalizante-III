@@ -114,6 +114,14 @@ export async function createEntrada(eventoId) {
   return apiRequest(`/eventos/${eventoId}/entradas`, { method: 'POST' })
 }
 
+export async function crearPago(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/pagos`, { method: 'POST' })
+}
+
+export async function obtenerPago(pagoId) {
+  return apiRequest(`/pagos/${pagoId}`)
+}
+
 export async function fetchEntradaByToken(token) {
   return apiRequest(`/entrada/${token}`)
 }

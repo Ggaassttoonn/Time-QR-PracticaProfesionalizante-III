@@ -32,6 +32,8 @@ function buildEvento(overrides: Partial<Evento> = {}): Evento {
     fecha_hora: new Date('2030-06-01T18:00:00Z'),
     aforo: 100,
     imagen_url: null,
+    ticket_imagen_url: null,
+    precio: 0,
     estado: 'publicado',
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),

@@ -27,6 +27,16 @@ export class EntradasService {
     if (user.rol === 'staff') {
       throw new ForbiddenException('No autorizado');
     }
+    const evento = await this.eventosRepository.findById(eventoId);
+    if (
+      evento &&
+      Number(evento.precio) > 0 &&
+      !canManageEvent(user, evento.organizador_id)
+    ) {
+      throw new ForbiddenException(
+        'Este evento requiere pago; inicia el pago en /eventos/:id/pagos',
+      );
+    }
     try {
       return await this.entradasRepository.create(eventoId, user.id);
     } catch (error) {

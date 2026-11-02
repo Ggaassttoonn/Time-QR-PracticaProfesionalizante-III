@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
 import EventPreviewPanel from './EventPreviewPanel'
+import CheckoutModal from './CheckoutModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
 import './styles/dashboard.css'
@@ -145,6 +146,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
   const fileRef = useRef(null)
   // Vista previa de un evento con el efecto del dashboard (panel + movers).
   const [preview, setPreview] = useState(null)
+  const [checkoutEv, setCheckoutEv] = useState(null)
 
   function openPreview(ev, sourceEl) {
     if (!ev) return
@@ -747,7 +749,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                   type="button"
                   onClick={() => {
                     setSelected(cell.key)
-                    if (evs[0]) openPreview(evs[0], null)
+                    if (evs[0]) setCheckoutEv(evs[0])
                   }}
                   style={{
                     minHeight: 72,
@@ -882,6 +884,12 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
           onClose={() => setPreview(null)}
         />
       )}
+
+      <CheckoutModal
+        open={Boolean(checkoutEv)}
+        onClose={() => setCheckoutEv(null)}
+        evento={checkoutEv}
+      />
     </main>
   )
 }

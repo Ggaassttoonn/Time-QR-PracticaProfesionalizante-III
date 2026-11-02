@@ -8,6 +8,7 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
     fecha_hora: evento?.fecha_hora ? new Date(evento.fecha_hora).toISOString().slice(0, 16) : '',
     aforo: evento?.aforo || '',
     descripcion: evento?.descripcion || '',
+    precio: evento?.precio != null ? String(evento.precio) : '',
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
@@ -58,6 +59,7 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
         fecha_hora: form.fecha_hora ? new Date(form.fecha_hora).toISOString() : undefined,
         aforo: form.aforo ? Number(form.aforo) : undefined,
         descripcion: form.descripcion.trim() || null,
+        precio: form.precio !== '' ? Number(form.precio) : 0,
       })
       if (file) {
         try {
@@ -114,6 +116,10 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
         <label className="event-form-label">
           Aforo
           <input className="event-form-input" type="number" min="1" value={form.aforo} onChange={setField('aforo')} />
+        </label>
+        <label className="event-form-label">
+          Precio de la entrada (ARS)
+          <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} />
         </label>
         <label className="event-form-label">
           Descripcion

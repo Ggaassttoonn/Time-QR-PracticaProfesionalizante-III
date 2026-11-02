@@ -6,7 +6,7 @@ import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
-import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada } from '../api/client'
+import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -98,12 +98,11 @@ function getEventDateParts(value) {
   }
 }
 
-const CHECKOUT_METHODS = [
-  { id: 'qr', label: 'Código QR' },
-  { id: 'tarjeta', label: 'Tarjeta' },
-  { id: 'efectivo', label: 'Efectivo' },
-  { id: 'billetera', label: 'Billetera virtual' },
-]
+const formatPrecioEvento = (precio) =>
+  `$ ${Number(precio ?? 0).toLocaleString('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`
 
 function CheckoutIcon({ name, size = 20 }) {
   return (
@@ -213,7 +212,7 @@ function ImageEditModal({ evento, onClose, onSaved }) {
 }
 
 function CreateEventoModal({ onClose, onCreated }) {
-  const [form, setForm] = useState({ nombre: '', lugar: '', fecha_hora: '', aforo: '' })
+  const [form, setForm] = useState({ nombre: '', lugar: '', fecha_hora: '', aforo: '', precio: '' })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [busy, setBusy] = useState(false)
@@ -248,6 +247,7 @@ function CreateEventoModal({ onClose, onCreated }) {
         lugar: form.lugar.trim(),
         fecha_hora: new Date(form.fecha_hora).toISOString(),
         aforo: Number(form.aforo),
+        precio: form.precio ? Number(form.precio) : 0,
       })
       if (file) {
         try {
@@ -294,6 +294,10 @@ function CreateEventoModal({ onClose, onCreated }) {
           Aforo *
           <input className="event-form-input" type="number" min="1" value={form.aforo} onChange={setField('aforo')} />
         </label>
+        <label className="event-form-label">
+          Precio de la entrada (ARS)
+          <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} />
+        </label>
 
         <label className="event-edit-modal__file-label">
           Imagen
@@ -331,9 +335,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [publishError, setPublishError] = useState('')
   const [checkoutEvento, setCheckoutEvento] = useState(null)
   const [checkoutQr, setCheckoutQr] = useState(null)
+  const [checkoutPago, setCheckoutPago] = useState(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('qr')
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -735,7 +739,19 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
     setCheckoutEvento(ev)
     setCheckoutQr(null)
+    setCheckoutPago(null)
     setCheckoutError('')
+
+    const precio = Number(ev?.precio || 0)
+    if (id && precio > 0) {
+      setCheckoutBusy(true)
+      crearPago(id)
+        .then(({ pagoId, initPoint }) => setCheckoutPago({ pagoId, initPoint, precio }))
+        .catch((err) => setCheckoutError(err.message || 'No se pudo iniciar el pago'))
+        .finally(() => setCheckoutBusy(false))
+      return
+    }
+
     setCheckoutBusy(true)
     createEntrada(id)
       .then(async ({ entrada }) => {
@@ -1159,81 +1175,66 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
 
             <header className="event-checkout__header">
               <h3>{checkoutEvento.nombre}</h3>
-              <p>Entrada general · $85.000</p>
+              <p>
+                Entrada general ·{' '}
+                {checkoutPago
+                  ? formatPrecioEvento(checkoutPago.precio)
+                  : 'Gratuita'}
+              </p>
             </header>
 
-            <div className="event-checkout__methods" role="group" aria-label="Método de pago">
-              {CHECKOUT_METHODS.map((method) => (
+            {checkoutPago ? (
+              <>
+                <p className="event-checkout__method-note">
+                  Pagá con Mercado Pago para recibir tu entrada con código QR.
+                </p>
+                {checkoutError && (
+                  <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
+                )}
                 <button
-                  key={method.id}
                   type="button"
-                  className={`event-checkout__method${paymentMethod === method.id ? ' is-active' : ''}`}
-                  onClick={() => setPaymentMethod(method.id)}
-                  aria-label={method.label}
-                  aria-pressed={paymentMethod === method.id}
-                  title={method.label}
+                  className="event-checkout__pay"
+                  disabled={checkoutBusy || !checkoutPago.initPoint}
+                  onClick={() => window.location.assign(checkoutPago.initPoint)}
                 >
-                  <CheckoutIcon name={method.id} />
+                  <CheckoutIcon name="tarjeta" size={16} />
+                  Pagar {formatPrecioEvento(checkoutPago.precio)} con Mercado Pago
                 </button>
-              ))}
-            </div>
-
-            {paymentMethod === 'tarjeta' && (
-              <div className="event-checkout__card-fields">
-                <input aria-label="Nombre en la tarjeta" placeholder="Nombre en la tarjeta" />
-                <input aria-label="Número de tarjeta" placeholder="Número de tarjeta" inputMode="numeric" />
-                <div>
-                  <input aria-label="Vencimiento" placeholder="MM/AA" inputMode="numeric" />
-                  <input aria-label="CVV" placeholder="CVV" inputMode="numeric" />
+              </>
+            ) : (
+              <>
+                <div className="event-checkout__qr">
+                  {checkoutBusy || (!checkoutQr && !checkoutError) ? (
+                    <span className="event-checkout__qr-status">
+                      <span className="event-checkout__spinner" aria-hidden="true" />
+                      Generando QR…
+                    </span>
+                  ) : checkoutError ? (
+                    <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
+                  ) : (
+                    <img src={checkoutQr.qr} alt="Código QR de la entrada" />
+                  )}
                 </div>
-              </div>
-            )}
-            {paymentMethod === 'efectivo' && (
-              <p className="event-checkout__method-note">Pagás en puerta al presentar el QR.</p>
-            )}
-            {paymentMethod === 'billetera' && (
-              <p className="event-checkout__method-note">Usá tu billetera virtual para completar el pago.</p>
-            )}
 
-            <div className="event-checkout__qr">
-              {checkoutBusy || (!checkoutQr && !checkoutError) ? (
-                <span className="event-checkout__qr-status">
-                  <span className="event-checkout__spinner" aria-hidden="true" />
-                  Generando QR…
-                </span>
-              ) : checkoutError ? (
-                <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
-              ) : (
-                <img src={checkoutQr.qr} alt="Código QR de la entrada" />
-              )}
-            </div>
+                <p className="event-checkout__hint">Escaneá el código con tu celular para acceder a tu entrada.</p>
 
-            <p className="event-checkout__hint">Escaneá el código con tu celular para acceder a tu entrada.</p>
-
-            <button
-              type="button"
-              className="event-checkout__pay"
-              disabled={checkoutBusy || !checkoutQr || Boolean(checkoutError)}
-              onClick={() => {
-                if (!checkoutQr) return
-                const path = checkoutQr.entrada?.token
-                  ? `/entrada/${checkoutQr.entrada.token}`
-                  : checkoutQr.url
-                window.location.assign(path)
-              }}
-            >
-              <CheckoutIcon name="tarjeta" size={16} />
-              Pagar $85.000 manualmente
-            </button>
-            <span className="event-checkout__divider">O</span>
-            <button
-              type="button"
-              className="event-checkout__wallet"
-              onClick={() => setPaymentMethod('billetera')}
-            >
-              <CheckoutIcon name="billetera" size={17} />
-              Conectar billetera
-            </button>
+                <button
+                  type="button"
+                  className="event-checkout__pay"
+                  disabled={checkoutBusy || !checkoutQr || Boolean(checkoutError)}
+                  onClick={() => {
+                    if (!checkoutQr) return
+                    const path = checkoutQr.entrada?.token
+                      ? `/entrada/${checkoutQr.entrada.token}`
+                      : checkoutQr.url
+                    window.location.assign(path)
+                  }}
+                >
+                  <CheckoutIcon name="qr" size={16} />
+                  Ver mi entrada
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
