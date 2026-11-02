@@ -1,6 +1,6 @@
 # Fundamentación del proyecto
 
-> Sprint 1 — Anteproyecto (I). Elaborado a partir del relevamiento y del estado actual del repositorio Time QR.
+> Sprint 1 — Anteproyecto (I). Elaborado a partir del relevamiento (`relevamiento.md`) y del estado actual del repositorio Time QR.
 > Proyecto: **Time QR** · Autor: Riquel Azula, Horacio Gastón · Modalidad: individual.
 
 ## 1. Problema

@@ -1,0 +1,43 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { PagosService } from './pagos.service';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Usuario } from '../common/domain.types';
+
+@Controller()
+export class PagosController {
+  constructor(private readonly pagosService: PagosService) {}
+
+  @Post('eventos/:id/pagos')
+  @UseGuards(JwtAuthGuard)
+  async iniciar(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) eventoId: string,
+  ) {
+    return this.pagosService.iniciar(user, eventoId);
+  }
+
+  @Get('pagos/:id')
+  @UseGuards(JwtAuthGuard)
+  async obtenerEstado(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    return this.pagosService.obtenerEstado(user, id);
+  }
+
+  @Post('pagos/webhook')
+  @HttpCode(200)
+  async webhook(@Body() body: any) {
+    return this.pagosService.webhook(body);
+  }
+}

@@ -1,50 +1,95 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
+import {
+  readSession,
+  saveSession,
+  clearSession,
+  login as loginBackend,
+  fetchMe,
+  logoutBackend,
+} from '../api/client'
 
-const SESSION_KEY = 'timeqr_session'
 const EMAIL_KEY = 'timeqr_email'
 
-function readSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
 export default function useAuth() {
-  const [user, setUser] = useState(readSession)
+  const session = readSession()
+  const [user, setUser] = useState(session?.user ?? null)
   const [email, setEmail] = useState(() => localStorage.getItem(EMAIL_KEY) ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(() => Boolean(localStorage.getItem(EMAIL_KEY)))
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [loadingSession, setLoadingSession] = useState(true)
 
-  function login(emailValue) {
+  const refreshSession = useCallback(async () => {
+    const s = readSession()
+    if (!s?.token) {
+      setLoadingSession(false)
+      return
+    }
+    try {
+      const data = await fetchMe()
+      setUser(data.user)
+      saveSession(s.token, data.user)
+    } catch {
+      clearSession()
+      setUser(null)
+    } finally {
+      setLoadingSession(false)
+    }
+  }, [])
+
+  // Devuelve el usuario logueado (o null si fallo) para que el caller
+  // pueda navegar sin depender del estado stale del closure.
+  async function login(emailValue) {
+    const userEmail = (emailValue ?? '').trim()
+    const userPassword = password
+    if (!userEmail || !userPassword) {
+      setFormError('Completá email y contraseña')
+      return null
+    }
     setSubmitting(true)
     setFormError('')
-    const userEmail = (emailValue ?? '').trim() || 'demo@timeqr.app'
-    const nextUser = { email: userEmail, name: userEmail.split('@')[0] }
-    localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser))
-    if (remember) {
-      localStorage.setItem(EMAIL_KEY, userEmail)
-    } else {
-      localStorage.removeItem(EMAIL_KEY)
+    try {
+      const data = await loginBackend(userEmail, userPassword)
+      saveSession(data.token, data.user)
+      setUser(data.user)
+      if (remember) {
+        localStorage.setItem(EMAIL_KEY, userEmail)
+      } else {
+        localStorage.removeItem(EMAIL_KEY)
+      }
+      return data.user
+    } catch (err) {
+      setFormError(err.message || 'Error al iniciar sesion')
+      return null
+    } finally {
+      setSubmitting(false)
     }
-    setUser(nextUser)
-    setSubmitting(false)
   }
 
-  function logout() {
-    localStorage.removeItem(SESSION_KEY)
+  async function logout() {
+    try {
+      await logoutBackend()
+    } catch {
+      // ignorar errores de red
+    }
+    clearSession()
     setUser(null)
     setPassword('')
     if (!remember) setEmail('')
   }
 
+  const acceptSession = useCallback((token, loggedUser) => {
+    if (!token || !loggedUser) return null
+    saveSession(token, loggedUser)
+    setUser(loggedUser)
+    return loggedUser
+  }, [])
+
   return {
     user,
+    setUser,
     email,
     setEmail,
     password,
@@ -54,8 +99,12 @@ export default function useAuth() {
     remember,
     setRemember,
     formError,
+    setFormError,
     submitting,
+    loadingSession,
     login,
     logout,
+    refreshSession,
+    acceptSession,
   }
 }

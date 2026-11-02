@@ -8,12 +8,14 @@
 }
 
 .welcome-card {
+  position: relative;
   background: var(--card-bg);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 56px 64px;
   text-align: center;
   max-width: 420px;
+  will-change: transform;
 }
 
 .welcome-check {
@@ -38,4 +40,27 @@
 .welcome-card p {
   color: var(--text-soft);
   margin-bottom: 30px;
+}
+
+/* ---------- Responsive telefono ---------- */
+@media (max-width: 560px) {
+  .welcome {
+    padding: 20px 14px;
+  }
+
+  .welcome-card {
+    width: 100%;
+    padding: 44px 24px 36px;
+    border-radius: 20px;
+  }
+
+  .welcome-card h1 {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  .welcome-card p {
+    margin-bottom: 24px;
+    overflow-wrap: anywhere;
+  }
 }

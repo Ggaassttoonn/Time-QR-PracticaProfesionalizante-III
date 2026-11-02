@@ -5,10 +5,10 @@ dist-ssr
 *.local
 .DS_Store
 
-# Backend (Next.js)
-.next
+# Backend (NestJS)
+dist
 out
-next-env.d.ts
+backend-backup-*/
 
 # Logs
 logs

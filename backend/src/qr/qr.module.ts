@@ -1,0 +1,23 @@
+import { Global, Module } from '@nestjs/common';
+import { QrService } from './qr.service';
+import { QrController } from './qr.controller';
+import { EntradasModule } from '../entradas/entradas.module';
+import { EstacionamientosModule } from '../estacionamientos/estacionamientos.module';
+import { CateringModule } from '../catering/catering.module';
+import { EventosModule } from '../eventos/eventos.module';
+import { QrLoginModule } from '../qr-login/qr-login.module';
+
+@Global()
+@Module({
+  imports: [
+    EntradasModule,
+    EstacionamientosModule,
+    CateringModule,
+    EventosModule,
+    QrLoginModule,
+  ],
+  providers: [QrService],
+  controllers: [QrController],
+  exports: [QrService],
+})
+export class QrModule {}

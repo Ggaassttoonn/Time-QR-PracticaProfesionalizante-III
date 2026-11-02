@@ -6,8 +6,8 @@ export default function Brand() {
 
   useEffect(() => {
     QRCode.toDataURL('TIME QR', {
-      width: 40,
-      margin: 0,
+      width: 300,
+      margin: 3,
       color: { dark: '#0a0a0a', light: '#ffffff' },
     }).then(setQr)
   }, [])

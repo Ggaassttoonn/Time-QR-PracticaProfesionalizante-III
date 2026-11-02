@@ -1,0 +1,37 @@
+import { IsString, IsOptional, IsInt, IsNumber, Min, IsISO8601 } from 'class-validator';
+
+export class UpdateEventoDto {
+  @IsOptional()
+  @IsString({ message: 'nombre invalido' })
+  nombre?: string;
+
+  @IsOptional()
+  @IsString({ message: 'descripcion invalida' })
+  descripcion?: string;
+
+  @IsOptional()
+  @IsString({ message: 'lugar invalido' })
+  lugar?: string;
+
+  @IsOptional()
+  @IsISO8601({}, { message: 'fecha_hora invalida' })
+  fecha_hora?: string;
+
+  @IsOptional()
+  @IsInt({ message: 'aforo debe ser un entero' })
+  @Min(1, { message: 'aforo debe ser mayor a 0' })
+  aforo?: number;
+
+  @IsOptional()
+  @IsString({ message: 'imagen_url invalida' })
+  imagen_url?: string;
+
+  @IsOptional()
+  @IsString({ message: 'ticket_imagen_url invalida' })
+  ticket_imagen_url?: string;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'precio debe ser numerico' })
+  @Min(0, { message: 'precio no puede ser negativo' })
+  precio?: number;
+}

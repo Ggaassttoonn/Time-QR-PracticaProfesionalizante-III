@@ -36,10 +36,19 @@
 | Control de acceso | Validar / marcar entrada como usada | ✓ | ✓ | ✓ | — |
 | Control de acceso | Anular / expirar entrada | ✓ | △ | — | — |
 | Control de acceso | Ver historial de accesos | ✓ | △ | △ | — |
+| Catering | Ver el menú de un evento publicado | ✓ | ✓ | ✓ | ✓ |
+| Catering | Ver el menú de un evento borrador / cancelado | ✓ | △ | — | — |
+| Catering | Ver items inactivos de su propio evento | ✓ | △ | — | — |
+| Catering | Ver el catálogo maestro (`/catering`) | ✓ | ✓ | ✓ | ✓ |
+| Catering | Agregar / editar / desactivar / borrar items | ✓ | △ | — | — |
 | Estadísticas | Ver panel y métricas | ✓ | △ | — | — |
 
 > **△ (propios):** el organizador opera únicamente sobre los eventos que creó; el participante solo
 > sobre sus propias entradas. Cualquier intento sobre un recurso ajeno devuelve **403**.
+
+> **Catering:** la lectura hereda la visibilidad del evento al que pertenece el item y solo muestra
+> los items `activo = true` a quien no gestiona ese evento. El catálogo de `/catering` aplica la misma
+> regla, pero cruzada sobre todos los eventos. Detalle en `diseno-api.md`.
 
 ## 3. Reglas de autorización
 
@@ -63,3 +72,9 @@
 Hoy el login es de demostración (contraseña fija `timeqr`) y **no existe enforcement de roles**:
 el panel admin es accesible desde la sesión sin distinción de rol. La implementación de esta matriz
 se planifica en los sprints 3–4 junto con la autenticación real y la autorización por rol.
+
+**Lo que sí está implementado hoy:** la autorización real por rol en el backend (JWT + `RolesGuard`
++ verificación de propiedad por servicio) cubre autenticación, usuarios, eventos, entradas, control de
+acceso y catering. `GET /api/eventos/:id` y `GET /api/eventos/:id/catering` responden `403` a quien no
+gestiona un evento no publicado; los endpoints de escritura de catering exigen rol
+`admin`/`organizer` **y** propiedad del evento.

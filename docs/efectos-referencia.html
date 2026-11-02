@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Efectos — página de referencia (botones · componentes · página)</title>
+<style>
+/* ============================================================
+   PÁGINA DE REFERENCIA — autocontenida, sin dependencias.
+   Cada bloque CSS está comentado con la técnica que usa.
+   Para ver el efecto: abrir el archivo con doble click.
+   ============================================================ */
+
+:root {
+  --bg: #0a0a0a;
+  --card: #111111;
+  --panel: #0d0d0d;
+  --text: #f2f2f2;
+  --soft: #a3a3a3;
+  --faint: #6a6a6a;
+  --border: #242424;
+  --accent: #ffffff;
+  --accent-ink: #0a0a0a;
+  --danger: #d14b42;
+  --violet: #6d5dfd;
+  --amber: #f2a03d;
+  --radius: 16px;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font: 15px/1.55 var(--sans);
+  color: var(--text);
+  background:
+    radial-gradient(900px 500px at 80% -10%, rgba(109, 93, 253, 0.14), transparent 60%),
+    radial-gradient(700px 480px at -10% 30%, rgba(209, 75, 66, 0.1), transparent 60%),
+    var(--bg);
+}
+
+a { color: inherit; }
+
+/* ---------- Header fijo con navegación entre secciones ---------- */
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px clamp(18px, 4vw, 48px);
+  background: rgba(10, 10, 10, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.top b {
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.top nav { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.top nav a {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--soft);
+  transition: color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.top nav a:hover { color: var(--text); border-color: var(--accent); transform: translateY(-2px); }
+
+/* ---------- Layout de secciones y demo cards ---------- */
+
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 48px) 90px; }
+
+.hero { padding: 64px 0 8px; }
+
+.eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+h1 {
+  margin: 10px 0 0;
+  font-size: clamp(36px, 6vw, 58px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+h1 em { font-style: normal; color: var(--faint); }
+
+.lead { max-width: 640px; color: var(--soft); margin-top: 14px; }
+
+section { margin-top: 64px; scroll-margin-top: 84px; }
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+
+.head h2 { margin: 0; font-size: clamp(22px, 3.4vw, 30px); letter-spacing: -0.02em; text-transform: uppercase; }
+
+.head .count {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+
+.sub { color: var(--soft); font-size: 14px; max-width: 720px; margin: -6px 0 22px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  min-height: 196px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+.card:hover { border-color: rgba(255, 255, 255, 0.14); box-shadow: var(--shadow); transform: translateY(-3px); }
+
+.card-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-label strong { font-size: 14px; }
+
+.tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Lienzo punteado donde vive cada demo (como un artboard) */
+.stage {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 22px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 70%), var(--panel);
+  overflow: hidden;
+}
+
+.note { font-size: 12.5px; color: var(--faint); line-height: 1.45; }
+
+.row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+
+.wide { grid-column: span 2; }
+@media (max-width: 720px) { .wide { grid-column: span 1; } }
+
+/* ============================================================
+   1 · BOTONES
+   ============================================================ */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate; /* crea stacking context: los ::after con z-index:-1 quedan sobre el fondo */
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.btn:active { transform: translateY(1px) scale(0.985); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* — 1.1 RIPPLE: onda que nace del punto del click (JS inserta un span) — */
+.btn-ripple .ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+  transform: scale(0);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes ripple { to { transform: scale(2.8); opacity: 0; } }
+
+/* — 1.2 SHINE: destello que barre en hover (gradiente + keyframe) — */
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-ghost:hover { border-color: var(--accent); }
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  /* currentColor ⇒ funciona en tema claro y oscuro */
+  background: linear-gradient(115deg, transparent 32%, currentColor 50%, transparent 68%);
+  transform: translateX(-130%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn-shine:hover::after { animation: shine 0.75s ease; }
+
+@keyframes shine {
+  0% { transform: translateX(-130%); opacity: 0.28; }
+  60% { opacity: 0.28; }
+  100% { transform: translateX(130%); opacity: 0; }
+}
+
+/* — 1.3 MAGNÉTICO: JS mueve transform, CSS hace el easing — */
+.btn-magnetic { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s; will-change: transform; }
+.btn-magnetic .inner { display: inline-flex; gap: 9px; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* — 1.4 GRADIENTE ANIMADO: background-size 300% + position en loop — */
+.btn-gradient {
+  background: linear-gradient(120deg, var(--violet), var(--danger), var(--amber), var(--violet));
+  background-size: 300% 300%;
+  color: #fff;
+  animation: gradient 5s ease infinite;
+}
+
+.btn-gradient:hover { box-shadow: 0 12px 30px rgba(109, 93, 253, 0.35); }
+
+@keyframes gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* — 1.5 GLOW: box-shadow pulsante en loop — */
+.btn-glow {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+  animation: glow 2.6s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(120, 140, 255, 0); border-color: var(--border); }
+  50% { box-shadow: 0 0 22px rgba(120, 140, 255, 0.45), inset 0 0 14px rgba(120, 140, 255, 0.12); border-color: rgba(120, 140, 255, 0.55); }
+}
+
+/* — 1.6 LOADING → CHECK: estados con ancho fijo (no salta) — */
+.btn-load { min-width: 168px; }
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.check { animation: pop 0.45s cubic-bezier(0.22, 1.6, 0.36, 1) both; }
+
+@keyframes pop {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* — 1.7 BORDE DIBUJADO: conic-gradient + @property para animar el ángulo — */
+@property --fx-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+.btn-draw { background: var(--panel); color: var(--text); border-color: var(--border); }
+
+.btn-draw::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--fx-angle), transparent 0 62%, var(--accent) 78%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude; /* deja visible solo el anillo del borde */
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.btn-draw:hover { border-color: transparent; }
+.btn-draw:hover::before { opacity: 1; animation: draw 1.6s linear infinite; }
+
+@keyframes draw { to { --fx-angle: 360deg; } }
+
+/* — 1.8 RELLENO: fondo que sube desde abajo (translateY 102% → 0) — */
+.btn-fill { background: transparent; color: var(--text); border-color: var(--border); }
+
+.btn-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: translateY(102%);
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: -1;
+}
+
+.btn-fill:hover { color: var(--accent-ink); border-color: var(--accent); }
+.btn-fill:hover::before { transform: translateY(0); }
+
+/* ============================================================
+   2 · COMPONENTES
+   ============================================================ */
+
+/* — 2.1 TILT 3D + GLARE: perspective + rotateX/rotateY con CSS vars — */
+.tilt {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  overflow: hidden;
+  transform: perspective(950px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out, box-shadow 0.3s, border-color 0.3s;
+  will-change: transform;
+  cursor: grab;
+}
+
+.tilt:hover { border-color: rgba(255, 255, 255, 0.16); box-shadow: var(--shadow); }
+.tilt:active { cursor: grabbing; }
+
+.tilt-media {
+  height: 148px;
+  background: linear-gradient(135deg, var(--violet), var(--danger) 55%, var(--amber));
+}
+
+.tilt-body { position: relative; padding: 15px 17px 17px; transform: translateZ(24px); }
+.tilt-body h3 { margin: 0 0 4px; font-size: 16px; }
+.tilt-body p { margin: 0; font-size: 13px; color: var(--soft); }
+.tilt-body span {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* reflejo radial que sigue al cursor: --mx / --my los setea el JS */
+.tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.16), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.tilt:hover::after { opacity: 1; }
+
+/* — 2.2 GLASS: backdrop-filter + barrido de brillo en hover — */
+.glass {
+  position: relative;
+  width: 100%;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s, border-color 0.3s;
+}
+
+.glass:hover { transform: translateY(-6px); border-color: rgba(255, 255, 255, 0.3); box-shadow: var(--shadow); }
+
+.glass::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(115deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+
+.glass:hover::before { left: 120%; }
+
+.glass h3 { margin: 0 0 6px; font-size: 15.5px; }
+.glass p { margin: 0; font-size: 13px; color: var(--soft); }
+.glass .meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8f8f8f;
+  animation: dot 2s ease-out infinite;
+}
+
+@keyframes dot {
+  0% { box-shadow: 0 0 0 0 rgba(143, 143, 143, 0.45); }
+  70% { box-shadow: 0 0 0 9px rgba(143, 143, 143, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(143, 143, 143, 0); }
+}
+
+/* — 2.3 TOAST: fixed + keyframes de entrada/salida — */
+.toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 270px;
+  max-width: 340px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: auto;
+}
+
+.toast.out { animation: toast-out 0.3s ease forwards; }
+.toast .icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.toast.error .icon { background: rgba(209, 75, 66, 0.2); color: var(--danger); }
+.toast strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.toast p { margin: 0; font-size: 12.5px; color: var(--soft); line-height: 1.4; }
+.toast .x {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px;
+}
+.toast .x:hover { color: var(--text); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(40px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-out {
+  to { opacity: 0; transform: translateX(30px) scale(0.96); }
+}
+
+/* — 2.4 MODAL: backdrop con blur + contenido que escala — */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(6, 6, 6, 0.6);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: fade 0.25s ease both;
+}
+
+.modal {
+  position: relative;
+  width: min(470px, 100%);
+  padding: 28px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: modal-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal .badge {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.modal h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+.modal p { margin: 0; color: var(--soft); font-size: 14px; }
+.modal .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+
+.modal .close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--soft);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.modal .close:hover { background: var(--accent); color: var(--accent-ink); transform: rotate(90deg); }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(26px) scale(0.95); } }
+
+/* — 2.5 SWITCH: input checkbox real + knob con easing — */
+.switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; font-weight: 600; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.track {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  flex-shrink: 0;
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--soft);
+  transition: transform 0.3s cubic-bezier(0.65, 0, 0.35, 1), background 0.3s;
+}
+
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px rgba(255, 255, 255, 0.3); }
+.switch input:checked + .track .knob { transform: translateX(20px); background: var(--accent-ink); }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.state { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); min-width: 74px; }
+
+/* — 2.6 PROGRESO + SHIMMER: ancho con transición + brillo en loop — */
+.progress { width: 100%; }
+
+.progress-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(0, 0, 0, 0.25) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+.progress-meta { display: flex; justify-content: space-between; margin-top: 9px; font-size: 12px; color: var(--soft); }
+
+/* — 2.7 TOOLTIP: ::after con attr(data-tip), aparece en hover y focus — */
+.tip { position: relative; display: inline-flex; }
+
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 6px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: var(--shadow);
+  z-index: 5;
+}
+
+.tip::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translate(-50%, 6px);
+  border: 6px solid transparent;
+  border-top-color: var(--text);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 5;
+}
+
+.tip:hover::after, .tip:focus-within::after { opacity: 1; transform: translate(-50%, 0); }
+.tip:hover::before, .tip:focus-within::before { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+   3 · EFECTOS DE PÁGINA
+   ============================================================ */
+
+/* — 3.1 REVEAL ON SCROLL: opacity/translate + clase .is-in (IntersectionObserver) — */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--i, 0) * 85ms); /* escalonado por índice */
+}
+
+.reveal.is-in { opacity: 1; transform: none; }
+
+.mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+
+.mini {
+  height: 54px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+  transition: transform 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.mini:hover { transform: translateY(-3px); border-color: var(--accent); color: var(--text); }
+
+/* — 3.2 PARALLAX: orbs con data-speed, el JS traslada contra el viewport — */
+.parallax {
+  position: relative;
+  width: 100%;
+  min-height: 210px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--panel), var(--card));
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.parallax .label { position: relative; z-index: 2; font-size: 13px; font-weight: 600; color: var(--soft); text-align: center; padding: 0 16px; }
+
+.orb { position: absolute; border-radius: 50%; filter: blur(2px); will-change: transform; transition: transform 0.1s linear; }
+.orb-a { width: 96px; height: 96px; top: 8%; left: 8%; background: radial-gradient(circle at 32% 30%, var(--violet), rgba(109, 93, 253, 0.05)); }
+.orb-b { width: 64px; height: 64px; bottom: 12%; right: 14%; background: radial-gradient(circle at 32% 30%, var(--danger), rgba(209, 75, 66, 0.05)); }
+.orb-c { width: 130px; height: 130px; top: 34%; right: 30%; background: radial-gradient(circle at 32% 30%, var(--amber), rgba(242, 160, 61, 0.04)); }
+
+/* — 3.3 MARQUEE: pista duplicada al 50% para loop continuo — */
+.marquee {
+  margin-top: 34px;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 15px 0;
+  background: var(--card);
+}
+
+.marquee.demo { width: 100%; margin-top: 0; border-radius: 12px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+
+.marquee-track { display: flex; gap: 0; width: max-content; animation: marquee 24s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+.marquee-item {
+  display: inline-flex;
+  gap: 44px;
+  padding-right: 44px; /* cada mitad mide lo mismo ⇒ el loop es continuo, sin salto */
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.marquee-item i { font-style: normal; color: var(--accent); }
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* — 3.4 SPOTLIGHT: foco radial que sigue al cursor vía --sx / --sy — */
+.spotlight {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 26px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(300px circle at var(--sx, 50%) var(--sy, 50%), rgba(255, 255, 255, 0.12), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.spotlight:hover::before { opacity: 1; }
+.spotlight:hover { border-color: rgba(255, 255, 255, 0.16); }
+.spotlight strong { position: relative; z-index: 1; display: block; font-size: 17px; margin-bottom: 6px; }
+.spotlight p { position: relative; z-index: 1; margin: 0 auto; font-size: 13px; color: var(--soft); max-width: 340px; }
+
+/* — 3.5 COUNT-UP: el JS anima el número con easeOutCubic — */
+.count-value { font-size: clamp(30px, 5vw, 42px); font-weight: 700; letter-spacing: -0.03em; }
+
+/* ---------- Footer y reduced motion ---------- */
+
+footer {
+  margin-top: 70px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+
+  .marquee-track, .btn-gradient, .btn-glow, .spinner, .progress-fill::after, .dot, .orb {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .btn, .tilt, .glass, .card { transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <b>✦ Referencia · Efectos</b>
+  <nav>
+    <a href="#botones">Botones</a>
+    <a href="#componentes">Componentes</a>
+    <a href="#pagina">Página</a>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <span class="eyebrow">Página de referencia — no forma parte de la app</span>
+    <h1>Efectos <em>en vivo</em></h1>
+    <p class="lead">
+      Una sola página con tres secciones: efectos de botones, componentes con efectos y efectos de
+      página. Todo autocontenido (HTML + CSS + JS inline), sin dependencias, con
+      <em>prefers-reduced-motion</em>. Sirve para mirar, copiar y pegar en el proyecto.
+    </p>
+  </div>
+
+  <!-- ============================ 1 · BOTONES ============================ -->
+  <section id="botones">
+    <div class="head">
+      <h2>1 · Botones</h2>
+      <span class="count">08 efectos</span>
+    </div>
+    <p class="sub">Ondas al click, destellos en hover, botones magnéticos, gradientes animados y estados de carga.</p>
+
+    <div class="grid">
+      <article class="card">
+        <div class="card-label"><strong>Ripple</strong><span class="tag">click</span></div>
+        <div class="stage"><button class="btn btn-ripple" type="button">Hacé click</button></div>
+        <p class="note">JS: crea un span en la posición exacta del click y lo borra al terminar la animación.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Shine</strong><span class="tag">hover</span></div>
+        <div class="stage"><button class="btn btn-ghost btn-shine" type="button">Pasá el mouse</button></div>
+        <p class="note">Gradiente con currentColor que barre de izquierda a derecha: funciona en ambos temas.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Magnético</strong><span class="tag">cursor</span></div>
+        <div class="stage"><button class="btn btn-magnetic" type="button"><span class="inner">Seguime</span></button></div>
+        <p class="note">JS: calcula el offset respecto al centro y aplica translate; CSS lleva el easing.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Gradiente animado</strong><span class="tag">css</span></div>
+        <div class="stage"><button class="btn btn-gradient" type="button">Gradiente</button></div>
+        <p class="note">background-size 300% + background-position en keyframe infinito.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Glow</strong><span class="tag">loop</span></div>
+        <div class="stage"><button class="btn btn-glow" type="button">Con brillo</button></div>
+        <p class="note">box-shadow pulsante con ease-in-out; ideal para CTA principal.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Loading → Check</strong><span class="tag">estado</span></div>
+        <div class="stage"><button class="btn btn-load" type="button" id="loadBtn">Procesar</button></div>
+        <p class="note">Tres estados (idle → spinner → check) con min-width fijo para que no salte.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Borde dibujado</strong><span class="tag">hover</span></div>
+        <div class="stage"><button class="btn btn-draw" type="button">Dibujar borde</button></div>
+        <p class="note">conic-gradient + @property para animar el ángulo; mask-composite deja solo el anillo.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Relleno</strong><span class="tag">hover</span></div>
+        <div class="stage"><button class="btn btn-fill" type="button">Hover acá</button></div>
+        <p class="note">Un ::before sube desde abajo (translateY 102% → 0) con curva cúbica.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ========================= 2 · COMPONENTES ========================= -->
+  <section id="componentes">
+    <div class="head">
+      <h2>2 · Componentes</h2>
+      <span class="count">07 efectos</span>
+    </div>
+    <p class="sub">Tarjetas 3D, cristal, toasts, modal, switch, progreso con shimmer y tooltip.</p>
+
+    <div class="grid">
+      <article class="card">
+        <div class="card-label"><strong>Tilt 3D + glare</strong><span class="tag">mousemove</span></div>
+        <div class="stage">
+          <div class="tilt" data-tilt>
+            <div class="tilt-media"></div>
+            <div class="tilt-body">
+              <h3>Festival Norte</h3>
+              <p>Predio Central · 21 mar · 20:00</p>
+              <span>Preview</span>
+            </div>
+          </div>
+        </div>
+        <p class="note">rotateX/rotateY según el cursor (CSS vars --rx/--ry) más reflejo radial --mx/--my.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Glass</strong><span class="tag">hover</span></div>
+        <div class="stage">
+          <div class="glass">
+            <h3>Catering premium</h3>
+            <p>Menú degustación para 200 personas con servicio en mesa y barra libre.</p>
+            <div class="meta"><span class="dot"></span> Disponible</div>
+          </div>
+        </div>
+        <p class="note">backdrop-filter: blur + barrido de brillo diagonal al pasar el mouse.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Toast</strong><span class="tag">click</span></div>
+        <div class="stage">
+          <div class="row">
+            <button class="btn" type="button" data-toast="ok">Éxito</button>
+            <button class="btn btn-ghost" type="button" data-toast="error">Error</button>
+          </div>
+        </div>
+        <p class="note">Se inserta en un contenedor fixed, entra deslizando y se cierra solo tras 4 s.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Modal</strong><span class="tag">click</span></div>
+        <div class="stage"><button class="btn" type="button" data-open-modal>Abrir modal</button></div>
+        <p class="note">Backdrop con blur + contenido que escala. Cierra con Escape o clic afuera; bloquea el scroll.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Switch</strong><span class="tag">toggle</span></div>
+        <div class="stage">
+          <div class="row">
+            <label class="switch">
+              <input type="checkbox" checked data-switch />
+              <span class="track"><span class="knob"></span></span>
+              Validación en puerta
+            </label>
+            <span class="state" data-switch-state>Activo</span>
+          </div>
+        </div>
+        <p class="note">Checkbox real oculto + knob con easing cúbico y glow al activarse.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Progreso + shimmer</strong><span class="tag">click</span></div>
+        <div class="stage">
+          <div class="progress">
+            <div class="progress-track"><div class="progress-fill" data-progress style="width: 38%"></div></div>
+            <div class="progress-meta"><span>Sincronizando entradas</span><span data-progress-label>38%</span></div>
+            <div class="row" style="margin-top: 12px">
+              <button class="btn btn-ghost" type="button" data-progress-play>Reproducir</button>
+            </div>
+          </div>
+        </div>
+        <p class="note">Transición de ancho + un ::after con gradiente que recorre el relleno en loop.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Tooltip</strong><span class="tag">hover / foco</span></div>
+        <div class="stage">
+          <span class="tip" data-tip="Atajo: Ctrl + K">
+            <button class="btn btn-ghost" type="button">Hover o Tab</button>
+          </span>
+        </div>
+        <p class="note">::after con attr(data-tip); se muestra en :hover y también con teclado (:focus-within).</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- =========================== 3 · PÁGINA =========================== -->
+  <section id="pagina">
+    <div class="head">
+      <h2>3 · Página</h2>
+      <span class="count">05 efectos</span>
+    </div>
+    <p class="sub">Reveal on scroll, parallax, marquee, spotlight y count-up. Scrolleá para ver el reveal y el parallax.</p>
+
+    <div class="grid">
+      <article class="card wide">
+        <div class="card-label"><strong>Reveal on scroll</strong><span class="tag">intersection</span></div>
+        <div class="stage">
+          <div class="progress">
+            <div class="mini-grid" data-mini-grid>
+              <div class="mini reveal" style="--i: 0">uno</div>
+              <div class="mini reveal" style="--i: 1">dos</div>
+              <div class="mini reveal" style="--i: 2">tres</div>
+              <div class="mini reveal" style="--i: 3">cuatro</div>
+              <div class="mini reveal" style="--i: 4">cinco</div>
+              <div class="mini reveal" style="--i: 5">seis</div>
+            </div>
+            <div class="row" style="margin-top: 12px">
+              <button class="btn btn-ghost" type="button" data-reveal-play>Reproducir</button>
+            </div>
+          </div>
+        </div>
+        <p class="note">IntersectionObserver agrega .is-in una sola vez; el escalonado sale de transition-delay con --i.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Parallax</strong><span class="tag">scroll</span></div>
+        <div class="stage">
+          <div class="parallax" data-parallax>
+            <span class="orb orb-a" data-speed="0.22"></span>
+            <span class="orb orb-b" data-speed="0.34"></span>
+            <span class="orb orb-c" data-speed="0.12"></span>
+            <p class="label">Scrolleá: cada orb se mueve a distinta velocidad</p>
+          </div>
+        </div>
+        <p class="note">Offset = (centro del elemento − centro del viewport) × speed, calculado en un solo rAF.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Spotlight</strong><span class="tag">mousemove</span></div>
+        <div class="stage">
+          <div class="spotlight" data-spotlight>
+            <div>
+              <strong>Mové el cursor acá</strong>
+              <p>Foco radial que sigue al puntero con custom properties --sx / --sy.</p>
+            </div>
+          </div>
+        </div>
+        <p class="note">Un solo listener por tarjeta escribe dos variables; el CSS hace el resto.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Marquee</strong><span class="tag">loop</span></div>
+        <div class="stage">
+          <div class="marquee demo">
+            <div class="marquee-track">
+              <span class="marquee-item">
+                <span>Ripple <i>✦</i></span><span>Shine <i>✦</i></span><span>Magnético <i>✦</i></span><span>Tilt 3D <i>✦</i></span><span>Glass <i>✦</i></span><span>Toast <i>✦</i></span>
+              </span>
+              <span class="marquee-item">
+                <span>Ripple <i>✦</i></span><span>Shine <i>✦</i></span><span>Magnético <i>✦</i></span><span>Tilt 3D <i>✦</i></span><span>Glass <i>✦</i></span><span>Toast <i>✦</i></span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="note">La pista se duplica y translateX(-50%) la recorre: loop continuo sin salto. Pausa en hover.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-label"><strong>Count-up</strong><span class="tag">on mount</span></div>
+        <div class="stage">
+          <div class="row">
+            <span class="count-value" data-count="128">0</span>
+            <button class="btn btn-ghost" type="button" data-count-play>Reproducir</button>
+          </div>
+        </div>
+        <p class="note">requestAnimationFrame + easeOutCubic: el número sube desde 0 hasta el objetivo.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 — página de referencia de efectos · autocontenida, no se importa en el app (abrir con doble click).
+  </footer>
+</div>
+
+<!-- ================= TOASTS + MODAL (fuera del flujo) ================= -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="backdrop" id="backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="close" type="button" data-close-modal aria-label="Cerrar modal">✕</button>
+    <span class="badge">Componente · Modal</span>
+    <h3 id="modalTitle">Transición de modal</h3>
+    <p>
+      El backdrop aparece con blur mientras el contenido escala desde abajo. Se cierra con Escape,
+      clic afuera o el botón. Mientras está abierto, el scroll del body queda bloqueado.
+    </p>
+    <div class="actions">
+      <button class="btn btn-ghost" type="button" data-close-modal>Cancelar</button>
+      <button class="btn" type="button" id="modalConfirm">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   JS de la referencia — sin dependencias, todo con guards
+   para que cada bloque funcione aunque cambie el HTML.
+   ============================================================ */
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* ---------- 1.1 Ripple ---------- */
+document.querySelectorAll('.btn-ripple').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    if (reduced()) return
+    const rect = btn.getBoundingClientRect()
+    const size = Math.max(rect.width, rect.height)
+    const span = document.createElement('span')
+    span.className = 'ripple'
+    span.style.width = span.style.height = size + 'px'
+    span.style.left = e.clientX - rect.left - size / 2 + 'px'
+    span.style.top = e.clientY - rect.top - size / 2 + 'px'
+    span.addEventListener('animationend', () => span.remove(), { once: true })
+    btn.appendChild(span)
+  })
+})
+
+/* ---------- 1.3 Magnético ---------- */
+document.querySelectorAll('.btn-magnetic').forEach((btn) => {
+  const inner = btn.querySelector('.inner')
+  btn.addEventListener('mousemove', (e) => {
+    if (reduced()) return
+    const r = btn.getBoundingClientRect()
+    const dx = e.clientX - (r.left + r.width / 2)
+    const dy = e.clientY - (r.top + r.height / 2)
+    btn.style.transform = `translate(${(dx * 0.22).toFixed(1)}px, ${(dy * 0.32).toFixed(1)}px)`
+    if (inner) inner.style.transform = `translate(${(dx * 0.1).toFixed(1)}px, ${(dy * 0.14).toFixed(1)}px)`
+  })
+  const reset = () => {
+    btn.style.transform = ''
+    if (inner) inner.style.transform = ''
+  }
+  btn.addEventListener('mouseleave', reset)
+  btn.addEventListener('blur', reset)
+})
+
+/* ---------- 1.6 Loading → Check ---------- */
+const loadBtn = document.getElementById('loadBtn')
+if (loadBtn) {
+  let busy = false
+  loadBtn.addEventListener('click', () => {
+    if (busy) return
+    busy = true
+    loadBtn.disabled = true
+    loadBtn.innerHTML = '<span class="spinner"></span>Procesando'
+    setTimeout(() => {
+      loadBtn.innerHTML = '<span class="check">✓</span>Listo'
+      setTimeout(() => {
+        loadBtn.textContent = 'Procesar'
+        loadBtn.disabled = false
+        busy = false
+      }, 1600)
+    }, 1300)
+  })
+}
+
+/* ---------- 2.1 Tilt 3D + glare ---------- */
+document.querySelectorAll('[data-tilt]').forEach((el) => {
+  el.addEventListener('mousemove', (e) => {
+    if (reduced()) return
+    const r = el.getBoundingClientRect()
+    const px = (e.clientX - r.left) / r.width
+    const py = (e.clientY - r.top) / r.height
+    el.style.setProperty('--ry', ((px - 0.5) * 14).toFixed(2) + 'deg')
+    el.style.setProperty('--rx', ((0.5 - py) * 14).toFixed(2) + 'deg')
+    el.style.setProperty('--mx', (px * 100).toFixed(1) + '%')
+    el.style.setProperty('--my', (py * 100).toFixed(1) + '%')
+  })
+  el.addEventListener('mouseleave', () => {
+    el.style.setProperty('--ry', '0deg')
+    el.style.setProperty('--rx', '0deg')
+  })
+})
+
+/* ---------- 2.3 Toast ---------- */
+const toastsRoot = document.getElementById('toasts')
+let toastSeq = 0
+
+function showToast(kind) {
+  if (!toastsRoot) return
+  toastSeq += 1
+  const el = document.createElement('div')
+  el.className = 'toast' + (kind === 'error' ? ' error' : '')
+  el.setAttribute('role', 'status')
+  el.innerHTML =
+    '<span class="icon">' + (kind === 'error' ? '!' : '✓') + '</span>' +
+    '<div><strong>' + (kind === 'error' ? 'Algo salió mal' : 'Listo') + '</strong>' +
+    '<p>' + (kind === 'error'
+      ? 'No pudimos sincronizar el evento. Reintentá en un momento.'
+      : 'La acción se completó correctamente.') + '</p></div>' +
+    '<button class="x" type="button" aria-label="Cerrar notificación">✕</button>'
+
+  const remove = () => {
+    el.classList.add('out')
+    setTimeout(() => el.remove(), 320)
+  }
+  el.querySelector('.x').addEventListener('click', remove)
+  toastsRoot.appendChild(el)
+  setTimeout(remove, 4000)
+}
+
+document.querySelectorAll('[data-toast]').forEach((btn) => {
+  btn.addEventListener('click', () => showToast(btn.dataset.toast))
+})
+
+/* ---------- 2.4 Modal ---------- */
+const backdrop = document.getElementById('backdrop')
+let lastOverflow = ''
+
+function openModal() {
+  if (!backdrop) return
+  lastOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  backdrop.hidden = false
+}
+
+function closeModal() {
+  if (!backdrop) return
+  backdrop.hidden = true
+  document.body.style.overflow = lastOverflow
+}
+
+document.querySelectorAll('[data-open-modal]').forEach((b) => b.addEventListener('click', openModal))
+document.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', closeModal))
+if (backdrop) {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal()
+  })
+}
+document.getElementById('modalConfirm')?.addEventListener('click', () => {
+  closeModal()
+  showToast('ok')
+})
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && backdrop && !backdrop.hidden) closeModal()
+})
+
+/* ---------- 2.5 Switch ---------- */
+document.querySelectorAll('[data-switch]').forEach((input) => {
+  const label = document.querySelector('[data-switch-state]')
+  input.addEventListener('change', () => {
+    if (label) label.textContent = input.checked ? 'Activo' : 'Pausado'
+  })
+})
+
+/* ---------- 2.6 Progreso + shimmer ---------- */
+const fill = document.querySelector('[data-progress]')
+const fillLabel = document.querySelector('[data-progress-label]')
+const playProgress = document.querySelector('[data-progress-play]')
+if (fill && playProgress) {
+  playProgress.addEventListener('click', () => {
+    const steps = [4, 26, 54, 79, 100]
+    fill.style.width = steps[0] + '%'
+    if (fillLabel) fillLabel.textContent = steps[0] + '%'
+    playProgress.disabled = true
+    steps.slice(1).forEach((v, i) => {
+      setTimeout(() => {
+        fill.style.width = v + '%'
+        if (fillLabel) fillLabel.textContent = v + '%'
+        if (i === steps.length - 2) playProgress.disabled = false
+      }, 380 * (i + 1))
+    })
+  })
+}
+
+/* ---------- 3.1 Reveal on scroll ---------- */
+function observeReveal(root) {
+  const items = [...root.querySelectorAll('.reveal')]
+  if (reduced()) {
+    items.forEach((el) => el.classList.add('is-in'))
+    return null
+  }
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((en) => {
+      if (en.isIntersecting) {
+        en.target.classList.add('is-in')
+        io.unobserve(en.target)
+      }
+    }),
+    { threshold: 0.25 },
+  )
+  items.forEach((el) => io.observe(el))
+  return io
+}
+
+observeReveal(document)
+
+document.querySelectorAll('[data-reveal-play]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const grid = document.querySelector('[data-mini-grid]')
+    if (!grid) return
+    grid.querySelectorAll('.reveal').forEach((el) => el.classList.remove('is-in'))
+    setTimeout(() => observeReveal(grid), 60)
+  })
+})
+
+/* ---------- 3.2 Parallax ---------- */
+const orbs = [...document.querySelectorAll('.orb[data-speed]')]
+if (orbs.length && !reduced()) {
+  let raf = 0
+  const update = () => {
+    raf = 0
+    const vh = window.innerHeight || 1
+    orbs.forEach((el) => {
+      const r = el.getBoundingClientRect()
+      if (r.bottom < -240 || r.top > vh + 240) return
+      const rel = r.top + r.height / 2 - vh / 2
+      el.style.transform = `translate3d(0, ${(-rel * parseFloat(el.dataset.speed)).toFixed(1)}px, 0)`
+    })
+  }
+  const onScroll = () => {
+    if (!raf) raf = requestAnimationFrame(update)
+  }
+  update()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+}
+
+/* ---------- 3.4 Spotlight ---------- */
+document.querySelectorAll('[data-spotlight]').forEach((el) => {
+  el.addEventListener('mousemove', (e) => {
+    if (reduced()) return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--sx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%')
+    el.style.setProperty('--sy', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%')
+  })
+})
+
+/* ---------- 3.5 Count-up ---------- */
+function countUp(el, target, duration = 1200) {
+  if (reduced()) {
+    el.textContent = target
+    return
+  }
+  const start = performance.now()
+  const tick = (now) => {
+    const t = Math.min((now - start) / duration, 1)
+    const eased = 1 - Math.pow(1 - t, 3) // easeOutCubic
+    el.textContent = Math.round(target * eased)
+    if (t < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+document.querySelectorAll('[data-count]').forEach((el) => {
+  countUp(el, parseInt(el.dataset.count, 10))
+  document.querySelectorAll('[data-count-play]').forEach((btn) => {
+    btn.addEventListener('click', () => countUp(el, parseInt(el.dataset.count, 10)))
+  })
+})
+</script>
+</body>
+</html>

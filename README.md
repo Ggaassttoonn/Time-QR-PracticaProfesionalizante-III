@@ -15,7 +15,26 @@ Monorepo (npm workspaces) con:
 npm install
 ```
 
+Copiar variables de entorno:
+
+```bash
+cp .env.example .env.local
+cp .env.example backend/.env.local
+```
+
 ## Desarrollo
+
+Levantar PostgreSQL:
+
+```bash
+docker-compose up -d
+```
+
+Correr migraciones y semilla:
+
+```bash
+npm run db:migrate -w backend
+```
 
 Levanta ambos servidores a la vez (frontend en `http://localhost:5173`, backend en `http://localhost:3000`):
 
