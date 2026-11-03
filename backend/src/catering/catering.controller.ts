@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { CateringService } from './catering.service';
+import { PagosService } from '../pagos/pagos.service';
 import { CreateCateringDto } from './dto/create-catering.dto';
 import { UpdateCateringDto } from './dto/update-catering.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -26,7 +27,10 @@ import { Usuario } from '../common/domain.types';
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class CateringController {
-  constructor(private readonly cateringService: CateringService) {}
+  constructor(
+    private readonly cateringService: CateringService,
+    private readonly pagosService: PagosService,
+  ) {}
 
   @Get('eventos/:id/catering')
   async listByEvento(
@@ -91,6 +95,21 @@ export class CateringController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ) {
     return this.cateringService.validarQr(user, id);
+  }
+
+  @Post('catering/:id/pagos')
+  async iniciarPago(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    const { catering: item } = await this.cateringService.getById(user, id);
+    return this.pagosService.iniciarPago(
+      user,
+      'catering',
+      id,
+      item.nombre,
+      Number(item.precio),
+    );
   }
 
   @Patch('catering/:id')

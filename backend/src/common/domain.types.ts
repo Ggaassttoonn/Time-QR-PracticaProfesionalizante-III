@@ -77,7 +77,9 @@ export type Entrada = {
 
 export type Pago = {
   id: string;
-  evento_id: string;
+  concepto: string;
+  referencia_id: string | null;
+  evento_id: string | null;
   usuario_id: string;
   entrada_id: string | null;
   monto: string | number;

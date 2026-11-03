@@ -190,6 +190,12 @@ export class FakePool {
     if (sql.startsWith('INSERT INTO pagos')) {
       return { rows: [this.insertPago(p)] };
     }
+    if (sql.startsWith('INSERT INTO webhook_notificaciones')) {
+      return { rows: [{ id: 'wh-1' }] };
+    }
+    if (sql.startsWith('UPDATE webhook_notificaciones')) {
+      return { rows: [] };
+    }
     if (sql.startsWith('UPDATE pagos SET mp_preference_id')) {
       const pago = this.pagos.find((x) => x.id === p[1]);
       if (pago) pago.mp_preference_id = p[0];
@@ -526,9 +532,11 @@ export class FakePool {
   private insertPago(p: unknown[]): Row {
     const pago: Row = {
       id: randomUUID(),
-      evento_id: p[0],
-      usuario_id: p[1],
-      monto: p[2],
+      concepto: p[0],
+      referencia_id: p[1],
+      evento_id: p[2],
+      usuario_id: p[3],
+      monto: p[4],
       estado: 'pendiente',
       entrada_id: null,
       mp_preference_id: null,

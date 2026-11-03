@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -37,7 +38,7 @@ export class PagosController {
 
   @Post('pagos/webhook')
   @HttpCode(200)
-  async webhook(@Body() body: any) {
-    return this.pagosService.webhook(body);
+  async webhook(@Body() body: any, @Headers() headers: Record<string, string>) {
+    return this.pagosService.webhook(body, headers);
   }
 }

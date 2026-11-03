@@ -3,9 +3,10 @@ import { CateringService } from './catering.service';
 import { CateringController } from './catering.controller';
 import { CateringRepository } from './catering.repository';
 import { EventosModule } from '../eventos/eventos.module';
+import { PagosModule } from '../pagos/pagos.module';
 
 @Module({
-  imports: [EventosModule],
+  imports: [EventosModule, PagosModule],
   providers: [CateringService, CateringRepository],
   controllers: [CateringController],
   exports: [CateringService, CateringRepository],

@@ -7,6 +7,7 @@ import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
+import CheckoutModal from './CheckoutModal'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -1162,81 +1163,11 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         />
       )}
       {checkoutEvento && (
-        <div className="event-edit-modal event-checkout" role="dialog" aria-modal="true" aria-label={`Checkout de ${checkoutEvento.nombre}`}>
-          <div className="event-checkout__card">
-            <button
-              type="button"
-              className="event-checkout__close"
-              onClick={() => setCheckoutEvento(null)}
-              aria-label="Cerrar checkout"
-            >
-              <CheckoutIcon name="close" size={16} />
-            </button>
-
-            <header className="event-checkout__header">
-              <h3>{checkoutEvento.nombre}</h3>
-              <p>
-                Entrada general ·{' '}
-                {checkoutPago
-                  ? formatPrecioEvento(checkoutPago.precio)
-                  : 'Gratuita'}
-              </p>
-            </header>
-
-            {checkoutPago ? (
-              <>
-                <p className="event-checkout__method-note">
-                  Pagá con Mercado Pago para recibir tu entrada con código QR.
-                </p>
-                {checkoutError && (
-                  <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
-                )}
-                <button
-                  type="button"
-                  className="event-checkout__pay"
-                  disabled={checkoutBusy || !checkoutPago.initPoint}
-                  onClick={() => window.location.assign(checkoutPago.initPoint)}
-                >
-                  <CheckoutIcon name="tarjeta" size={16} />
-                  Pagar {formatPrecioEvento(checkoutPago.precio)} con Mercado Pago
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="event-checkout__qr">
-                  {checkoutBusy || (!checkoutQr && !checkoutError) ? (
-                    <span className="event-checkout__qr-status">
-                      <span className="event-checkout__spinner" aria-hidden="true" />
-                      Generando QR…
-                    </span>
-                  ) : checkoutError ? (
-                    <span className="event-checkout__qr-status event-checkout__qr-status--error">{checkoutError}</span>
-                  ) : (
-                    <img src={checkoutQr.qr} alt="Código QR de la entrada" />
-                  )}
-                </div>
-
-                <p className="event-checkout__hint">Escaneá el código con tu celular para acceder a tu entrada.</p>
-
-                <button
-                  type="button"
-                  className="event-checkout__pay"
-                  disabled={checkoutBusy || !checkoutQr || Boolean(checkoutError)}
-                  onClick={() => {
-                    if (!checkoutQr) return
-                    const path = checkoutQr.entrada?.token
-                      ? `/entrada/${checkoutQr.entrada.token}`
-                      : checkoutQr.url
-                    window.location.assign(path)
-                  }}
-                >
-                  <CheckoutIcon name="qr" size={16} />
-                  Ver mi entrada
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+        <CheckoutModal
+          open={true}
+          onClose={() => setCheckoutEvento(null)}
+          evento={checkoutEvento}
+        />
       )}
       {confirmDelete && (
         <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label="Borrar evento">

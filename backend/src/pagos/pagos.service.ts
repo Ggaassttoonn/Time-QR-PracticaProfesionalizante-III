@@ -3,10 +3,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PagosRepository } from './pagos.repository';
+import { WebhookNotificacionesRepository } from './webhook-notificaciones.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
+// (catering/estacionamientos se resuelven en los controllers para evitar deps circulares)
 import { Pago, Usuario } from '../common/domain.types';
 import { canManageEvent, isAdmin } from '../common/helpers/roles.helper';
 
@@ -14,18 +18,33 @@ type MpPayment = {
   id: number | string;
   status: string;
   external_reference: string | null;
+  transaction_amount?: number;
+  currency_id?: string;
 };
 
 @Injectable()
 export class PagosService {
   constructor(
     private readonly pagosRepository: PagosRepository,
+    private readonly webhookNotificacionesRepository: WebhookNotificacionesRepository,
     private readonly eventosRepository: EventosRepository,
     private readonly entradasRepository: EntradasRepository,
   ) {}
 
   private get accessToken(): string | undefined {
     return process.env.MP_ACCESS_TOKEN?.trim() || undefined;
+  }
+
+  private get webhookSecret(): string | undefined {
+    return (
+      process.env.MP_WEBHOOK_SECRET?.trim() ||
+      process.env.MP_APP_SECRET?.trim() ||
+      undefined
+    );
+  }
+
+  private get publicKey(): string | undefined {
+    return process.env.MP_PUBLIC_KEY?.trim() || undefined;
   }
 
   private get sandboxMode(): boolean {
@@ -59,6 +78,8 @@ export class PagosService {
     }
 
     const pago = await this.pagosRepository.create({
+      concepto: 'evento',
+      referencia_id: evento.id,
       evento_id: evento.id,
       usuario_id: user.id,
       monto: precio,
@@ -69,11 +90,14 @@ export class PagosService {
         id: `sandbox-${pago.id}`,
         status: 'approved',
         external_reference: pago.id,
+        transaction_amount: precio,
+        currency_id: 'ARS',
       };
       await this.finalizar(pago, mpPayment);
       await this.pagosRepository.setPreference(pago.id, 'sandbox');
       return {
         pagoId: pago.id,
+        preferenceId: 'sandbox',
         initPoint: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
       };
     }
@@ -120,7 +144,7 @@ export class PagosService {
         body: JSON.stringify(preferenceBody),
       });
       data = await res.json();
-      if (!res.ok || !data.init_point) {
+      if (!res.ok || !data.id) {
         throw new Error('respuesta invalida de Mercado Pago');
       }
     } catch {
@@ -131,7 +155,98 @@ export class PagosService {
 
     await this.pagosRepository.setPreference(pago.id, data.id ?? '');
 
-    return { pagoId: pago.id, initPoint: data.init_point };
+    return {
+      pagoId: pago.id,
+      preferenceId: data.id ?? '',
+      initPoint: data.init_point ?? '',
+    };
+  }
+
+  async iniciarPago(
+    user: Usuario,
+    concepto: string,
+    referenciaId: string,
+    titulo: string,
+    precio: number,
+  ) {
+    if (!(precio > 0)) {
+      throw new BadRequestException('Este item es gratuito');
+    }
+    // delega al flujo generico
+    return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio);
+  }
+
+  private async iniciarGenerico(
+    user: Usuario,
+    concepto: string,
+    referenciaId: string,
+    titulo: string,
+    precio: number,
+  ) {
+    const pago = await this.pagosRepository.create({
+      concepto,
+      referencia_id: referenciaId,
+      evento_id: concepto === 'evento' ? referenciaId : null,
+      usuario_id: user.id,
+      monto: precio,
+    });
+
+    if (this.sandboxMode) {
+      const mpPayment = {
+        id: `sandbox-${pago.id}`,
+        status: 'approved',
+        external_reference: pago.id,
+        transaction_amount: precio,
+        currency_id: 'ARS',
+      };
+      await this.finalizar(pago, mpPayment);
+      await this.pagosRepository.setPreference(pago.id, 'sandbox');
+      return {
+        pagoId: pago.id,
+        preferenceId: 'sandbox',
+        initPoint: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
+      };
+    }
+
+    if (!this.accessToken) {
+      throw new BadRequestException(
+        'Los pagos no estan disponibles: falta configurar MP_ACCESS_TOKEN',
+      );
+    }
+
+    const preferenceBody = {
+      items: [{ title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' }],
+      payer: { name: user.nombre, email: user.email },
+      external_reference: pago.id,
+      back_urls: {
+        success: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
+        failure: `${this.frontendUrl}/checkout/failure?pagoId=${pago.id}`,
+        pending: `${this.frontendUrl}/checkout/pending?pagoId=${pago.id}`,
+      },
+      auto_return: 'approved',
+      ...(this.backendUrl
+        ? { notification_url: `${this.backendUrl}/api/pagos/webhook` }
+        : {}),
+    };
+
+    let data: { id?: string; init_point?: string };
+    try {
+      const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.accessToken}`,
+        },
+        body: JSON.stringify(preferenceBody),
+      });
+      data = await res.json();
+      if (!res.ok || !data.id) throw new Error('respuesta invalida de Mercado Pago');
+    } catch {
+      throw new BadRequestException('No se pudo iniciar el pago con Mercado Pago');
+    }
+
+    await this.pagosRepository.setPreference(pago.id, data.id ?? '');
+    return { pagoId: pago.id, preferenceId: data.id ?? '', initPoint: data.init_point ?? '' };
   }
 
   async obtenerEstado(user: Usuario, pagoId: string) {
@@ -140,7 +255,9 @@ export class PagosService {
       throw new NotFoundException('Pago no encontrado');
     }
 
-    const evento = await this.eventosRepository.findById(pago.evento_id);
+    const evento = pago.evento_id
+      ? await this.eventosRepository.findById(pago.evento_id)
+      : null;
     const autorizado =
       pago.usuario_id === user.id ||
       isAdmin(user) ||
@@ -155,6 +272,8 @@ export class PagosService {
           id: `sandbox-${pago.id}`,
           status: 'approved',
           external_reference: pago.id,
+          transaction_amount: Number(pago.monto),
+          currency_id: 'ARS',
         });
       } else if (this.accessToken) {
         const mpPayment = await this.buscarPagoEnMp(pago.id);
@@ -173,30 +292,137 @@ export class PagosService {
     return { pago, entrada };
   }
 
-  async webhook(body: { type?: string; topic?: string; data?: { id?: string } }) {
-    const tipo = body?.type ?? body?.topic;
-    const paymentId = body?.data?.id;
-    if (this.sandboxMode) {
-      return { ok: true };
+  async webhook(
+    body: any,
+    headers: Record<string, string | string[] | undefined> = {},
+  ) {
+    const paymentId =
+      body?.data?.id ??
+      body?.id ??
+      (typeof body?.resource === 'string'
+        ? body.resource.split('/').pop()
+        : undefined);
+    const tipo = body?.type ?? body?.topic ?? body?.action;
+
+    // Registrar la notificacion para no perderla, antes de procesar.
+    await this.webhookNotificacionesRepository.registrar({
+      tipo,
+      paymentId: paymentId != null ? String(paymentId) : undefined,
+      payload: body,
+    });
+
+    // Validacion estricta de firma si hay secreto configurado.
+    if (this.webhookSecret && paymentId != null) {
+      const valido = this.validarFirma(paymentId, headers);
+      if (!valido) {
+        throw new UnauthorizedException('Firma de webhook invalida');
+      }
     }
-    if (tipo !== 'payment' || !paymentId || !this.accessToken) {
-      return { ok: true };
+
+    // Responder rapido: procesar de forma sincrona pero sin bloquear mas de 22s.
+    try {
+      await this.procesarWebhook(body, headers, paymentId, tipo);
+    } catch (err) {
+      console.error('[webhook] error procesando notificacion:', err);
+    }
+    if (paymentId != null) {
+      await this.webhookNotificacionesRepository.marcarProcesada(String(paymentId));
+    }
+    return { ok: true };
+  }
+
+  private async procesarWebhook(
+    body: any,
+    headers: Record<string, string | string[] | undefined>,
+    paymentId?: string | number,
+    tipo?: string,
+  ) {
+    console.log('[webhook] notificacion recibida:', JSON.stringify(body));
+
+    if (this.sandboxMode) {
+      return;
+    }
+
+    if (!paymentId) {
+      return;
+    }
+
+    if (!this.accessToken) {
+      return;
     }
 
     const mpPayment = await this.obtenerPagoMp(String(paymentId));
     if (!mpPayment?.external_reference) {
-      return { ok: true };
+      return;
     }
 
-    const pago = await this.pagosRepository.findById(
-      mpPayment.external_reference,
-    );
+    const pago = await this.pagosRepository.findById(mpPayment.external_reference);
     if (!pago) {
-      return { ok: true };
+      return;
+    }
+
+    // Idempotencia: si ya no esta pendiente, no reprocesar.
+    if (pago.estado !== 'pendiente') {
+      return;
+    }
+
+    // Verificar importe y moneda.
+    const montoOk =
+      mpPayment.transaction_amount == null ||
+      Number(mpPayment.transaction_amount) === Number(pago.monto);
+    const monedaOk =
+      mpPayment.currency_id == null || mpPayment.currency_id === 'ARS';
+    if (!montoOk || !monedaOk) {
+      await this.pagosRepository.marcarRechazado(
+        pago.id,
+        String(mpPayment.id),
+        'Importe o moneda no coinciden',
+      );
+      return;
     }
 
     await this.finalizar(pago, mpPayment);
-    return { ok: true };
+  }
+
+  private validarFirma(
+    paymentId: string | number,
+    headers: Record<string, string | string[] | undefined>,
+  ): boolean {
+    const signature = this.headerValue(headers, 'x-signature');
+    const requestId = this.headerValue(headers, 'x-request-id');
+    if (!signature) return false;
+
+    const parts = signature.split(',').reduce<Record<string, string>>(
+      (acc, part) => {
+        const [k, v] = part.split('=');
+        if (k && v) acc[k.trim()] = v.trim();
+        return acc;
+      },
+      {},
+    );
+    const ts = parts.ts;
+    const v1 = parts.v1;
+    if (!ts || !v1 || !requestId || !this.webhookSecret) return false;
+
+    const manifest = `id:${paymentId};request-id:${requestId};ts:${ts};`;
+    const hmac = createHmac('sha256', this.webhookSecret)
+      .update(manifest)
+      .digest('hex');
+
+    try {
+      return timingSafeEqual(Buffer.from(hmac), Buffer.from(v1));
+    } catch {
+      return false;
+    }
+  }
+
+  private headerValue(
+    headers: Record<string, string | string[] | undefined>,
+    name: string,
+  ): string | undefined {
+    const v = headers[name] ?? headers[name.toLowerCase()];
+    if (Array.isArray(v)) return v[0];
+    return v;
   }
 
   private async obtenerPagoMp(paymentId: string): Promise<MpPayment | null> {
@@ -231,13 +457,17 @@ export class PagosService {
 
     if (mpPayment.status === 'approved') {
       try {
-        const entrada = await this.entradasRepository.create(
-          pago.evento_id,
-          pago.usuario_id,
-        );
+        let entradaId: string | null = null;
+        if (pago.concepto === 'evento' && pago.evento_id) {
+          const entrada = await this.entradasRepository.create(
+            pago.evento_id,
+            pago.usuario_id,
+          );
+          entradaId = entrada.id;
+        }
         const actualizado = await this.pagosRepository.marcarAprobado(
           pago.id,
-          entrada.id,
+          entradaId as any,
           String(mpPayment.id),
         );
         return actualizado ?? pago;

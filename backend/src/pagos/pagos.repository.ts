@@ -15,15 +15,17 @@ export class PagosRepository {
   }
 
   async create(input: {
-    evento_id: string;
+    concepto: string;
+    referencia_id: string;
+    evento_id?: string | null;
     usuario_id: string;
     monto: number;
   }): Promise<Pago> {
     const rows = await this.query<Pago>(
-      `INSERT INTO pagos (evento_id, usuario_id, monto)
-       VALUES ($1, $2, $3)
+      `INSERT INTO pagos (concepto, referencia_id, evento_id, usuario_id, monto)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [input.evento_id, input.usuario_id, input.monto],
+      [input.concepto, input.referencia_id, input.evento_id ?? input.referencia_id, input.usuario_id, input.monto],
     );
     return rows[0];
   }
@@ -45,7 +47,7 @@ export class PagosRepository {
 
   async marcarAprobado(
     id: string,
-    entradaId: string,
+    entradaId: string | null,
     mpPaymentId: string | null,
   ): Promise<Pago> {
     const rows = await this.query<Pago>(

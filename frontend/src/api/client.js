@@ -118,6 +118,14 @@ export async function crearPago(eventoId) {
   return apiRequest(`/eventos/${eventoId}/pagos`, { method: 'POST' })
 }
 
+export async function crearPagoCatering(cateringId) {
+  return apiRequest(`/catering/${cateringId}/pagos`, { method: 'POST' })
+}
+
+export async function crearPagoEstacionamiento(estacionamientoId) {
+  return apiRequest(`/estacionamientos/${estacionamientoId}/pagos`, { method: 'POST' })
+}
+
 export async function obtenerPago(pagoId) {
   return apiRequest(`/pagos/${pagoId}`)
 }

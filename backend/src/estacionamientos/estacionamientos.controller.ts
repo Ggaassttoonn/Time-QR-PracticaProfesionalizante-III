@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { EstacionamientosService } from './estacionamientos.service';
+import { PagosService } from '../pagos/pagos.service';
 import { CreateEstacionamientoDto } from './dto/create-estacionamiento.dto';
 import { UpdateEstacionamientoDto } from './dto/update-estacionamiento.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -32,6 +33,7 @@ const ACCIONES_QR = ['ingreso', 'egreso'] as const;
 export class EstacionamientosController {
   constructor(
     private readonly estacionamientosService: EstacionamientosService,
+    private readonly pagosService: PagosService,
   ) {}
 
   @Get('estacionamientos')
@@ -98,6 +100,21 @@ export class EstacionamientosController {
       user,
       id,
       accionRaw as 'ingreso' | 'egreso',
+    );
+  }
+
+  @Post('estacionamientos/:id/pagos')
+  async iniciarPago(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    const item = await this.estacionamientosService.getById(id);
+    return this.pagosService.iniciarPago(
+      user,
+      'estacionamiento',
+      id,
+      item.nombre,
+      Number(item.precio ?? 0),
     );
   }
 
