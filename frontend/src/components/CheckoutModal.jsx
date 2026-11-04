@@ -13,6 +13,8 @@ const CARDS = [
   { brand: "visa", last4: "8891", name: "IDRIS BOLAJI", expiry: "11/26", gradient: "linear-gradient(135deg, #1a2332, #141b26, #0f141c)", border: "#283548" },
 ];
 
+const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || "";
+
 export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
   const resolvedItem = item || (evento ? { nombre: evento.nombre, precio: evento.precio } : null);
   const precio = Number(resolvedItem?.precio || 0);
@@ -25,8 +27,16 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
   const [qr, setQr] = useState(null);
   const [toast, setToast] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
+  const [waitingPaymentId, setWaitingPaymentId] = useState(null);
 
   useEffect(() => {
+    if (open && typeof window !== "undefined" && window.MercadoPago && MP_PUBLIC_KEY) {
+      try {
+        window.__mp = window.__mp || new window.MercadoPago(MP_PUBLIC_KEY, { locale: "es-AR" });
+      } catch {
+        // ignore sdk init error
+      }
+    }
     if (!open) {
       setBusy(false);
       setError("");
@@ -35,8 +45,72 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
       setToast("");
       setToastVisible(false);
       setCurrentCard(0);
+      setWaitingPaymentId(null);
     }
   }, [open]);
+
+  // Si es un evento pago, verificar al abrir el modal si el usuario ya lo pagó
+  // (o si acaba de aprobar el pago en Mercado Pago) para mostrar su entrada QR directamente.
+  useEffect(() => {
+    if (!open || !evento?.id || esGratuita || onPay) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await crearPago(evento.id);
+        if (cancelled) return;
+        if (data?.yaPagado && data?.entrada?.token) {
+          const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
+          if (!cancelled) {
+            setQr({ entrada: data.entrada, url, qr: qrDataUrl });
+            showToast("¡Pago confirmado! Aquí tenés tu entrada QR.");
+          }
+        }
+      } catch {
+        // Si falla la comprobación previa, dejamos que el usuario toque el botón normalmente.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, evento?.id, esGratuita, onPay]);
+
+  // Mientras hay un pago abierto en otra pestaña, hacer polling contra el backend
+  // para detectar apenas se apruebe en Mercado Pago y mostrar el QR automáticamente.
+  useEffect(() => {
+    if (!open || !waitingPaymentId || qr) return;
+    let cancelled = false;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/pagos/${waitingPaymentId}`, {
+          headers: {
+            Authorization: `Bearer ${JSON.parse(localStorage.getItem("timeqr_session") || "{}")?.token || ""}`,
+          },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.pago?.estado === "aprobado") {
+          clearInterval(interval);
+          setWaitingPaymentId(null);
+          if (data?.entrada?.token) {
+            const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
+            if (!cancelled) {
+              setQr({ entrada: data.entrada, url, qr: qrDataUrl });
+              showToast("¡Pago aprobado en Mercado Pago! Entrada generada.");
+            }
+          } else {
+            showToast("¡Pago aprobado en Mercado Pago!");
+          }
+        }
+      } catch {
+        // ignore polling error
+      }
+    }, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [open, waitingPaymentId, qr]);
 
   if (!open) return null;
 
@@ -65,11 +139,28 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
     setError("");
     try {
       const data = onPay ? await onPay() : await crearPago(evento.id);
+      if (data?.yaPagado) {
+        if (data?.entrada?.token) {
+          const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
+          setQr({ entrada: data.entrada, url, qr: qrDataUrl });
+          showToast("¡Tu pago ya fue aprobado! Acá tenés tu entrada QR.");
+          return;
+        }
+        if (data?.initPoint) {
+          window.location.assign(data.initPoint);
+          return;
+        }
+      }
       const last4 = CARDS[currentCard].last4;
       if (data?.preferenceId && data.preferenceId !== "sandbox") {
-        // redirect to MP checkout
-        if (data.initPoint) window.location.assign(data.initPoint);
-        else showToast(`Pago iniciado con la tarjeta terminada en ${last4}`);
+        if (data.pagoId) setWaitingPaymentId(data.pagoId);
+        if (data.initPoint) {
+          const popup = window.open(data.initPoint, "_blank", "noopener,noreferrer");
+          if (!popup) window.location.assign(data.initPoint);
+          else showToast("Completá el pago en la pestaña de Mercado Pago. Esta ventana se actualizará sola.");
+        } else {
+          showToast(`Pago iniciado con la tarjeta terminada en ${last4}`);
+        }
       } else if (data?.initPoint) {
         window.location.assign(data.initPoint);
       } else {

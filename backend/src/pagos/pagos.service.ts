@@ -77,6 +77,43 @@ export class PagosService {
       );
     }
 
+    // Si ya tiene un pago aprobado o pendiente (que acabe de aprobarse en MP) para este evento,
+    // reutilizarlo en vez de cobrar de nuevo.
+    const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
+      user.id,
+      'evento',
+      evento.id,
+    );
+    if (existente) {
+      if (existente.estado === 'pendiente' && !this.sandboxMode && this.accessToken) {
+        const mpPayment = await this.buscarPagoEnMp(existente.id);
+        if (mpPayment && mpPayment.status === 'approved') {
+          const finalizado = await this.finalizar(existente, mpPayment);
+          const entrada = finalizado.entrada_id
+            ? await this.entradasRepository.findById(finalizado.entrada_id)
+            : null;
+          return {
+            pagoId: finalizado.id,
+            yaPagado: true,
+            estado: finalizado.estado,
+            entrada: entrada ? { token: entrada.token, status: entrada.status } : null,
+            initPoint: `${this.frontendUrl}/checkout/success?pagoId=${finalizado.id}`,
+          };
+        }
+      } else if (existente.estado === 'aprobado') {
+        const entrada = existente.entrada_id
+          ? await this.entradasRepository.findById(existente.entrada_id)
+          : null;
+        return {
+          pagoId: existente.id,
+          yaPagado: true,
+          estado: existente.estado,
+          entrada: entrada ? { token: entrada.token, status: entrada.status } : null,
+          initPoint: `${this.frontendUrl}/checkout/success?pagoId=${existente.id}`,
+        };
+      }
+    }
+
     const pago = await this.pagosRepository.create({
       concepto: 'evento',
       referencia_id: evento.id,
@@ -108,6 +145,11 @@ export class PagosService {
       );
     }
 
+    const isPublicFrontend = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(
+      this.frontendUrl,
+    );
+    const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
+
     const preferenceBody = {
       items: [
         {
@@ -117,23 +159,27 @@ export class PagosService {
           currency_id: 'ARS',
         },
       ],
-      payer: {
-        name: user.nombre,
-        email: user.email,
-      },
+      ...(isTestBuyerEmail
+        ? {
+            payer: {
+              name: user.nombre,
+              email: user.email,
+            },
+          }
+        : {}),
       external_reference: pago.id,
       back_urls: {
         success: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
         failure: `${this.frontendUrl}/checkout/failure?pagoId=${pago.id}`,
         pending: `${this.frontendUrl}/checkout/pending?pagoId=${pago.id}`,
       },
-      auto_return: 'approved',
+      ...(isPublicFrontend ? { auto_return: 'approved' } : {}),
       ...(this.backendUrl
         ? { notification_url: `${this.backendUrl}/api/pagos/webhook` }
         : {}),
     };
 
-    let data: { id?: string; init_point?: string };
+    let data: { id?: string; init_point?: string; sandbox_init_point?: string };
     try {
       const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
         method: 'POST',
@@ -183,6 +229,33 @@ export class PagosService {
     titulo: string,
     precio: number,
   ) {
+    const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
+      user.id,
+      concepto,
+      referenciaId,
+    );
+    if (existente) {
+      if (existente.estado === 'pendiente' && !this.sandboxMode && this.accessToken) {
+        const mpPayment = await this.buscarPagoEnMp(existente.id);
+        if (mpPayment && mpPayment.status === 'approved') {
+          const finalizado = await this.finalizar(existente, mpPayment);
+          return {
+            pagoId: finalizado.id,
+            yaPagado: true,
+            estado: finalizado.estado,
+            initPoint: `${this.frontendUrl}/checkout/success?pagoId=${finalizado.id}`,
+          };
+        }
+      } else if (existente.estado === 'aprobado') {
+        return {
+          pagoId: existente.id,
+          yaPagado: true,
+          estado: existente.estado,
+          initPoint: `${this.frontendUrl}/checkout/success?pagoId=${existente.id}`,
+        };
+      }
+    }
+
     const pago = await this.pagosRepository.create({
       concepto,
       referencia_id: referenciaId,
@@ -214,22 +287,29 @@ export class PagosService {
       );
     }
 
+    const isPublicFrontend = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(
+      this.frontendUrl,
+    );
+    const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
+
     const preferenceBody = {
       items: [{ title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' }],
-      payer: { name: user.nombre, email: user.email },
+      ...(isTestBuyerEmail
+        ? { payer: { name: user.nombre, email: user.email } }
+        : {}),
       external_reference: pago.id,
       back_urls: {
         success: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
         failure: `${this.frontendUrl}/checkout/failure?pagoId=${pago.id}`,
         pending: `${this.frontendUrl}/checkout/pending?pagoId=${pago.id}`,
       },
-      auto_return: 'approved',
+      ...(isPublicFrontend ? { auto_return: 'approved' } : {}),
       ...(this.backendUrl
         ? { notification_url: `${this.backendUrl}/api/pagos/webhook` }
         : {}),
     };
 
-    let data: { id?: string; init_point?: string };
+    let data: { id?: string; init_point?: string; sandbox_init_point?: string };
     try {
       const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
         method: 'POST',
@@ -295,6 +375,7 @@ export class PagosService {
   async webhook(
     body: any,
     headers: Record<string, string | string[] | undefined> = {},
+    query: Record<string, string | string[] | undefined> = {},
   ) {
     const paymentId =
       body?.data?.id ??
@@ -312,8 +393,8 @@ export class PagosService {
     });
 
     // Validacion estricta de firma si hay secreto configurado.
-    if (this.webhookSecret && paymentId != null) {
-      const valido = this.validarFirma(paymentId, headers);
+    if (this.webhookSecret) {
+      const valido = this.validarFirma(headers, query);
       if (!valido) {
         throw new UnauthorizedException('Firma de webhook invalida');
       }
@@ -385,12 +466,21 @@ export class PagosService {
   }
 
   private validarFirma(
-    paymentId: string | number,
     headers: Record<string, string | string[] | undefined>,
+    query: Record<string, string | string[] | undefined>,
   ): boolean {
     const signature = this.headerValue(headers, 'x-signature');
     const requestId = this.headerValue(headers, 'x-request-id');
-    if (!signature) return false;
+    if (!signature || !requestId || !this.webhookSecret) return false;
+
+    // El manifiesto HMAC usa el data.id de la query string de la URL del
+    // webhook (no el del body): https://mercadopago.com/developers -
+    // notifications. Si tiene letras, Mercado Pago lo normaliza a minuscula.
+    const rawDataId = this.queryValue(query, 'data.id');
+    if (!rawDataId) return false;
+    const dataId = /[a-zA-Z]/.test(rawDataId)
+      ? rawDataId.toLowerCase()
+      : rawDataId;
 
     const parts = signature.split(',').reduce<Record<string, string>>(
       (acc, part) => {
@@ -402,9 +492,9 @@ export class PagosService {
     );
     const ts = parts.ts;
     const v1 = parts.v1;
-    if (!ts || !v1 || !requestId || !this.webhookSecret) return false;
+    if (!ts || !v1) return false;
 
-    const manifest = `id:${paymentId};request-id:${requestId};ts:${ts};`;
+    const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`;
     const hmac = createHmac('sha256', this.webhookSecret)
       .update(manifest)
       .digest('hex');
@@ -421,6 +511,15 @@ export class PagosService {
     name: string,
   ): string | undefined {
     const v = headers[name] ?? headers[name.toLowerCase()];
+    if (Array.isArray(v)) return v[0];
+    return v;
+  }
+
+  private queryValue(
+    query: Record<string, string | string[] | undefined>,
+    name: string,
+  ): string | undefined {
+    const v = query[name];
     if (Array.isArray(v)) return v[0];
     return v;
   }
@@ -455,45 +554,63 @@ export class PagosService {
   private async finalizar(pago: Pago, mpPayment: MpPayment): Promise<Pago> {
     if (pago.estado !== 'pendiente') return pago;
 
-    if (mpPayment.status === 'approved') {
-      try {
-        let entradaId: string | null = null;
-        if (pago.concepto === 'evento' && pago.evento_id) {
-          const entrada = await this.entradasRepository.create(
-            pago.evento_id,
-            pago.usuario_id,
-          );
-          entradaId = entrada.id;
-        }
-        const actualizado = await this.pagosRepository.marcarAprobado(
-          pago.id,
-          entradaId as any,
-          String(mpPayment.id),
-        );
-        return actualizado ?? pago;
-      } catch (error) {
-        const detalle =
-          error instanceof Error && error.message === 'AFORO_COMPLETO'
-            ? 'El evento alcanzo el aforo luego del pago; contactar soporte'
-            : 'No se pudo emitir la entrada luego del pago';
-        const actualizado = await this.pagosRepository.marcarRechazado(
-          pago.id,
-          String(mpPayment.id),
-          detalle,
-        );
-        return actualizado ?? pago;
-      }
-    }
-
-    if (['rejected', 'cancelled'].includes(mpPayment.status)) {
-      const actualizado = await this.pagosRepository.marcarRechazado(
+    // Todo el proceso corre dentro de una sola transaccion, con el pago
+    // bloqueado (FOR UPDATE), para que dos notificaciones concurrentes del
+    // webhook (Mercado Pago reintenta ante timeouts/errores) no emitan dos
+    // entradas para el mismo pago.
+    return this.pagosRepository.transaction(async (client) => {
+      const actual = await this.pagosRepository.lockPendienteConClient(
+        client,
         pago.id,
-        String(mpPayment.id),
-        'Pago rechazado en Mercado Pago',
       );
-      return actualizado ?? pago;
-    }
+      if (!actual || actual.estado !== 'pendiente') {
+        return actual ?? pago;
+      }
 
-    return pago;
+      if (mpPayment.status === 'approved') {
+        try {
+          let entradaId: string | null = null;
+          if (actual.concepto === 'evento' && actual.evento_id) {
+            const entrada = await this.entradasRepository.crearConClient(
+              client,
+              actual.evento_id,
+              actual.usuario_id,
+            );
+            entradaId = entrada.id;
+          }
+          const actualizado = await this.pagosRepository.marcarAprobadoConClient(
+            client,
+            actual.id,
+            entradaId,
+            String(mpPayment.id),
+          );
+          return actualizado ?? actual;
+        } catch (error) {
+          const detalle =
+            error instanceof Error && error.message === 'AFORO_COMPLETO'
+              ? 'El evento alcanzo el aforo luego del pago; contactar soporte'
+              : 'No se pudo emitir la entrada luego del pago';
+          const actualizado = await this.pagosRepository.marcarRechazadoConClient(
+            client,
+            actual.id,
+            String(mpPayment.id),
+            detalle,
+          );
+          return actualizado ?? actual;
+        }
+      }
+
+      if (['rejected', 'cancelled'].includes(mpPayment.status)) {
+        const actualizado = await this.pagosRepository.marcarRechazadoConClient(
+          client,
+          actual.id,
+          String(mpPayment.id),
+          'Pago rechazado en Mercado Pago',
+        );
+        return actualizado ?? actual;
+      }
+
+      return actual;
+    });
   }
 }

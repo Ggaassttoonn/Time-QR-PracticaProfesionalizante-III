@@ -1,4 +1,5 @@
 /// <reference types="jest" />
+import { createHmac } from 'node:crypto';
 import { Test } from '@nestjs/testing';
 import { PagosService } from './pagos.service';
 import { PagosRepository } from './pagos.repository';
@@ -41,7 +42,27 @@ describe('PagosService webhook', () => {
       marcarRechazado: jest.fn(),
       create: jest.fn(),
       findByMpPaymentId: jest.fn(),
+      findLatestByUsuarioYReferencia: jest.fn().mockResolvedValue(null),
+      transaction: jest.fn((fn) => fn({})),
+      lockPendienteConClient: jest.fn(),
+      marcarAprobadoConClient: jest.fn(),
+      marcarRechazadoConClient: jest.fn(),
     } as any;
+    // La confirmacion del pago ahora corre dentro de una transaccion
+    // (ver PagosService.finalizar); en los tests delegamos a los mocks
+    // "sin client" para no tener que simular un PoolClient real.
+    (pagosRepo as any).transaction = jest.fn((fn: any) => fn({} as any));
+    (pagosRepo as any).lockPendienteConClient = jest.fn((_client: any, id: string) =>
+      pagosRepo.findById(id),
+    );
+    (pagosRepo as any).marcarAprobadoConClient = jest.fn(
+      (_client: any, id: string, entradaId: string | null, mpPaymentId: string | null) =>
+        pagosRepo.marcarAprobado(id, entradaId as any, mpPaymentId),
+    );
+    (pagosRepo as any).marcarRechazadoConClient = jest.fn(
+      (_client: any, id: string, mpPaymentId: string | null, detalle: string | null) =>
+        pagosRepo.marcarRechazado(id, mpPaymentId, detalle),
+    );
     webhookRepo = {
       registrar: jest.fn().mockResolvedValue(undefined),
       marcarProcesada: jest.fn().mockResolvedValue(undefined),
@@ -51,6 +72,10 @@ describe('PagosService webhook', () => {
       create: jest.fn().mockResolvedValue({ id: 'ent-1', token: 'tok-1', status: 'valida' }),
       findById: jest.fn(),
     } as any;
+    (entradasRepo as any).crearConClient = jest.fn(
+      (_client: any, eventoId: string, titularId: string) =>
+        entradasRepo.create(eventoId, titularId),
+    );
 
     const module = await Test.createTestingModule({
       providers: [
@@ -155,6 +180,57 @@ describe('PagosService webhook', () => {
     (global as any).fetch = jest.fn();
     await expect(
       service.webhook({ type: 'payment', data: { id: '999' } }, {}),
+    ).rejects.toThrow();
+  });
+
+  it('acepta firma valida calculada con el data.id de la query string', async () => {
+    process.env.MP_WEBHOOK_SECRET = 'secret123';
+    const pago = buildPago();
+    pagosRepo.findById.mockResolvedValue(pago);
+    pagosRepo.marcarAprobado.mockResolvedValue({ ...pago, estado: 'aprobado' } as any);
+    (global as any).fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: '999',
+        status: 'approved',
+        external_reference: pago.id,
+        transaction_amount: 1000,
+        currency_id: 'ARS',
+      }),
+    });
+
+    const ts = '1700000000';
+    const requestId = 'req-1';
+    const manifest = `id:999;request-id:${requestId};ts:${ts};`;
+    const v1 = createHmac('sha256', 'secret123').update(manifest).digest('hex');
+
+    const res = await service.webhook(
+      { type: 'payment', data: { id: '999' } },
+      { 'x-signature': `ts=${ts},v1=${v1}`, 'x-request-id': requestId },
+      { 'data.id': '999' },
+    );
+    expect(res).toEqual({ ok: true });
+    expect(pagosRepo.marcarAprobado).toHaveBeenCalled();
+  });
+
+  it('rechaza firma calculada con el id del body si no coincide con data.id de la query', async () => {
+    process.env.MP_WEBHOOK_SECRET = 'secret123';
+    const pago = buildPago();
+    pagosRepo.findById.mockResolvedValue(pago);
+    (global as any).fetch = jest.fn();
+
+    const ts = '1700000000';
+    const requestId = 'req-1';
+    // Firma calculada (incorrectamente) con el id del body en vez del data.id real de la query.
+    const manifest = `id:999;request-id:${requestId};ts:${ts};`;
+    const v1 = createHmac('sha256', 'secret123').update(manifest).digest('hex');
+
+    await expect(
+      service.webhook(
+        { type: 'payment', data: { id: '999' } },
+        { 'x-signature': `ts=${ts},v1=${v1}`, 'x-request-id': requestId },
+        { 'data.id': '12345' },
+      ),
     ).rejects.toThrow();
   });
 });

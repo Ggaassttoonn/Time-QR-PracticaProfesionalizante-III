@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { PagosService } from './pagos.service';
@@ -38,7 +39,11 @@ export class PagosController {
 
   @Post('pagos/webhook')
   @HttpCode(200)
-  async webhook(@Body() body: any, @Headers() headers: Record<string, string>) {
-    return this.pagosService.webhook(body, headers);
+  async webhook(
+    @Body() body: any,
+    @Headers() headers: Record<string, string>,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.pagosService.webhook(body, headers, query);
   }
 }

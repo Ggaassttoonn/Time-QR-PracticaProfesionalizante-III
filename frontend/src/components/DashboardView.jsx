@@ -745,11 +745,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
 
     const precio = Number(ev?.precio || 0)
     if (id && precio > 0) {
-      setCheckoutBusy(true)
-      crearPago(id)
-        .then(({ pagoId, initPoint }) => setCheckoutPago({ pagoId, initPoint, precio }))
-        .catch((err) => setCheckoutError(err.message || 'No se pudo iniciar el pago'))
-        .finally(() => setCheckoutBusy(false))
       return
     }
 

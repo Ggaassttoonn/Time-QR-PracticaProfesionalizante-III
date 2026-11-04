@@ -1,5 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { Pool, QueryResultRow } from 'pg';
+import { Pool, PoolClient, QueryResultRow } from 'pg';
+import { transaction } from '../config/database';
 import { Pago, PagoEstado } from '../common/domain.types';
 
 @Injectable()
@@ -81,6 +82,73 @@ export class PagosRepository {
       [mpPaymentId],
     );
     return rows[0] ?? null;
+  }
+
+  async findLatestByUsuarioYReferencia(
+    usuarioId: string,
+    concepto: string,
+    referenciaId: string,
+  ): Promise<Pago | null> {
+    const rows = await this.query<Pago>(
+      `SELECT * FROM pagos
+       WHERE usuario_id = $1 AND concepto = $2 AND referencia_id = $3
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [usuarioId, concepto, referenciaId],
+    );
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Corre `fn` dentro de una transaccion propia, para confirmar un pago
+   * (y emitir su entrada) de forma atomica ante notificaciones concurrentes
+   * del webhook de Mercado Pago.
+   */
+  async transaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+    return transaction(this.pool, fn);
+  }
+
+  async lockPendienteConClient(
+    client: PoolClient,
+    id: string,
+  ): Promise<Pago | null> {
+    const result = await client.query<Pago>(
+      'SELECT * FROM pagos WHERE id = $1 FOR UPDATE',
+      [id],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async marcarAprobadoConClient(
+    client: PoolClient,
+    id: string,
+    entradaId: string | null,
+    mpPaymentId: string | null,
+  ): Promise<Pago> {
+    const result = await client.query<Pago>(
+      `UPDATE pagos
+       SET estado = 'aprobado', entrada_id = $1, mp_payment_id = $2, detalle = NULL
+       WHERE id = $3 AND estado = 'pendiente'
+       RETURNING *`,
+      [entradaId, mpPaymentId, id],
+    );
+    return result.rows[0];
+  }
+
+  async marcarRechazadoConClient(
+    client: PoolClient,
+    id: string,
+    mpPaymentId: string | null,
+    detalle: string | null,
+  ): Promise<Pago> {
+    const result = await client.query<Pago>(
+      `UPDATE pagos
+       SET estado = 'rechazado', mp_payment_id = $1, detalle = $2
+       WHERE id = $3 AND estado = 'pendiente'
+       RETURNING *`,
+      [mpPaymentId, detalle, id],
+    );
+    return result.rows[0];
   }
 }
 
