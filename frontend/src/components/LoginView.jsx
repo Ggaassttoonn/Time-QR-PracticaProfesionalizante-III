@@ -177,7 +177,61 @@ export default function LoginView({
                 Panel admin
               </button>
             </>
+          ) : showRegister ? (
+            <form className="login-form" onSubmit={async (e) => {
+              e.preventDefault()
+              setRegError('')
+              setRegMsg('')
+              if (!regTerms) { setRegError('Debes aceptar los Terminos y Condiciones'); return }
+              if (regPassword !== regConfirm) { setRegError('Las contrasenas no coinciden'); return }
+              if (regPassword.length < 8) { setRegError('La contrasena debe tener al menos 8 caracteres'); return }
+              setRegBusy(true)
+              try {
+                const data = await register(regEmail.trim(), regPassword, regNombre.trim())
+                auth?.acceptSession?.(data.token, data.user)
+                setRegMsg('Cuenta creada. Bienvenido!')
+                setShowRegister(false)
+              } catch (err) {
+                setRegError(err.message || 'Error al registrarse')
+              } finally {
+                setRegBusy(false)
+              }
+            }} noValidate>
+              <label className="field">
+                <span className="field-label">Tu usuario</span>
+                <input type="text" value={regNombre} onChange={(e) => setRegNombre(e.target.value)} placeholder="JohnDoe" autoComplete="username" />
+              </label>
+              <label className="field">
+                <span className="field-label">Email</span>
+                <input type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="tu@email.com" autoComplete="email" />
+              </label>
+              <label className="field">
+                <span className="field-label">Contrasena</span>
+                <div className="password-input">
+                  <input type={regShowPassword ? 'text' : 'password'} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
+                  <button type="button" className="eye" onClick={() => setRegShowPassword((v) => !v)}>{regShowPassword ? 'Ocultar' : 'Ver'}</button>
+                </div>
+              </label>
+              <label className="field">
+                <span className="field-label">Confirmar contrasena</span>
+                <div className="password-input">
+                  <input type={regShowConfirm ? 'text' : 'password'} value={regConfirm} onChange={(e) => setRegConfirm(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
+                  <button type="button" className="eye" onClick={() => setRegShowConfirm((v) => !v)}>{regShowConfirm ? 'Ocultar' : 'Ver'}</button>
+                </div>
+              </label>
+              <label className="remember">
+                <input type="checkbox" checked={regTerms} onChange={(e) => setRegTerms(e.target.checked)} />
+                <span>Acepto los Terminos y Condiciones</span>
+              </label>
+              {regError && <p className="form-error">{regError}</p>}
+              {regMsg && <p className="form-success">{regMsg}</p>}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <button className="btn btn-primary" type="submit" disabled={regBusy}>{regBusy ? 'Creando...' : 'Crear cuenta'}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setShowRegister(false)}>Volver</button>
+              </div>
+            </form>
           ) : (
+
             <>
               <form className="login-form" onSubmit={onSubmit} noValidate>
                 <div className="login-actions">
@@ -542,65 +596,6 @@ export default function LoginView({
               <button type="button" className="btn btn-primary" onClick={() => setShowForgot(false)}>Cerrar</button>
             </div>
           )}
-        </div>
-      </div>
-    )}
-    {showRegister && (
-      <div className="register-overlay" onClick={() => setShowRegister(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-        <div className="register-modal" onClick={(e) => e.stopPropagation()} style={{ background: 'var(--card-bg, #fff)', padding: 24, borderRadius: 12, width: 360, maxWidth: '90%' }}>
-          <h2>Crear cuenta</h2>
-          <form onSubmit={async (e) => {
-            e.preventDefault()
-            setRegError('')
-            setRegMsg('')
-            if (!regTerms) { setRegError('Debes aceptar los Terminos y Condiciones'); return }
-            if (regPassword !== regConfirm) { setRegError('Las contrasenas no coinciden'); return }
-            if (regPassword.length < 8) { setRegError('La contrasena debe tener al menos 8 caracteres'); return }
-            setRegBusy(true)
-            try {
-              const data = await register(regEmail.trim(), regPassword, regNombre.trim())
-              auth?.acceptSession?.(data.token, data.user)
-              setRegMsg('Cuenta creada. Bienvenido!')
-              setShowRegister(false)
-            } catch (err) {
-              setRegError(err.message || 'Error al registrarse')
-            } finally {
-              setRegBusy(false)
-            }
-          }} className="login-form" noValidate>
-            <label className="field">
-              <span className="field-label">Tu usuario</span>
-              <input type="text" value={regNombre} onChange={(e) => setRegNombre(e.target.value)} placeholder="JohnDoe" autoComplete="username" />
-            </label>
-            <label className="field">
-              <span className="field-label">Email</span>
-              <input type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="tu@email.com" autoComplete="email" />
-            </label>
-            <label className="field">
-              <span className="field-label">Contrasena</span>
-              <div className="password-input">
-                <input type={regShowPassword ? 'text' : 'password'} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
-                <button type="button" className="eye" onClick={() => setRegShowPassword((v) => !v)}>{regShowPassword ? 'Ocultar' : 'Ver'}</button>
-              </div>
-            </label>
-            <label className="field">
-              <span className="field-label">Confirmar contrasena</span>
-              <div className="password-input">
-                <input type={regShowConfirm ? 'text' : 'password'} value={regConfirm} onChange={(e) => setRegConfirm(e.target.value)} placeholder="••••••••" autoComplete="new-password" />
-                <button type="button" className="eye" onClick={() => setRegShowConfirm((v) => !v)}>{regShowConfirm ? 'Ocultar' : 'Ver'}</button>
-              </div>
-            </label>
-            <label className="remember">
-              <input type="checkbox" checked={regTerms} onChange={(e) => setRegTerms(e.target.checked)} />
-              <span>Acepto los Terminos y Condiciones</span>
-            </label>
-            {regError && <p className="form-error">{regError}</p>}
-            {regMsg && <p className="form-success">{regMsg}</p>}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <button className="btn btn-primary" type="submit" disabled={regBusy}>{regBusy ? 'Creando...' : 'Crear cuenta'}</button>
-              <button type="button" className="btn btn-ghost" onClick={() => setShowRegister(false)}>Cancelar</button>
-            </div>
-          </form>
         </div>
       </div>
     )}

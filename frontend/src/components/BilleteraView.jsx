@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
+import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada } from '../api/client'
+import { googleMapsUrl } from '../utils/maps'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -15,43 +17,506 @@ const NAV = [
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
-const CARDS = [
-  {
-    id: 'stripe',
-    brand: 'Entradas',
-    label: 'Titular',
-    value: 'ALEX SMITH',
-    hidden: '**** 4242',
-    number: '5524 9910 4242',
-  },
-  {
-    id: 'wise',
-    brand: 'Catering',
-    label: 'Empresa',
-    value: 'STUDIO LLC',
-    hidden: '**** 8810',
-    number: '9012 4432 8810',
-  },
-  {
-    id: 'paypal',
-    brand: 'Estacionamiento',
-    label: 'Email',
-    value: 'hello@work.com',
-    hidden: '**** 0094',
-    number: '3312 0045 0094',
-  },
+const CARD_DEFS = [
+  { id: 'stripe', key: 'entradas', brand: 'Entradas' },
+  { id: 'wise', key: 'catering', brand: 'Catering' },
+  { id: 'paypal', key: 'estacionamiento', brand: 'Estacionamiento' },
 ]
+
+// Mismos roles que ya pueden validar QR en el resto de la app
+// (CateringView, EstacionamientosView, EntranceView).
+const CAN_SCAN_ROLES = ['admin', 'organizer']
+
+const formatMonto = (monto) =>
+  `$ ${Number(monto ?? 0).toLocaleString('es-AR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+
+const formatFecha = (fecha) => {
+  if (!fecha) return ''
+  const d = new Date(fecha)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function QrIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="40" height="40">
+      <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z" />
+    </svg>
+  )
+}
+
+function TarjetaDetalleModal({ brand, category, items, onClose, onCancelled }) {
+  const [enlarged, setEnlarged] = useState(null)
+  const [confirmingId, setConfirmingId] = useState(null)
+  const [cancelingId, setCancelingId] = useState(null)
+  const [cancelError, setCancelError] = useState('')
+
+  async function handleCancelar(item) {
+    setCancelingId(item.pagoId)
+    setCancelError('')
+    try {
+      await cancelarEntrada(item.token)
+      setConfirmingId(null)
+      onCancelled?.()
+    } catch (err) {
+      setCancelError(err.message || 'No se pudo cancelar la entrada')
+    } finally {
+      setCancelingId(null)
+    }
+  }
+
+  return (
+    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`QR guardados en ${brand}`}>
+      <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 440, maxHeight: '80vh', overflowY: 'auto' }}>
+        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">
+          ✕
+        </button>
+        <h3 className="event-edit-modal__title">{brand}</h3>
+        <p className="event-edit-modal__name">
+          {items.length === 0
+            ? 'Todavía no guardaste ningún QR en esta tarjeta.'
+            : `${items.length} QR guardado${items.length === 1 ? '' : 's'}`}
+        </p>
+
+        {items.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
+            {items.map((item) => (
+              <div
+                key={item.pagoId}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  textAlign: 'left',
+                  border: '1px solid var(--border, #2a2a2a)',
+                  borderRadius: 14,
+                  padding: 12,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => item.qrDataUrl && setEnlarged(item.qrDataUrl)}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', flexShrink: 0 }}
+                  aria-label={`Agrandar QR de ${item.nombre}`}
+                >
+                  <div className="qr-box glow" style={{ width: 72, height: 72 }}>
+                    {item.qrDataUrl && <img src={item.qrDataUrl} alt={`QR de ${item.nombre}`} />}
+                  </div>
+                </button>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ margin: 0, fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{item.nombre}</p>
+                  {item.categoria && (
+                    <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--text-soft)' }}>{item.categoria}</p>
+                  )}
+                  {item.lugar && (
+                    <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--text-soft)' }}>
+                      <a
+                        href={googleMapsUrl(item.lugar)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'inherit' }}
+                        title="Ver en Google Maps"
+                      >
+                        {item.lugar}
+                      </a>
+                    </p>
+                  )}
+                  {item.status && (
+                    <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--text-soft)' }}>Estado: {item.status}</p>
+                  )}
+                  <p style={{ margin: '2px 0', fontSize: 13, fontWeight: 600, color: 'var(--ok, #3be60b)' }}>
+                    {formatMonto(item.monto)}
+                  </p>
+                  <p style={{ margin: 0, fontSize: 11, color: 'var(--text-soft)' }}>{formatFecha(item.fecha)}</p>
+
+                  {category === 'entradas' && item.status === 'valida' && (
+                    confirmingId === item.pagoId ? (
+                      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="confirm-btn"
+                          disabled={cancelingId === item.pagoId}
+                          onClick={() => handleCancelar(item)}
+                          style={{ fontSize: 11, padding: '6px 10px' }}
+                        >
+                          {cancelingId === item.pagoId ? 'Cancelando…' : 'Confirmar cancelación'}
+                        </button>
+                        <button
+                          type="button"
+                          className="cancel-btn"
+                          disabled={cancelingId === item.pagoId}
+                          onClick={() => setConfirmingId(null)}
+                          style={{ fontSize: 11, padding: '6px 10px' }}
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cancel-btn"
+                        onClick={() => setConfirmingId(item.pagoId)}
+                        style={{ fontSize: 11, padding: '6px 10px', marginTop: 8 }}
+                      >
+                        Cancelar y pedir reembolso
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {cancelError && <p className="event-edit-modal__error">{cancelError}</p>}
+
+        {enlarged && (
+          <div
+            onClick={() => setEnlarged(null)}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}
+          >
+            <img src={enlarged} alt="QR ampliado" style={{ width: 'min(80vw, 420px)', height: 'min(80vw, 420px)', background: '#fff', borderRadius: 16, padding: 12 }} />
+          </div>
+        )}
+
+        <div className="event-edit-modal__actions" style={{ justifyContent: 'center', marginTop: 18 }}>
+          <button type="button" className="cancel-btn" onClick={onClose}>
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset }) {
+  const valido = Boolean(result?.valid)
+  const tipoLabel = {
+    entrada: 'Entrada',
+    catering: 'Catering',
+    estacionamiento: 'Estacionamiento',
+    'qr-login': 'Inicio de sesión (no es un QR de pago)',
+  }[result.type] || result.type
+
+  return (
+    <div
+      className="event-edit-modal__card"
+      style={{ width: '100%', maxWidth: 360, textAlign: 'center', padding: 20, border: `1px solid ${valido ? 'var(--ok, #3be60b)' : 'var(--danger, #e74c3c)'}` }}
+    >
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 48,
+          height: 48,
+          borderRadius: '50%',
+          background: valido ? 'var(--ok, #3be60b)' : 'var(--danger, #e74c3c)',
+          color: '#fff',
+          fontSize: 22,
+          fontWeight: 700,
+          marginBottom: 10,
+        }}
+      >
+        {valido ? '✓' : '!'}
+      </span>
+      <h3 style={{ margin: '0 0 4px' }}>{valido ? 'QR válido' : 'QR inválido'}</h3>
+      <p style={{ fontSize: 12, color: 'var(--text-soft)', marginBottom: 10 }}>{tipoLabel}</p>
+
+      {result.type === 'entrada' && (
+        <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
+          <p style={{ margin: '2px 0' }}>{result.entrada?.eventName}</p>
+          <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>Estado: {result.status}</p>
+        </div>
+      )}
+      {result.type === 'catering' && (
+        <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
+          <p style={{ margin: '2px 0' }}>{result.catering?.nombre} · {result.catering?.categoria}</p>
+          <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>{result.eventName}</p>
+        </div>
+      )}
+      {result.type === 'estacionamiento' && (
+        <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
+          <p style={{ margin: '2px 0' }}>{result.estacionamiento?.nombre}</p>
+          <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>Libres: {result.libres}</p>
+        </div>
+      )}
+
+      {confirmMsg && <p style={{ color: 'var(--ok, #3be60b)', fontSize: 13, fontWeight: 600 }}>{confirmMsg}</p>}
+
+      {valido && result.type === 'entrada' && !confirmMsg && (
+        <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar()}>
+          {confirming ? 'Confirmando…' : 'Marcar como usada'}
+        </button>
+      )}
+      {valido && result.type === 'catering' && !confirmMsg && (
+        <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar()}>
+          {confirming ? 'Validando…' : 'Validar consumo'}
+        </button>
+      )}
+      {valido && result.type === 'estacionamiento' && !confirmMsg && (
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+          <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar('ingreso')}>
+            {confirming ? '…' : 'Registrar ingreso'}
+          </button>
+          <button type="button" className="cancel-btn" disabled={confirming} onClick={() => onConfirmar('egreso')}>
+            {confirming ? '…' : 'Registrar egreso'}
+          </button>
+        </div>
+      )}
+
+      <div style={{ marginTop: 14 }}>
+        <button type="button" className="cancel-btn" onClick={onReset}>
+          Escanear otro QR
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function OrganizerScanner() {
+  const videoRef = useRef(null)
+  const streamRef = useRef(null)
+  const intervalRef = useRef(null)
+  const [scanning, setScanning] = useState(false)
+  const [manualCode, setManualCode] = useState('')
+  const [result, setResult] = useState(null)
+  const [lastCode, setLastCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [confirmMsg, setConfirmMsg] = useState('')
+  const [error, setError] = useState('')
+  const supportsBarcodeDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window
+
+  const stopCamera = useCallback(() => {
+    if (intervalRef.current) {
+      window.clearInterval(intervalRef.current)
+      intervalRef.current = null
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+    }
+    setScanning(false)
+  }, [])
+
+  useEffect(() => () => stopCamera(), [stopCamera])
+
+  const handleCode = useCallback(async (raw) => {
+    const code = String(raw ?? '').trim()
+    if (!code || busy) return
+    stopCamera()
+    setBusy(true)
+    setError('')
+    setConfirmMsg('')
+    try {
+      const data = await verificarCodigoQr(code)
+      setResult(data)
+      setLastCode(code)
+    } catch (err) {
+      setError(err.message || 'No se pudo verificar el código QR')
+    } finally {
+      setBusy(false)
+    }
+  }, [busy, stopCamera])
+
+  async function startScan() {
+    setError('')
+    setResult(null)
+    setConfirmMsg('')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play()
+      }
+      setScanning(true)
+
+      if (supportsBarcodeDetector) {
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
+        intervalRef.current = window.setInterval(async () => {
+          if (!videoRef.current) return
+          try {
+            const codes = await detector.detect(videoRef.current)
+            if (codes.length > 0 && codes[0].rawValue) {
+              handleCode(codes[0].rawValue)
+            }
+          } catch {
+            // frame no decodificable todavía, se reintenta en el próximo tick
+          }
+        }, 400)
+      }
+    } catch {
+      setError('No se pudo acceder a la cámara. Podés pegar el código manualmente.')
+    }
+  }
+
+  function handleManualSubmit(e) {
+    e.preventDefault()
+    handleCode(manualCode)
+    setManualCode('')
+  }
+
+  async function handleConfirmar(accion) {
+    if (!lastCode) return
+    setConfirming(true)
+    try {
+      const data = await escanearCodigoQr(lastCode, accion)
+      if (data.type === 'estacionamiento') {
+        setResult((prev) => ({ ...prev, estacionamiento: data.estacionamiento, libres: data.libres }))
+        setConfirmMsg(`Registrado: ${data.accion} · Libres: ${data.libres}`)
+      } else if (data.type === 'entrada') {
+        setResult((prev) => ({ ...prev, valid: data.valid, status: data.status, entrada: data.entrada }))
+        const msg = {
+          usada: 'Entrada marcada como usada',
+          expirada: 'La entrada estaba expirada, no se marcó como usada',
+          cancelada: 'La entrada está cancelada, no se marcó como usada',
+        }[data.status] || 'No se pudo marcar la entrada como usada'
+        setConfirmMsg(msg)
+      } else if (data.type === 'catering') {
+        setConfirmMsg('Consumo de catering validado')
+      }
+    } catch (err) {
+      setError(err.message || 'No se pudo confirmar la validación')
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  function handleReset() {
+    setResult(null)
+    setLastCode('')
+    setConfirmMsg('')
+    setError('')
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, width: '100%', maxWidth: 420, margin: '0 auto' }}>
+      {!result && !scanning && (
+        <button
+          type="button"
+          className="confirm-btn"
+          onClick={startScan}
+          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '22px 32px', fontSize: 16 }}
+        >
+          <QrIcon /> Escanear QR de pago
+        </button>
+      )}
+
+      {scanning && (
+        <>
+          <div className="qr-box glow strong" style={{ width: 280, height: 280, position: 'relative', overflow: 'hidden' }}>
+            <video ref={videoRef} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
+            <span className="qr-scanline" aria-hidden="true" />
+          </div>
+          {!supportsBarcodeDetector && (
+            <p style={{ fontSize: 12, color: 'var(--text-soft)', textAlign: 'center' }}>
+              Tu navegador no puede leer el QR automáticamente desde la cámara. Usá el campo de abajo para pegar el código.
+            </p>
+          )}
+          <button type="button" className="cancel-btn" onClick={stopCamera}>
+            Cancelar escaneo
+          </button>
+        </>
+      )}
+
+      {!result && (
+        <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: 8, width: '100%' }}>
+          <input
+            value={manualCode}
+            onChange={(e) => setManualCode(e.target.value)}
+            placeholder="O pegá el código / URL del QR"
+            style={{
+              flex: 1,
+              padding: '10px 14px',
+              borderRadius: 12,
+              border: '1px solid var(--border, #333)',
+              background: 'var(--panel-bg, #1a1a1a)',
+              color: 'var(--text)',
+              fontSize: 13,
+            }}
+          />
+          <button type="submit" className="event-edit-btn" disabled={busy || !manualCode.trim()}>
+            {busy ? 'Verificando…' : 'Verificar'}
+          </button>
+        </form>
+      )}
+
+      {error && <p className="event-edit-modal__error">{error}</p>}
+
+      {result && (
+        <ResultadoScan
+          result={result}
+          confirming={confirming}
+          confirmMsg={confirmMsg}
+          onConfirmar={handleConfirmar}
+          onReset={handleReset}
+        />
+      )}
+    </div>
+  )
+}
 
 export default function BilleteraView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
+  const puedeEscanear = CAN_SCAN_ROLES.includes(user?.rol)
+
   const [balanceVisible, setBalanceVisible] = useState(false)
   const [activeCard, setActiveCard] = useState(null)
+  const [detailCategory, setDetailCategory] = useState(null)
+  const [wallet, setWallet] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href === '/billetera'
       ? pathname === '/billetera' || pathname === '/entradas'
       : pathname === item.href,
   }))
+
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      const data = await fetchBilletera()
+      setWallet(data)
+    } catch (err) {
+      setError(err.message || 'No se pudo cargar la billetera')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (puedeEscanear) {
+      setLoading(false)
+      return
+    }
+    // oxlint-disable-next-line react/set-state-in-effect
+    load()
+  }, [load, puedeEscanear])
+
+  const tarjetas = wallet?.tarjetas ?? { entradas: [], catering: [], estacionamiento: [] }
+  const saldoTotal = wallet?.saldoTotal ?? 0
+
+  function openCard(key) {
+    setActiveCard(key)
+    setDetailCategory(key)
+  }
+  function closeDetail() {
+    setDetailCategory(null)
+    setActiveCard(null)
+  }
+
+  const detailDef = CARD_DEFS.find((c) => c.key === detailCategory)
 
   return (
     <main className="dash-wrap wallet-page">
@@ -81,86 +546,119 @@ export default function BilleteraView({ user, onLogout, theme, onOpenPalette, on
         }
       />
 
-      <section className="wallet-app" aria-labelledby="wallet-title">
-        <header className="wallet-app__header">
-          <span>TIMEQR · FINANZAS</span>
-          <h1 id="wallet-title">Billetera</h1>
-          <p>Tus tarjetas y tu saldo, siempre a mano.</p>
-        </header>
+      {puedeEscanear ? (
+        <section className="wallet-app" aria-labelledby="wallet-title">
+          <header className="wallet-app__header">
+            <span>TIMEQR · CONTROL DE ACCESO</span>
+            <h1 id="wallet-title">Escanear QR</h1>
+            <p>Verificá si el QR de pago de un participante (entrada, catering o estacionamiento) es válido.</p>
+          </header>
 
-        <div className="wallet-app__scene">
-          <div className={`wallet${balanceVisible ? ' is-revealed' : ''}`}>
-            <div className="wallet-back" />
+          <div style={{ marginTop: 40, width: '100%' }}>
+            <OrganizerScanner />
+          </div>
+        </section>
+      ) : (
+        <section className="wallet-app" aria-labelledby="wallet-title">
+          <header className="wallet-app__header">
+            <span>TIMEQR · FINANZAS</span>
+            <h1 id="wallet-title">Billetera</h1>
+            <p>Tus tarjetas y tu saldo, siempre a mano.</p>
+          </header>
 
-            {CARDS.map((card) => (
-              <button
-                type="button"
-                className={`card ${card.id}${activeCard === card.id ? ' is-active' : ''}`}
-                key={card.id}
-                onClick={() => setActiveCard((current) => current === card.id ? null : card.id)}
-                aria-label={`${card.brand}: mostrar u ocultar número de tarjeta`}
-                aria-pressed={activeCard === card.id}
-              >
-                <span className="card-inner">
-                  <span className="card-top">
-                    <span>{card.brand}</span>
-                    <span className="chip" aria-hidden="true" />
-                  </span>
-                  <span className="card-bottom">
-                    <span className="card-info">
-                      <span className="label">{card.label}</span>
-                      <span className="value">{card.value}</span>
-                    </span>
-                    <span className="card-number-wrapper">
-                      <span className="hidden-stars">{card.hidden}</span>
-                      <span className="card-number">{card.number}</span>
-                    </span>
-                  </span>
-                </span>
-              </button>
-            ))}
+          {loading && <p style={{ color: 'var(--text-soft)' }}>Cargando billetera…</p>}
+          {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
-            <div className="pocket">
-              <svg className="pocket-svg" viewBox="0 0 280 160" fill="none" aria-hidden="true">
-                <path
-                  d="M 0 20 C 0 10, 5 10, 10 10 C 20 10, 25 25, 40 25 L 240 25 C 255 25, 260 10, 270 10 C 275 10, 280 10, 280 20 L 280 120 C 280 155, 260 160, 240 160 L 40 160 C 20 160, 0 155, 0 120 Z"
-                  fill="#1e341e"
-                />
-                <path
-                  d="M 8 22 C 8 16, 12 16, 15 16 C 23 16, 27 29, 40 29 L 240 29 C 253 29, 257 16, 265 16 C 268 16, 272 16, 272 22 L 272 120 C 272 150, 255 152, 240 152 L 40 152 C 25 152, 8 152, 8 120 Z"
-                  stroke="#3d5635"
-                  strokeWidth="1.5"
-                  strokeDasharray="6 4"
-                />
-              </svg>
-              <div className="pocket-content">
-                <div className="balance-wrap" aria-live="polite">
-                  <div className="balance-stars">******</div>
-                  <div className="balance-real">$12,450.00</div>
+          {!loading && !error && (
+            <div className="wallet-app__scene">
+              <div className={`wallet${balanceVisible ? ' is-revealed' : ''}`}>
+                <div className="wallet-back" />
+
+                {CARD_DEFS.map((card) => {
+                  const items = tarjetas[card.key] ?? []
+                  const total = items.reduce((acc, item) => acc + Number(item.monto ?? 0), 0)
+                  return (
+                    <button
+                      type="button"
+                      className={`card ${card.id}${activeCard === card.key ? ' is-active' : ''}`}
+                      key={card.id}
+                      onClick={() => openCard(card.key)}
+                      aria-label={`${card.brand}: ver QR guardados`}
+                      aria-pressed={activeCard === card.key}
+                    >
+                      <span className="card-inner">
+                        <span className="card-top">
+                          <span>{card.brand}</span>
+                          <span className="chip" aria-hidden="true" />
+                        </span>
+                        <span className="card-bottom">
+                          <span className="card-info">
+                            <span className="label">QR guardados</span>
+                            <span className="value">{items.length}</span>
+                          </span>
+                          <span className="card-number-wrapper">
+                            <span className="hidden-stars">•••• ••••</span>
+                            <span className="card-number">{formatMonto(total)}</span>
+                          </span>
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+
+                <div className="pocket">
+                  <svg className="pocket-svg" viewBox="0 0 280 160" fill="none" aria-hidden="true">
+                    <path
+                      d="M 0 20 C 0 10, 5 10, 10 10 C 20 10, 25 25, 40 25 L 240 25 C 255 25, 260 10, 270 10 C 275 10, 280 10, 280 20 L 280 120 C 280 155, 260 160, 240 160 L 40 160 C 20 160, 0 155, 0 120 Z"
+                      fill="#1e341e"
+                    />
+                    <path
+                      d="M 8 22 C 8 16, 12 16, 15 16 C 23 16, 27 29, 40 29 L 240 29 C 253 29, 257 16, 265 16 C 268 16, 272 16, 272 22 L 272 120 C 272 150, 255 152, 240 152 L 40 152 C 25 152, 8 152, 8 120 Z"
+                      stroke="#3d5635"
+                      strokeWidth="1.5"
+                      strokeDasharray="6 4"
+                    />
+                  </svg>
+                  <div className="pocket-content">
+                    <div className="balance-wrap" aria-live="polite">
+                      <div className="balance-stars">******</div>
+                      <div className="balance-real">{formatMonto(saldoTotal)}</div>
+                    </div>
+                    <div className="balance-label">Saldo total</div>
+                    <button
+                      type="button"
+                      className="eye-icon-wrapper"
+                      onClick={() => setBalanceVisible((visible) => !visible)}
+                      aria-label={balanceVisible ? 'Ocultar saldo' : 'Mostrar saldo'}
+                      aria-pressed={balanceVisible}
+                    >
+                      <svg className="eye-icon eye-slash" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                        <line x1="3" y1="3" x2="21" y2="21" />
+                      </svg>
+                      <svg className="eye-icon eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <div className="balance-label">Saldo total</div>
-                <button
-                  type="button"
-                  className="eye-icon-wrapper"
-                  onClick={() => setBalanceVisible((visible) => !visible)}
-                  aria-label={balanceVisible ? 'Ocultar saldo' : 'Mostrar saldo'}
-                  aria-pressed={balanceVisible}
-                >
-                  <svg className="eye-icon eye-slash" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                    <line x1="3" y1="3" x2="21" y2="21" />
-                  </svg>
-                  <svg className="eye-icon eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </section>
+      )}
+
+      {detailDef && (
+        <TarjetaDetalleModal
+          brand={detailDef.brand}
+          category={detailDef.key}
+          items={tarjetas[detailDef.key] ?? []}
+          onClose={closeDetail}
+          onCancelled={load}
+        />
+      )}
     </main>
   )
 }

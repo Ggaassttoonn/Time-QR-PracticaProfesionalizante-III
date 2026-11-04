@@ -229,4 +229,66 @@
   color: #fff;
   font-size: 11px;
   opacity: 0.5;
+}.pin-wrapper {
+  position: relative;
+  width: 200px;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: scale(0.18);
+  transform-origin: left center;
+  flex-shrink: 0;
+}
+
+/* Formación del marcador */
+.pin {
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle at top, #e60012, #b30000);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+
+/* Centro blanco con borde */
+.inner-circle {
+  width: 70px;
+  height: 70px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  outline: 6px solid #e60012;
+}
+
+/* Base con círculos en la parte inferior */
+.base-shadow {
+  position: absolute;
+  bottom: 0;
+  width: 140px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1;
+}
+
+.ring {
+  position: absolute;
+  border: 3px solid #e60012;
+  border-radius: 50%;
+}
+
+.ring.outer {
+  width: 130px;
+  height: 35px;
+}
+
+.ring.inner {
+  width: 90px;
+  height: 22px;
 }

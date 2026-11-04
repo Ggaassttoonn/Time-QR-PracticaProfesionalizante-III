@@ -38,9 +38,9 @@ export class EntradasRepository {
     ttlHours = 24,
   ): Promise<Entrada> {
     const evento = await client.query<{
-      aforo: number;
+      entradas_disponibles: number;
       estado: string;
-    }>('SELECT aforo, estado FROM eventos WHERE id = $1 FOR UPDATE', [
+    }>('SELECT entradas_disponibles, estado FROM eventos WHERE id = $1 FOR UPDATE', [
       evento_id,
     ]);
     if (evento.rows.length === 0) {
@@ -50,15 +50,15 @@ export class EntradasRepository {
       throw new Error('EVENTO_NO_PUBLICADO');
     }
 
-    const aforo = evento.rows[0].aforo;
-    const countResult = await client.query<{ emitidas: number }>(
-      'SELECT COUNT(*)::int AS emitidas FROM entradas WHERE evento_id = $1',
-      [evento_id],
-    );
-    const emitidas = countResult.rows[0].emitidas;
-    if (emitidas >= aforo) {
+    const disponibles = evento.rows[0].entradas_disponibles;
+    if (disponibles <= 0) {
       throw new Error('AFORO_COMPLETO');
     }
+
+    await client.query(
+      'UPDATE eventos SET entradas_disponibles = entradas_disponibles - 1 WHERE id = $1',
+      [evento_id],
+    );
 
     const result = await client.query<Entrada>(
       `INSERT INTO entradas (token, evento_id, titular_id, expires_at)
@@ -170,6 +170,15 @@ export class EntradasRepository {
         return { entrada, yaEstabaUsada: true };
       }
 
+      if (entrada.status === 'cancelada') {
+        await client.query(
+          `INSERT INTO accesos (entrada_id, evento_id, operador_id, resultado, detalle)
+           VALUES ($1, $2, $3, 'rechazada', 'La entrada esta cancelada')`,
+          [entrada.id, entrada.evento_id, operador_id],
+        );
+        return { entrada, yaEstabaUsada: false };
+      }
+
       if (
         entrada.status === 'expirada' ||
         new Date() > new Date(entrada.expires_at)
@@ -203,6 +212,43 @@ export class EntradasRepository {
 
       return { entrada: updated, yaEstabaUsada: false };
     });
+  }
+
+  async cancelar(id: string): Promise<Entrada> {
+    return transaction(this.pool, (client: PoolClient) =>
+      this.cancelarConClient(client, id),
+    );
+  }
+
+  /**
+   * Igual que `cancelar`, pero corre dentro de una transaccion/cliente ya
+   * abiertos por el llamador (PagosService, para que la anulacion de la
+   * entrada y el reembolso del pago sean atomicos entre si).
+   */
+  async cancelarConClient(client: PoolClient, id: string): Promise<Entrada> {
+    const entradaRes = await client.query<Entrada>(
+      'SELECT * FROM entradas WHERE id = $1 FOR UPDATE',
+      [id],
+    );
+    if (entradaRes.rows.length === 0) {
+      throw new Error('ENTRADA_NO_ENCONTRADA');
+    }
+    const entrada = entradaRes.rows[0];
+    if (entrada.status === 'cancelada') {
+      return entrada;
+    }
+    if (entrada.status === 'usada') {
+      throw new Error('ENTRADA_YA_USADA');
+    }
+    const updateRes = await client.query<Entrada>(
+      `UPDATE entradas SET status = 'cancelada' WHERE id = $1 RETURNING *`,
+      [id],
+    );
+    await client.query(
+      'UPDATE eventos SET entradas_disponibles = entradas_disponibles + 1 WHERE id = $1',
+      [entrada.evento_id],
+    );
+    return updateRes.rows[0];
   }
 
   async expirar(

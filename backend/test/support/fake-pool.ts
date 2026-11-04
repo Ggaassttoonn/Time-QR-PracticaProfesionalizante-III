@@ -237,6 +237,16 @@ export class FakePool {
       if (evento) evento.estado = p[0];
       return { rows: evento ? [evento] : [] };
     }
+    if (sql.includes('entradas_disponibles = entradas_disponibles - 1')) {
+      const evento = this.eventos.find((e) => e.id === p[0]);
+      if (evento) evento.entradas_disponibles = Number(evento.entradas_disponibles) - 1;
+      return { rows: evento ? [evento] : [] };
+    }
+    if (sql.includes('entradas_disponibles = entradas_disponibles + 1')) {
+      const evento = this.eventos.find((e) => e.id === p[0]);
+      if (evento) evento.entradas_disponibles = Number(evento.entradas_disponibles) + 1;
+      return { rows: evento ? [evento] : [] };
+    }
     if (sql.startsWith('UPDATE eventos SET')) {
       const evento = this.updateEvento(sql, p);
       return { rows: evento ? [evento] : [] };
@@ -507,6 +517,7 @@ export class FakePool {
       descripcion: p[2],
       lugar: p[3],
       fecha_hora: p[4],
+      entradas_disponibles: p[5],
       aforo: p[5],
       imagen_url: p[6],
       estado: 'borrador',
@@ -524,6 +535,7 @@ export class FakePool {
 
     for (const [, columna, indice] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
       evento[columna] = p[Number(indice) - 1];
+      if (columna === 'entradas_disponibles') evento.aforo = p[Number(indice) - 1];
     }
     evento.updated_at = new Date();
     return evento;
@@ -698,7 +710,7 @@ export class FakePool {
     estado?: string;
   }): Promise<Evento> {
     const { rows } = await this.query(
-      'INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, aforo, imagen_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      'INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, entradas_disponibles, imagen_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
       [
         params.organizador_id,
         params.nombre ?? 'Evento de prueba',

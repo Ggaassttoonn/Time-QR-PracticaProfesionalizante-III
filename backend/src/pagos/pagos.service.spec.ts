@@ -20,6 +20,8 @@ function buildPago(overrides: Partial<Pago> = {}): Pago {
     estado: 'pendiente',
     mp_preference_id: 'pref-1',
     mp_payment_id: null,
+    mp_refund_id: null,
+    reembolsado_at: null,
     detalle: null,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),

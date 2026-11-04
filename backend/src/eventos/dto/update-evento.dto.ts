@@ -14,8 +14,17 @@ export class UpdateEventoDto {
   lugar?: string;
 
   @IsOptional()
+  @IsString({ message: 'direccion invalida' })
+  direccion?: string;
+
+  @IsOptional()
   @IsISO8601({}, { message: 'fecha_hora invalida' })
   fecha_hora?: string;
+
+  @IsOptional()
+  @IsInt({ message: 'entradas_disponibles debe ser un entero' })
+  @Min(1, { message: 'entradas_disponibles debe ser mayor a 0' })
+  entradas_disponibles?: number;
 
   @IsOptional()
   @IsInt({ message: 'aforo debe ser un entero' })

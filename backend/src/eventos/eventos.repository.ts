@@ -7,8 +7,10 @@ export type CreateEventoInput = {
   nombre: string;
   descripcion?: string | null;
   lugar: string;
+  direccion?: string | null;
   fecha_hora: Date;
-  aforo: number;
+  entradas_disponibles: number;
+  aforo?: number;
   imagen_url?: string | null;
   ticket_imagen_url?: string | null;
   precio?: number;
@@ -32,16 +34,17 @@ export class EventosRepository {
 
   async create(input: CreateEventoInput): Promise<Evento> {
     const rows = await this.query<Evento>(
-      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, aforo, imagen_url, ticket_imagen_url, precio)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING *`,
+      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, direccion, fecha_hora, entradas_disponibles, imagen_url, ticket_imagen_url, precio)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING *, entradas_disponibles AS aforo`,
       [
         input.organizador_id,
         input.nombre,
         input.descripcion ?? null,
         input.lugar,
+        input.direccion ?? null,
         input.fecha_hora,
-        input.aforo,
+        input.entradas_disponibles ?? input.aforo ?? 0,
         input.imagen_url ?? null,
         input.ticket_imagen_url ?? null,
         input.precio ?? 0,
@@ -52,7 +55,7 @@ export class EventosRepository {
 
   async findById(id: string): Promise<Evento | null> {
     const rows = await this.query<Evento>(
-      'SELECT * FROM eventos WHERE id = $1',
+      'SELECT *, entradas_disponibles AS aforo FROM eventos WHERE id = $1',
       [id],
     );
     return rows[0] ?? null;
@@ -87,7 +90,7 @@ export class EventosRepository {
     const whereClause =
       conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const rows = await this.query<Evento>(
-      `SELECT * FROM eventos ${whereClause} ORDER BY fecha_hora ASC`,
+      `SELECT *, entradas_disponibles AS aforo FROM eventos ${whereClause} ORDER BY fecha_hora ASC`,
       values,
     );
     return rows;
@@ -109,13 +112,18 @@ export class EventosRepository {
       values.push(input.lugar);
       sets.push(`lugar = $${values.length}`);
     }
+    if (input.direccion !== undefined) {
+      values.push(input.direccion);
+      sets.push(`direccion = $${values.length}`);
+    }
     if (input.fecha_hora !== undefined) {
       values.push(input.fecha_hora);
       sets.push(`fecha_hora = $${values.length}`);
     }
-    if (input.aforo !== undefined) {
-      values.push(input.aforo);
-      sets.push(`aforo = $${values.length}`);
+    const entradas = input.entradas_disponibles ?? input.aforo;
+    if (entradas !== undefined) {
+      values.push(entradas);
+      sets.push(`entradas_disponibles = $${values.length}`);
     }
     if (input.imagen_url !== undefined) {
       values.push(input.imagen_url);
@@ -134,7 +142,7 @@ export class EventosRepository {
 
     values.push(id);
     const rows = await this.query<Evento>(
-      `UPDATE eventos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,
+      `UPDATE eventos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *, entradas_disponibles AS aforo`,
       values,
     );
     return rows[0] ?? null;

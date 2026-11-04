@@ -86,7 +86,12 @@ export class EntradasService {
       throw new NotFoundException('Entrada no encontrada');
     }
     const evento = await this.eventosRepository.findById(entrada.evento_id);
-    return { ...entrada, eventName: evento?.nombre ?? '' };
+    return {
+      ...entrada,
+      eventName: evento?.nombre ?? '',
+      eventLugar: evento?.lugar ?? '',
+      eventDireccion: evento?.direccion ?? '',
+    };
   }
 
   async usar(user: Usuario, token: string) {
@@ -113,7 +118,12 @@ export class EntradasService {
       entrada.id,
       user.id,
     );
-    return { ...actualizada, eventName: evento.nombre };
+    return {
+      ...actualizada,
+      eventName: evento.nombre,
+      eventLugar: evento.lugar ?? '',
+      eventDireccion: evento.direccion ?? '',
+    };
   }
 
   async expirar(user: Usuario, token: string) {
@@ -136,7 +146,12 @@ export class EntradasService {
     if (yaEstabaUsada) {
       throw new ConflictException('La entrada ya fue usada');
     }
-    return { ...actualizada, eventName: evento.nombre };
+    return {
+      ...actualizada,
+      eventName: evento.nombre,
+      eventLugar: evento.lugar ?? '',
+      eventDireccion: evento.direccion ?? '',
+    };
   }
 
   async generarQr(token: string, origin: string) {

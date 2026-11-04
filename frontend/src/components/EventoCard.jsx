@@ -53,13 +53,15 @@ export default function EventoCard({ evento }) {
         <div className="yatch-card-bottom">
           <div className="yatch-card-info">
             <div className="yatch-card-location">
-              <img
-                src="/img/flags/hr.svg"
-                alt=""
-                width="24"
-                height="24"
-                className="yatch-card-flag"
-              />
+              <div className="pin-wrapper" aria-hidden="true">
+                <div className="pin">
+                  <div className="inner-circle"></div>
+                </div>
+                <div className="base-shadow">
+                  <div className="ring outer"></div>
+                  <div className="ring inner"></div>
+                </div>
+              </div>
               <span>{location}</span>
             </div>
             <p className="yatch-card-title">

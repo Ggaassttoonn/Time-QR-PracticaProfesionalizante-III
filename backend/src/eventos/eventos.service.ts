@@ -26,12 +26,18 @@ export class EventosService {
       nombre: string;
       descripcion?: string;
       lugar: string;
+      direccion?: string;
       fecha_hora: string;
-      aforo: number;
+      entradas_disponibles?: number;
+      aforo?: number;
       imagen_url?: string;
       precio?: number;
     },
   ) {
+    const entradas = dto.entradas_disponibles ?? dto.aforo;
+    if (entradas === undefined) {
+      throw new BadRequestException('entradas_disponibles debe ser mayor a 0');
+    }
     const fechaHora = new Date(dto.fecha_hora);
     if (fechaHora <= new Date()) {
       throw new BadRequestException('La fecha y hora deben ser futuras');
@@ -41,8 +47,9 @@ export class EventosService {
       nombre: dto.nombre,
       descripcion: dto.descripcion ?? null,
       lugar: dto.lugar,
+      direccion: dto.direccion ?? null,
       fecha_hora: fechaHora,
-      aforo: dto.aforo,
+      entradas_disponibles: entradas,
       imagen_url: dto.imagen_url ?? null,
       precio: dto.precio ?? 0,
     });
@@ -69,7 +76,9 @@ export class EventosService {
       nombre?: string;
       descripcion?: string;
       lugar?: string;
+      direccion?: string;
       fecha_hora?: string;
+      entradas_disponibles?: number;
       aforo?: number;
       imagen_url?: string;
       ticket_imagen_url?: string;
@@ -88,10 +97,12 @@ export class EventosService {
     if (dto.nombre !== undefined) updates.nombre = dto.nombre;
     if (dto.descripcion !== undefined) updates.descripcion = dto.descripcion;
     if (dto.lugar !== undefined) updates.lugar = dto.lugar;
+    if (dto.direccion !== undefined) updates.direccion = dto.direccion;
     if (dto.fecha_hora !== undefined) {
       updates.fecha_hora = new Date(dto.fecha_hora);
     }
-    if (dto.aforo !== undefined) updates.aforo = dto.aforo;
+    const entradas = dto.entradas_disponibles ?? dto.aforo;
+    if (entradas !== undefined) updates.entradas_disponibles = entradas;
     if (dto.imagen_url !== undefined) updates.imagen_url = dto.imagen_url;
     if (dto.ticket_imagen_url !== undefined) updates.ticket_imagen_url = dto.ticket_imagen_url;
     if (dto.precio !== undefined) updates.precio = dto.precio;

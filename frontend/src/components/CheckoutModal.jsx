@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import QRCode from "qrcode";
 import { crearPago, createEntrada } from "../api/client";
 import { renderEntranceQr } from "../hooks/useEntradaQr";
 
@@ -25,6 +26,8 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [qr, setQr] = useState(null);
+  const [payQr, setPayQr] = useState(null);
+  const [qrBusy, setQrBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
   const [waitingPaymentId, setWaitingPaymentId] = useState(null);
@@ -41,6 +44,8 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
       setBusy(false);
       setError("");
       setQr(null);
+      setPayQr(null);
+      setQrBusy(false);
       setAddCardOpen(false);
       setToast("");
       setToastVisible(false);
@@ -92,6 +97,7 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
         if (data?.pago?.estado === "aprobado") {
           clearInterval(interval);
           setWaitingPaymentId(null);
+          setPayQr(null);
           if (data?.entrada?.token) {
             const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
             if (!cancelled) {
@@ -173,6 +179,43 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
     }
   };
 
+  const handlePayWithQr = async () => {
+    if (qrBusy || esGratuita) return;
+    setQrBusy(true);
+    setError("");
+    try {
+      const data = onPay ? await onPay() : await crearPago(evento.id);
+      if (data?.yaPagado) {
+        if (data?.entrada?.token) {
+          const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
+          setQr({ entrada: data.entrada, url, qr: qrDataUrl });
+          showToast("¡Tu pago ya fue aprobado! Acá tenés tu entrada QR.");
+          return;
+        }
+        if (data?.initPoint) {
+          window.location.assign(data.initPoint);
+          return;
+        }
+      }
+      if (data?.initPoint) {
+        const qrDataUrl = await QRCode.toDataURL(data.initPoint, {
+          width: 240,
+          margin: 1,
+          color: { dark: "#000000", light: "#ffffff" },
+        });
+        setPayQr({ url: data.initPoint, qrDataUrl });
+        if (data.pagoId) setWaitingPaymentId(data.pagoId);
+        showToast("Escaneá el código con la cámara de tu celular para pagar.");
+      } else {
+        setError("No se pudo generar el QR de pago");
+      }
+    } catch (err) {
+      setError(err.message || "No se pudo iniciar el pago con QR");
+    } finally {
+      setQrBusy(false);
+    }
+  };
+
   const handleExpress = (method) => showToast(`Iniciando pago rápido con ${method}...`);
   const handleNewCardSubmit = (e) => {
     e.preventDefault();
@@ -205,8 +248,8 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
       >
         {/* Header */}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: "#a3a3a3", textTransform: "uppercase" }}>CHECKOUT</span>
-          <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: "#e5e5e5", margin: 0 }}>Choose a payment method</h1>
+          
+          <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: "#e5e5e5", margin: 0 }}>Elegí un medio de pago</h1>
           {resolvedItem && (
             <div style={{ fontSize: 13, color: "#a3a3a3", marginTop: 4 }}>
               {resolvedItem.nombre} — {formatPrecio(precio)}
@@ -214,6 +257,8 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
           )}
         </div>
 
+        {!qr && !payQr && (
+        <>
         {/* Express */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <button
@@ -222,7 +267,7 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "14px 16px", background: "#1a1a1c", border: "1px solid #28282b", borderRadius: 16, color: "#fff", fontWeight: 500, cursor: "pointer" }}
           >
             <span style={{ fontSize: 18 }}></span>
-            <span style={{ fontWeight: 600, letterSpacing: "-0.02em", fontSize: 16 }}>Pay</span>
+            <span style={{ fontWeight: 600, letterSpacing: "-0.02em", fontSize: 16 }}>Mercado Pago</span>
           </button>
           <button
             type="button"
@@ -238,15 +283,15 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center" }}>
             <div style={{ width: "100%", borderTop: "1px solid #242427" }} />
           </div>
-          <span style={{ position: "relative", padding: "0 16px", background: "#121212", fontSize: 12, color: "#a3a3a3", fontWeight: 500 }}>Or pay with card</span>
+          <span style={{ position: "relative", padding: "0 16px", background: "#121212", fontSize: 12, color: "#a3a3a3", fontWeight: 500 }}>O pagá con tarjeta</span>
         </div>
 
         {/* Saved cards */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12 }}>
-            <span style={{ fontWeight: 700, letterSpacing: "0.08em", color: "#a3a3a3", textTransform: "uppercase", fontSize: 11 }}>2 SAVED CARDS</span>
+            <span style={{ fontWeight: 700, letterSpacing: "0.08em", color: "#a3a3a3", textTransform: "uppercase", fontSize: 11 }}>2 TARJETAS GUARDADAS</span>
             <button onClick={() => setAddCardOpen(true)} style={{ color: "#a3a3a3", background: "none", border: "none", cursor: "pointer", fontWeight: 500, display: "flex", alignItems: "center", gap: 4 }}>
-              + Add new card
+              + Agregar tarjeta
             </button>
           </div>
 
@@ -297,23 +342,60 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
           </div>
         </div>
 
+        </>
+        )}
         {error && <p style={{ color: "#ff6b6b", fontSize: 13 }}>{error}</p>}
 
         {qr ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
+            <p style={{ color: "#4ade80", fontSize: 14, fontWeight: 600, margin: 0 }}>¡Ya pagaste esta entrada!</p>
             <img src={qr.qr} alt="QR" style={{ width: 160, height: 160, borderRadius: 12, background: "#fff", padding: 8 }} />
             <button className="btn-pay" onClick={() => { const path = qr.entrada?.token ? `/entrada/${qr.entrada.token}` : qr.url; window.location.assign(path); }} style={{ width: "100%", background: "#fff", color: "#000", border: "none", borderRadius: 12, padding: 16, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
               Ver mi entrada
             </button>
           </div>
+        ) : payQr ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+            <button
+              onClick={() => setPayQr(null)}
+              style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#a3a3a3", cursor: "pointer", fontSize: 20, padding: 0 }}
+              aria-label="Volver"
+            >
+              ←
+            </button>
+            <img src={payQr.qrDataUrl} alt="QR para pagar" style={{ width: 200, height: 200, borderRadius: 12, background: "#fff", padding: 8 }} />
+            <p style={{ fontSize: 12.5, color: "#a3a3a3", textAlign: "center", margin: 0 }}>
+              Escaneá este código con la cámara de tu celular o desde la app de Mercado Pago para completar el pago. Esta ventana se actualiza sola cuando se apruebe.
+            </p>
+            <button
+              onClick={() => setPayQr(null)}
+              style={{ width: "100%", padding: "12px 16px", background: "transparent", color: "#fff", fontWeight: 500, fontSize: 13, borderRadius: 14, border: "1px solid #333339", cursor: "pointer" }}
+            >
+              Cancelar y elegir otro medio
+            </button>
+          </div>
         ) : (
-          <button
-            onClick={handlePayWithCard}
-            disabled={busy}
-            style={{ width: "100%", padding: "16px 20px", background: "#fff", color: "#0a0a0a", fontWeight: 600, fontSize: 14, borderRadius: 16, border: "none", cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1, marginTop: 4 }}
-          >
-            {busy ? "Procesando..." : "Pay with card"}
-          </button>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <button
+              onClick={handlePayWithCard}
+              disabled={busy}
+              style={{ width: "100%", padding: "16px 20px", background: "#fff", color: "#0a0a0a", fontWeight: 600, fontSize: 14, borderRadius: 16, border: "none", cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}
+            >
+              {busy ? "Procesando..." : "Pagar con tarjeta"}
+            </button>
+            {!esGratuita && (
+              <button
+                onClick={handlePayWithQr}
+                disabled={qrBusy}
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "14px 20px", background: "#1a1a1c", color: "#fff", fontWeight: 600, fontSize: 14, borderRadius: 16, border: "1px solid #28282b", cursor: qrBusy ? "default" : "pointer", opacity: qrBusy ? 0.6 : 1 }}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true">
+                  <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z" />
+                </svg>
+                {qrBusy ? "Generando QR..." : "Pagar con QR"}
+              </button>
+            )}
+          </div>
         )}
 
         <button

@@ -89,7 +89,7 @@ export class CateringController {
 
   @Post('catering/:id/validar-qr')
   @HttpCode(200)
-  @Roles('admin', 'organizer', 'staff')
+  @Roles('admin', 'organizer')
   async validarQr(
     @CurrentUser() user: Usuario,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,

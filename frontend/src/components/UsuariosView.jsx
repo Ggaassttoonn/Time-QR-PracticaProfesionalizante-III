@@ -61,6 +61,7 @@ export default function UsuariosView({ user, onLogout, theme, onOpenPalette, onN
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 

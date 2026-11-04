@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { updateEvento, uploadEventoImagen, uploadEventoTicketImagen } from '../api/client'
+import { frameImageFile } from '../utils/frameImage'
+import { obtenerDireccionActual } from '../utils/maps'
 
 export default function EditEventoModal({ evento, onClose, onSaved }) {
   const [form, setForm] = useState({
     nombre: evento?.nombre || '',
+    direccion: evento?.direccion || '',
     lugar: evento?.lugar || '',
     fecha_hora: evento?.fecha_hora ? new Date(evento.fecha_hora).toISOString().slice(0, 16) : '',
-    aforo: evento?.aforo || '',
+    entradas_disponibles: evento?.entradas_disponibles || evento?.aforo || '',
     descripcion: evento?.descripcion || '',
     precio: evento?.precio != null ? String(evento.precio) : '',
   })
@@ -16,9 +19,28 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
   const [ticketPreview, setTicketPreview] = useState(evento?.ticket_imagen_url || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [zoom, setZoom] = useState(1)
+  const [ox, setOx] = useState(0)
+  const [oy, setOy] = useState(0)
+  const [locating, setLocating] = useState(false)
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
+  }
+
+  async function handleUseCurrentLocation() {
+    setLocating(true)
+    setError('')
+    try {
+      const direccion = await obtenerDireccionActual()
+      setForm((prev) => ({ ...prev, direccion }))
+    } catch (err) {
+      if (err?.code === 1) setError('Permiso de ubicación denegado. Habilitalo en el navegador para usar esta función.')
+      else if (err?.code === 3) setError('No se pudo obtener la ubicación a tiempo. Probá de nuevo.')
+      else setError(err.message || 'No se pudo obtener la ubicación actual')
+    } finally {
+      setLocating(false)
+    }
   }
 
   function onFileSelected(e) {
@@ -30,6 +52,7 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
     }
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setZoom(1); setOx(0); setOy(0)
     setError('')
   }
 
@@ -55,15 +78,17 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
     try {
       await updateEvento(evento.id, {
         nombre: form.nombre.trim(),
+        direccion: form.direccion.trim() || null,
         lugar: form.lugar.trim(),
         fecha_hora: form.fecha_hora ? new Date(form.fecha_hora).toISOString() : undefined,
-        aforo: form.aforo ? Number(form.aforo) : undefined,
+        entradas_disponibles: form.entradas_disponibles ? Number(form.entradas_disponibles) : undefined,
         descripcion: form.descripcion.trim() || null,
         precio: form.precio !== '' ? Number(form.precio) : 0,
       })
       if (file) {
         try {
-          await uploadEventoImagen(evento.id, file)
+          const framed = await frameImageFile(file, zoom, ox, oy)
+          await uploadEventoImagen(evento.id, framed)
         } catch {
           setError('Datos guardados, pero la imagen no se pudo subir')
           setBusy(false)
@@ -96,9 +121,24 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
         <p className="event-edit-modal__name">{evento?.nombre}</p>
 
         {preview ? (
-          <img className="event-edit-modal__preview" src={preview} alt={evento?.nombre} />
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, marginBottom: '1rem' }}>
+            <img className="event-edit-modal__preview" src={preview} alt={evento?.nombre} style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
+          </div>
         ) : (
           <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+        )}
+        {file && (
+          <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
+            <label style={{ fontSize: 12 }}>Zoom
+              <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Horizontal
+              <input type="range" min="-30" max="30" step="1" value={ox} onChange={(e) => setOx(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Vertical
+              <input type="range" min="-30" max="30" step="1" value={oy} onChange={(e) => setOy(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+          </div>
         )}
 
         <label className="event-form-label">
@@ -106,16 +146,38 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
           <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={160} />
         </label>
         <label className="event-form-label">
-          Lugar *
-          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} />
+          Ubicación (dirección para Google Maps)
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="event-form-input"
+              value={form.direccion}
+              onChange={setField('direccion')}
+              maxLength={300}
+              placeholder="Ej: Av. Corrientes 1234, Buenos Aires"
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              className="btn-glass"
+              onClick={handleUseCurrentLocation}
+              disabled={locating}
+              style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
+            >
+              {locating ? 'Buscando…' : '📍 Usar mi ubicación'}
+            </button>
+          </div>
+        </label>
+        <label className="event-form-label">
+          Nombre del lugar *
+          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
         </label>
         <label className="event-form-label">
           Fecha y hora
           <input className="event-form-input" type="datetime-local" value={form.fecha_hora} onChange={setField('fecha_hora')} />
         </label>
         <label className="event-form-label">
-          Aforo
-          <input className="event-form-input" type="number" min="1" value={form.aforo} onChange={setField('aforo')} />
+          Entradas disponibles
+          <input className="event-form-input" type="number" min="1" value={form.entradas_disponibles} onChange={setField('entradas_disponibles')} />
         </label>
         <label className="event-form-label">
           Precio de la entrada (ARS)

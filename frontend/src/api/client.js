@@ -130,6 +130,10 @@ export async function obtenerPago(pagoId) {
   return apiRequest(`/pagos/${pagoId}`)
 }
 
+export async function fetchBilletera() {
+  return apiRequest('/billetera')
+}
+
 export async function fetchEntradaByToken(token) {
   return apiRequest(`/entrada/${token}`)
 }
@@ -144,6 +148,10 @@ export async function usarEntrada(token) {
 
 export async function expirarEntrada(token) {
   return apiRequest(`/entrada/${token}/expirar`, { method: 'POST' })
+}
+
+export async function cancelarEntrada(token) {
+  return apiRequest(`/entrada/${token}/cancelar`, { method: 'POST' })
 }
 
 export async function createQrLoginSession() {

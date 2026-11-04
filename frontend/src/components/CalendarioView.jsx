@@ -4,6 +4,7 @@ import EventPreviewPanel from './EventPreviewPanel'
 import CheckoutModal from './CheckoutModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
+import { eventoMapsUrl } from '../utils/maps'
 import './styles/dashboard.css'
 import './styles/god.css'
 
@@ -129,6 +130,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
@@ -315,6 +317,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
         tag: entry.ev.estado === 'borrador' ? 'Borrador · Pre-estreno' : 'Evento confirmado',
         nombre: entry.ev.nombre,
         lugar: entry.ev.lugar || 'Predio Central TimeQR',
+        direccion: entry.ev.direccion || '',
         estado: entry.ev.estado ?? 'publicado',
         desc:
           entry.ev.descripcion ||
@@ -636,7 +639,20 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                   <footer className="cal-unfold-card__bottom">
                     <span className="cal-unfold-card__tag">{card.tag}</span>
                     <h3 className="cal-unfold-card__title">{card.nombre}</h3>
-                    <p className="cal-unfold-card__place">{card.lugar}</p>
+                    <p className="cal-unfold-card__place">
+                      {card.lugar ? (
+                        <a
+                          href={eventoMapsUrl(card)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ color: 'inherit' }}
+                          title="Ver en Google Maps"
+                        >
+                          {card.lugar}
+                        </a>
+                      ) : card.lugar}
+                    </p>
                   </footer>
                 </article>
               )
@@ -717,7 +733,21 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                       <h3 className="cal-acc-card__title">{card.nombre}</h3>
                       <p className="cal-acc-card__desc">{card.desc}</p>
                       <div className="cal-acc-card__footer">
-                        <span className="cal-acc-card__venue">📍 {card.lugar}</span>
+                        <span className="cal-acc-card__venue">
+                          📍{' '}
+                          {card.lugar ? (
+                            <a
+                              href={eventoMapsUrl(card)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ color: 'inherit' }}
+                              title="Ver en Google Maps"
+                            >
+                              {card.lugar}
+                            </a>
+                          ) : card.lugar}
+                        </span>
                         <span className="cal-acc-card__cta">Abrir vista previa →</span>
                       </div>
                     </div>
@@ -835,7 +865,20 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                       </div>
                       <div>
                         <span>Ubicación</span>
-                        <strong>{card.lugar}</strong>
+                        <strong>
+                          {card.lugar ? (
+                            <a
+                              href={eventoMapsUrl(card)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              style={{ color: 'inherit' }}
+                              title="Ver en Google Maps"
+                            >
+                              {card.lugar}
+                            </a>
+                          ) : card.lugar}
+                        </strong>
                       </div>
                     </div>
 

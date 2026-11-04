@@ -56,7 +56,7 @@
 }
 
 .wallet-app .wallet::after {
-  content: 'Tocá una tarjeta para ver sus datos y el ojo para el saldo';
+  content: 'Tocá una tarjeta para ver sus QR y el ojo para el saldo';
   position: absolute;
   bottom: -34px;
   width: 280px;

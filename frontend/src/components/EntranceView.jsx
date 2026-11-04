@@ -3,6 +3,7 @@ import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { fetchEntradaByToken, usarEntrada, expirarEntrada } from '../api/client'
+import { eventoMapsUrl } from '../utils/maps'
 import './styles/entrance.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -118,6 +119,7 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
 
   // Fallback ante estados nuevos del backend que no estén mapeados.
   const current = copy[status] ?? copy.error
+  const mapsUrl = eventoMapsUrl({ lugar: entrada?.eventLugar, direccion: entrada?.eventDireccion })
 
   return (
     <main className="welcome glass-welcome">
@@ -152,9 +154,21 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
           {status === 'valida' ? '✓' : '!'}
         </span>
         <h1>{current.title}</h1>
-        <p style={{ marginBottom: 16 }}>
+        <p style={{ marginBottom: entrada && mapsUrl ? 6 : 16 }}>
           {entrada ? entrada.eventName : 'Escaneá este código contra una entrada real.'}
         </p>
+
+        {entrada && mapsUrl && (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-glass"
+            style={{ display: 'inline-block', padding: '6px 14px', fontSize: 12.5, marginBottom: 16, textDecoration: 'none' }}
+          >
+            📍 {entrada.eventLugar || 'Ver ubicación'} · Abrir en Google Maps
+          </a>
+        )}
 
         {entrada && qr && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 22 }}>

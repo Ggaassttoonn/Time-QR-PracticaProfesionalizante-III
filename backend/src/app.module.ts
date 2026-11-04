@@ -12,6 +12,7 @@ import { QrModule } from './qr/qr.module';
 import { TimeModule } from './time/time.module';
 import { StatsModule } from './stats/stats.module';
 import { PagosModule } from './pagos/pagos.module';
+import { BilleteraModule } from './billetera/billetera.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { PagosModule } from './pagos/pagos.module';
     TimeModule,
     StatsModule,
     PagosModule,
+    BilleteraModule,
   ],
 })
 export class AppModule {}

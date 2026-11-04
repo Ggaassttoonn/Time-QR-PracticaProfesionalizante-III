@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS eventos (
   descripcion TEXT,
   lugar VARCHAR(200) NOT NULL,
   fecha_hora TIMESTAMPTZ NOT NULL,
-  aforo INTEGER NOT NULL CHECK (aforo > 0),
+  entradas_disponibles INTEGER NOT NULL CHECK (entradas_disponibles > 0),
   imagen_url VARCHAR(500),
   estado evento_estado NOT NULL DEFAULT 'borrador',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

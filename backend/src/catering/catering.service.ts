@@ -144,7 +144,7 @@ export class CateringService {
   }
 
   async validarQr(user: Usuario, id: string) {
-    if (!hasRole(user, 'admin', 'organizer', 'staff')) {
+    if (!hasRole(user, 'admin', 'organizer')) {
       throw new ForbiddenException('No autorizado');
     }
     const catering = await this.cateringRepository.findById(id);

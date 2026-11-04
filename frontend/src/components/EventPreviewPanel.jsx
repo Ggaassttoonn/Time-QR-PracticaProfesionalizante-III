@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { createEntrada, crearPago, uploadEventoTicketImagen } from '../api/client'
+import { eventoMapsUrl } from '../utils/maps'
 import './styles/dashboard.css'
 import './styles/repeating.css'
 
@@ -323,7 +324,20 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                 </div>
                 <div className="lolla-field">
                   <span>LUGAR:</span>
-                  <b className="lolla-lugar">{lugar}</b>
+                  {evento?.lugar ? (
+                    <a
+                      className="lolla-lugar"
+                      href={eventoMapsUrl(evento)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'inherit', textDecoration: 'underline' }}
+                      title="Ver en Google Maps"
+                    >
+                      {lugar}
+                    </a>
+                  ) : (
+                    <b className="lolla-lugar">{lugar}</b>
+                  )}
                 </div>
                 <div className="lolla-field">
                   <span>TIPO DE ENTRADA:</span>
@@ -391,6 +405,32 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
               <div className="lolla-stage-img" style={{ backgroundImage: `url(${imagen})` }} />
               <div className="lolla-access">ACCESS</div>
             </div>
+            {evento?.lugar && (
+              <a
+                href={eventoMapsUrl(evento)}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  margin: '10px 0',
+                  padding: '9px 14px',
+                  borderRadius: 10,
+                  border: '1px solid rgba(184, 255, 106, 0.35)',
+                  background: 'rgba(184, 255, 106, 0.08)',
+                  color: '#b8ff6a',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
+                  textTransform: 'uppercase',
+                  textDecoration: 'none',
+                }}
+              >
+                📍 Ver ubicación en Google Maps
+              </a>
+            )}
             <div className="lolla-footer">
               {canEmit ? (
                 <button

@@ -84,6 +84,26 @@ export class PagosRepository {
     return rows[0] ?? null;
   }
 
+  async listAprobadosByUsuario(usuarioId: string): Promise<Pago[]> {
+    return this.query<Pago>(
+      `SELECT * FROM pagos
+       WHERE usuario_id = $1 AND estado = 'aprobado'
+       ORDER BY created_at DESC`,
+      [usuarioId],
+    );
+  }
+
+  async findByEntradaId(entradaId: string): Promise<Pago | null> {
+    const rows = await this.query<Pago>(
+      `SELECT * FROM pagos
+       WHERE entrada_id = $1 AND estado = 'aprobado'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [entradaId],
+    );
+    return rows[0] ?? null;
+  }
+
   async findLatestByUsuarioYReferencia(
     usuarioId: string,
     concepto: string,

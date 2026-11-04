@@ -18,7 +18,12 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario, EntradaStatus } from '../common/domain.types';
 
-const ENTRADA_STATUSES: EntradaStatus[] = ['valida', 'usada', 'expirada'];
+const ENTRADA_STATUSES: EntradaStatus[] = [
+  'valida',
+  'usada',
+  'expirada',
+  'cancelada',
+];
 
 @Controller()
 export class EntradasController {
@@ -86,7 +91,7 @@ export class EntradasController {
   @Post('entrada/:token/usar')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'organizer', 'staff')
+  @Roles('admin', 'organizer')
   async usar(
     @CurrentUser() user: Usuario,
     @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,

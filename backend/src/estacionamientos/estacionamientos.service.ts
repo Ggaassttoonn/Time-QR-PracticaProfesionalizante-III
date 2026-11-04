@@ -141,7 +141,7 @@ export class EstacionamientosService {
     id: string,
     accion: 'ingreso' | 'egreso' = 'ingreso',
   ) {
-    if (!hasRole(user, 'admin', 'organizer', 'staff')) {
+    if (!hasRole(user, 'admin', 'organizer')) {
       throw new ForbiddenException('No autorizado');
     }
     const estacionamiento = await this.getById(id);

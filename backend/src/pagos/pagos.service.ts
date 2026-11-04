@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -11,7 +12,7 @@ import { WebhookNotificacionesRepository } from './webhook-notificaciones.reposi
 import { EventosRepository } from '../eventos/eventos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
 // (catering/estacionamientos se resuelven en los controllers para evitar deps circulares)
-import { Pago, Usuario } from '../common/domain.types';
+import { Entrada, Pago, Usuario } from '../common/domain.types';
 import { canManageEvent, isAdmin } from '../common/helpers/roles.helper';
 
 type MpPayment = {
@@ -370,6 +371,111 @@ export class PagosService {
     }
 
     return { pago, entrada };
+  }
+
+  /**
+   * Cancela una entrada (propia, o ajena si quien pide es admin/organizador
+   * del evento) y, si tenia un pago aprobado detras, lo reembolsa: en Mercado
+   * Pago real via la API de reembolsos, o localmente en modo sandbox.
+   */
+  async cancelarEntrada(user: Usuario, token: string) {
+    const entrada = await this.entradasRepository.findByToken(token);
+    if (!entrada) {
+      throw new NotFoundException('Entrada no encontrada');
+    }
+    const evento = await this.eventosRepository.findById(entrada.evento_id);
+    if (!evento) {
+      throw new NotFoundException('Evento no encontrado');
+    }
+
+    const esTitular = entrada.titular_id === user.id;
+    if (
+      !esTitular &&
+      !isAdmin(user) &&
+      !canManageEvent(user, evento.organizador_id)
+    ) {
+      throw new ForbiddenException('No autorizado');
+    }
+    if (entrada.status === 'usada') {
+      throw new ConflictException('No se puede cancelar una entrada ya usada');
+    }
+    if (entrada.status === 'cancelada') {
+      throw new ConflictException('La entrada ya esta cancelada');
+    }
+
+    const pago = await this.pagosRepository.findByEntradaId(entrada.id);
+
+    // El reembolso real contra Mercado Pago se hace ANTES de tocar la base,
+    // para no marcar nada como reembolsado si la API de MP lo rechaza.
+    let mpRefundId: string | null = null;
+    if (pago && !this.sandboxMode && this.accessToken && pago.mp_payment_id) {
+      mpRefundId = await this.reembolsarEnMp(pago.mp_payment_id);
+      if (!mpRefundId) {
+        throw new BadRequestException(
+          'No se pudo procesar el reembolso en Mercado Pago; intenta nuevamente',
+        );
+      }
+    }
+
+    return this.pagosRepository.transaction(async (client) => {
+      let entradaActualizada: Entrada;
+      try {
+        entradaActualizada = await this.entradasRepository.cancelarConClient(
+          client,
+          entrada.id,
+        );
+      } catch (error) {
+        if (error instanceof Error && error.message === 'ENTRADA_YA_USADA') {
+          throw new ConflictException(
+            'No se puede cancelar una entrada ya usada',
+          );
+        }
+        throw error;
+      }
+
+      let pagoActualizado: Pago | null = null;
+      if (pago) {
+        const pagoLock = await client.query<Pago>(
+          `SELECT * FROM pagos WHERE id = $1 AND estado = 'aprobado' FOR UPDATE`,
+          [pago.id],
+        );
+        if (pagoLock.rows[0]) {
+          const result = await client.query<Pago>(
+            `UPDATE pagos
+             SET estado = 'reembolsado', mp_refund_id = $1, reembolsado_at = NOW()
+             WHERE id = $2
+             RETURNING *`,
+            [mpRefundId, pago.id],
+          );
+          pagoActualizado = result.rows[0];
+        }
+      }
+
+      return {
+        entrada: { ...entradaActualizada, eventName: evento.nombre },
+        pago: pagoActualizado,
+      };
+    });
+  }
+
+  private async reembolsarEnMp(paymentId: string): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as { id?: number | string };
+      return data.id != null ? String(data.id) : 'ok';
+    } catch {
+      return null;
+    }
   }
 
   async webhook(

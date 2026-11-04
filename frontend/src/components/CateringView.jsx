@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
-import { listCatering, fetchCateringQr, validarCateringQr } from '../api/client'
+import { listCatering, fetchCateringQr, validarCateringQr, crearPagoCatering } from '../api/client'
+import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -133,6 +134,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
@@ -140,6 +142,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedQrItem, setSelectedQrItem] = useState(null)
+  const [checkoutItem, setCheckoutItem] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
 
   const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
@@ -252,6 +255,13 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                   >
                     Ver QR
                   </button>
+                  <button
+                    type="button"
+                    className="event-edit-btn"
+                    onClick={() => setCheckoutItem(item)}
+                  >
+                    Pagar
+                  </button>
                 </div>
               </article>
             ))}
@@ -265,6 +275,14 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           canValidate={canValidate}
           onClose={() => setSelectedQrItem(null)}
           onValidated={() => setCelebrate(true)}
+        />
+      )}
+      {checkoutItem && (
+        <CheckoutModal
+          open={true}
+          onClose={() => setCheckoutItem(null)}
+          item={{ nombre: checkoutItem.nombre, precio: checkoutItem.precio }}
+          onPay={() => crearPagoCatering(checkoutItem.id)}
         />
       )}
     </main>

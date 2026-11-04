@@ -1,7 +1,7 @@
 export type Rol = 'admin' | 'organizer' | 'staff' | 'participant';
 export type EventoEstado = 'borrador' | 'publicado' | 'cancelado';
-export type EntradaStatus = 'valida' | 'usada' | 'expirada';
-export type PagoEstado = 'pendiente' | 'aprobado' | 'rechazado';
+export type EntradaStatus = 'valida' | 'usada' | 'expirada' | 'cancelada';
+export type PagoEstado = 'pendiente' | 'aprobado' | 'rechazado' | 'reembolsado';
 export type AccesoResultado = 'aceptada' | 'rechazada' | 'usada' | 'expirada';
 export type SesionQrStatus = 'pending' | 'approved' | 'expired';
 export type EstacionamientoEstado = 'disponible' | 'lleno' | 'cerrado';
@@ -30,8 +30,10 @@ export type Evento = {
   nombre: string;
   descripcion: string | null;
   lugar: string;
+  direccion?: string | null;
   fecha_hora: Date;
-  aforo: number;
+  entradas_disponibles?: number;
+  aforo?: number;
   imagen_url: string | null;
   ticket_imagen_url: string | null;
   precio: string | number;
@@ -86,6 +88,8 @@ export type Pago = {
   estado: PagoEstado;
   mp_preference_id: string | null;
   mp_payment_id: string | null;
+  mp_refund_id: string | null;
+  reembolsado_at: Date | null;
   detalle: string | null;
   created_at: Date;
   updated_at: Date;

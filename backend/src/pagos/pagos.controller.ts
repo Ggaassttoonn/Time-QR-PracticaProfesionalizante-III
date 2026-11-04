@@ -37,6 +37,16 @@ export class PagosController {
     return this.pagosService.obtenerEstado(user, id);
   }
 
+  @Post('entrada/:token/cancelar')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async cancelarEntrada(
+    @CurrentUser() user: Usuario,
+    @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
+  ) {
+    return this.pagosService.cancelarEntrada(user, token);
+  }
+
   @Post('pagos/webhook')
   @HttpCode(200)
   async webhook(

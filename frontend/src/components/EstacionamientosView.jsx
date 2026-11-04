@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
+import CheckoutModal from './CheckoutModal'
 import Confetti from './Confetti'
 import {
   listEstacionamientos,
@@ -204,6 +205,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
@@ -242,6 +244,12 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const [didDrag, setDidDrag] = useState(false)
   const [selectedSpot, setSelectedSpot] = useState(null)
   const [rentSpot, setRentSpot] = useState(null)
+  const [rentPrice, setRentPrice] = useState(() => {
+    try { return Number(localStorage.getItem('estacionamiento_rent_price') || 2500) } catch { return 2500 }
+  })
+  const [rentPriceInput, setRentPriceInput] = useState(() => {
+    try { return String(localStorage.getItem('estacionamiento_rent_price') || 2500) } catch { return '2500' }
+  })
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [refundMsg, setRefundMsg] = useState('')
   const [qrPaySpot, setQrPaySpot] = useState(null)
@@ -254,6 +262,9 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   useEffect(() => {
     try { localStorage.setItem('estacionamiento_zonas', JSON.stringify(zonas)) } catch { /* ignore */ }
   }, [zonas])
+  useEffect(() => {
+    try { localStorage.setItem('estacionamiento_rent_price', String(rentPrice)) } catch { /* ignore */ }
+  }, [rentPrice])
 
   function handleImageChange(e) {
     const file = e.target.files?.[0]
@@ -300,6 +311,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     const target = zonas.find((z) => z.id === id)
     if (!target || target.ocupado) return
     setRentSpot(id)
+    setCheckoutOpen(true)
   }
   function openCheckout() {
     if (!rentSpot) return
@@ -557,6 +569,21 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             />
           ))}
         </div>
+        {(user?.rol === 'admin' || user?.rol === 'organizer') && (
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <label style={{ fontSize: 13, fontWeight: 600 }}>Precio por lugar:</label>
+            <input
+              type="number"
+              value={rentPriceInput}
+              onChange={(e) => {
+                setRentPriceInput(e.target.value)
+                const n = Number(e.target.value)
+                if (!Number.isNaN(n)) setRentPrice(n || 0)
+              }}
+              style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid var(--border, #ccc)', width: 120, color: '#000', background: '#fff' }}
+            />
+          </div>
+        )}
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#2ecc71', marginRight: 4 }} />Libre</span>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#e74c3c', marginRight: 4 }} />Ocupado</span>
@@ -598,83 +625,24 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             {refundMsg}
           </p>
         )}
-        {rentSpot && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 1000 }}>
-            <div style={{ background: 'var(--panel-bg, #fff)', padding: '1.2rem', borderRadius: 12, maxWidth: 320, textAlign: 'center' }}>
-              <h3 style={{ marginTop: 0 }}>Alquilar lugar</h3>
-              <p>¿Quieres alquilar el lugar <b>{rentSpot}</b>?</p>
-              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem', flexWrap: 'wrap' }}>
-                <button type="button" onClick={openCheckout} className="confirm-btn">Alquilar</button>
-                <button type="button" onClick={() => setQrPaySpot(rentSpot)} className="confirm-btn" style={{ background: '#8b5cf6' }}>Pagar con QR</button>
-                <button type="button" onClick={() => setRentSpot(null)} className="cancel-btn">Cancelar</button>
-              </div>
-            </div>
-          </div>
-        )}
-        {qrPaySpot && (
-          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 1002 }}>
-            <div style={{ background: 'var(--panel-bg, #fff)', padding: '1.2rem', borderRadius: 12, maxWidth: 320, textAlign: 'center' }}>
-              <h3 style={{ marginTop: 0 }}>Pagar con QR</h3>
-              <p>Lugar: <b>{qrPaySpot}</b></p>
-              {qrPayDataUrl && <img src={qrPayDataUrl} alt="QR de pago" style={{ margin: '10px auto' }} />}
-              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', marginTop: '1rem' }}>
-                <button type="button" onClick={() => { setRentSpot(qrPaySpot); payCheckout(); setQrPaySpot(null) }} className="confirm-btn">Ya pagué</button>
-                <button type="button" onClick={() => setQrPaySpot(null)} className="cancel-btn">Cancelar</button>
-              </div>
-            </div>
-          </div>
-        )}
+        {null}
         {checkoutOpen && (
-          <div className="fixed inset-0 z-[1001] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-            <div className="w-full max-w-[460px] bg-white rounded-3xl shadow-xl p-8 relative">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Detalles de pago</h2>
-                <button onClick={() => setCheckoutOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Close">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-              </div>
-              <form onSubmit={(e) => { e.preventDefault(); payCheckout() }} className="space-y-4">
-                <div className="grid grid-cols-12 gap-3">
-                  <div className="col-span-7 sm:col-span-8">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Nombre en la tarjeta</label>
-                    <input type="text" defaultValue="Abigail Lorincz" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm" />
-                  </div>
-                  <div className="col-span-5 sm:col-span-4">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Vencimiento</label>
-                    <input type="text" defaultValue="08 / 2024" className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm text-center" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-12 gap-3">
-                  <div className="col-span-7 sm:col-span-8 relative">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">Número de tarjeta</label>
-                    <input type="text" defaultValue="1234 5678 9012 3456" className="w-full pl-3.5 pr-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm tracking-wider" />
-                  </div>
-                  <div className="col-span-5 sm:col-span-4">
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">CVV</label>
-                    <input type="password" defaultValue="123" maxLength={4} className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-slate-900 font-medium text-sm text-center tracking-widest" />
-                  </div>
-                </div>
-                <div className="space-y-2.5 pt-4">
-                  <div className="flex justify-between text-sm font-semibold text-slate-700">
-                    <span>Subtotal</span><span className="font-bold text-slate-900">$2.500</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-semibold text-slate-700">
-                    <span>Impuestos</span><span className="font-bold text-slate-900">$0</span>
-                  </div>
-                  <hr className="border-slate-100 my-2" />
-                  <div className="flex justify-between items-center pt-1">
-                    <span className="text-base font-extrabold text-slate-900">Total</span>
-                    <span className="text-lg font-extrabold text-slate-900">$2.500</span>
-                  </div>
-                </div>
-                <div className="pt-4">
-                  <button type="submit" className="w-full py-3.5 px-4 bg-[#4A69D6] hover:bg-[#3b58c2] text-white font-bold text-base rounded-xl shadow-md transition-all">
-                    Realizar pago
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <CheckoutModal
+            open={checkoutOpen}
+            onClose={() => { setCheckoutOpen(false); setRentSpot(null) }}
+            item={{ nombre: `Lugar ${rentSpot}`, precio: rentPrice }}
+            onPay={async () => {
+              if (!rentSpot) return {}
+              setZonas((prev) => prev.map((z) => {
+                if (z.id === rentSpot) return { ...z, ocupado: true }
+                if (z.id === selectedSpot) return { ...z, ocupado: false }
+                return z
+              }))
+              setSelectedSpot(rentSpot)
+              setRentSpot(null)
+              return {}
+            }}
+          />
         )}
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>

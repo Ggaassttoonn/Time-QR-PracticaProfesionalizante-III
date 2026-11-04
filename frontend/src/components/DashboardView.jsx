@@ -6,6 +6,8 @@ import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
+import { frameImageFile } from '../utils/frameImage'
+import { obtenerDireccionActual, eventoMapsUrl } from '../utils/maps'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import './styles/dashboard.css'
@@ -159,6 +161,9 @@ function ImageEditModal({ evento, onClose, onSaved }) {
   const [preview, setPreview] = useState(evento.imagen_url || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [zoom, setZoom] = useState(1)
+  const [ox, setOx] = useState(0)
+  const [oy, setOy] = useState(0)
 
   function onFileSelected(e) {
     const f = e.target.files?.[0]
@@ -169,6 +174,7 @@ function ImageEditModal({ evento, onClose, onSaved }) {
     }
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setZoom(1); setOx(0); setOy(0)
     setError('')
   }
 
@@ -177,7 +183,8 @@ function ImageEditModal({ evento, onClose, onSaved }) {
     setBusy(true)
     setError('')
     try {
-      await uploadEventoImagen(evento.id, file)
+      const framed = await frameImageFile(file, zoom, ox, oy)
+      await uploadEventoImagen(evento.id, framed)
       onSaved()
     } catch (err) {
       setError(err.message || 'No se pudo subir la imagen')
@@ -192,9 +199,24 @@ function ImageEditModal({ evento, onClose, onSaved }) {
         <h3 className="event-edit-modal__title">Cambiar imagen</h3>
         <p className="event-edit-modal__name">{evento.nombre}</p>
         {preview ? (
-          <img className="event-edit-modal__preview" src={preview} alt={evento.nombre} />
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
+            <img className="event-edit-modal__preview" src={preview} alt={evento.nombre} style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
+          </div>
         ) : (
           <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+        )}
+        {file && (
+          <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
+            <label style={{ fontSize: 12 }}>Zoom
+              <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Horizontal
+              <input type="range" min="-30" max="30" step="1" value={ox} onChange={(e) => setOx(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Vertical
+              <input type="range" min="-30" max="30" step="1" value={oy} onChange={(e) => setOy(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+          </div>
         )}
         <label className="event-edit-modal__file-label">
           Elegir archivo
@@ -213,14 +235,33 @@ function ImageEditModal({ evento, onClose, onSaved }) {
 }
 
 function CreateEventoModal({ onClose, onCreated }) {
-  const [form, setForm] = useState({ nombre: '', lugar: '', fecha_hora: '', aforo: '', precio: '' })
+  const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '' })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [zoom, setZoom] = useState(1)
+  const [ox, setOx] = useState(0)
+  const [oy, setOy] = useState(0)
+  const [locating, setLocating] = useState(false)
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
+  }
+
+  async function handleUseCurrentLocation() {
+    setLocating(true)
+    setError('')
+    try {
+      const direccion = await obtenerDireccionActual()
+      setForm((prev) => ({ ...prev, direccion }))
+    } catch (err) {
+      if (err?.code === 1) setError('Permiso de ubicación denegado. Habilitalo en el navegador para usar esta función.')
+      else if (err?.code === 3) setError('No se pudo obtener la ubicación a tiempo. Probá de nuevo.')
+      else setError(err.message || 'No se pudo obtener la ubicación actual')
+    } finally {
+      setLocating(false)
+    }
   }
 
   function onFileSelected(e) {
@@ -232,12 +273,13 @@ function CreateEventoModal({ onClose, onCreated }) {
     }
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setZoom(1); setOx(0); setOy(0)
     setError('')
   }
 
   async function handleSave() {
-    if (!form.nombre.trim() || !form.lugar.trim() || !form.fecha_hora || !form.aforo) {
-      setError('Completá nombre, lugar, fecha y aforo')
+    if (!form.nombre.trim() || !form.lugar.trim() || !form.fecha_hora || !form.entradas_disponibles) {
+      setError('Completá nombre, lugar, fecha y entradas disponibles')
       return
     }
     setBusy(true)
@@ -245,14 +287,16 @@ function CreateEventoModal({ onClose, onCreated }) {
     try {
       const { evento } = await createEvento({
         nombre: form.nombre.trim(),
+        direccion: form.direccion.trim() || null,
         lugar: form.lugar.trim(),
         fecha_hora: new Date(form.fecha_hora).toISOString(),
-        aforo: Number(form.aforo),
+        entradas_disponibles: Number(form.entradas_disponibles),
         precio: form.precio ? Number(form.precio) : 0,
       })
       if (file) {
         try {
-          await uploadEventoImagen(evento.id, file)
+          const framed = await frameImageFile(file, zoom, ox, oy)
+          await uploadEventoImagen(evento.id, framed)
         } catch {
           setError('Evento creado, pero la imagen no se pudo subir')
           setBusy(false)
@@ -274,9 +318,25 @@ function CreateEventoModal({ onClose, onCreated }) {
         <h3 className="event-edit-modal__title">Nuevo evento</h3>
 
         {preview ? (
-          <img className="event-edit-modal__preview" src={preview} alt="Vista previa" />
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
+            <img className="event-edit-modal__preview" src={preview} alt="Vista previa" style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
+          </div>
         ) : (
           <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+        )}
+
+        {file && (
+          <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
+            <label style={{ fontSize: 12 }}>Zoom
+              <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Horizontal
+              <input type="range" min="-30" max="30" step="1" value={ox} onChange={(e) => setOx(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+            <label style={{ fontSize: 12 }}>Vertical
+              <input type="range" min="-30" max="30" step="1" value={oy} onChange={(e) => setOy(Number(e.target.value))} style={{ width: '100%' }} />
+            </label>
+          </div>
         )}
 
         <label className="event-form-label">
@@ -284,16 +344,38 @@ function CreateEventoModal({ onClose, onCreated }) {
           <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={160} />
         </label>
         <label className="event-form-label">
-          Lugar *
-          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} />
+          Ubicación (dirección para Google Maps)
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="event-form-input"
+              value={form.direccion}
+              onChange={setField('direccion')}
+              maxLength={300}
+              placeholder="Ej: Av. Corrientes 1234, Buenos Aires"
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              className="btn-glass"
+              onClick={handleUseCurrentLocation}
+              disabled={locating}
+              style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
+            >
+              {locating ? 'Buscando…' : '📍 Usar mi ubicación'}
+            </button>
+          </div>
+        </label>
+        <label className="event-form-label">
+          Nombre del lugar *
+          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
         </label>
         <label className="event-form-label">
           Fecha y hora *
           <input className="event-form-input" type="datetime-local" value={form.fecha_hora} onChange={setField('fecha_hora')} />
         </label>
         <label className="event-form-label">
-          Aforo *
-          <input className="event-form-input" type="number" min="1" value={form.aforo} onChange={setField('aforo')} />
+          Entradas disponibles *
+          <input className="event-form-input" type="number" min="1" value={form.entradas_disponibles} onChange={setField('entradas_disponibles')} />
         </label>
         <label className="event-form-label">
           Precio de la entrada (ARS)
@@ -727,12 +809,12 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
   }, [])
 
-  const handleItemClick = (e) => {
-    const el = e.currentTarget
-    const id = el.getAttribute('data-evento-id') || ''
-    const title = el.querySelector('h3')?.textContent || 'Evento'
-    const place = el.querySelector('.event-ticket__location')?.textContent || ''
-    const ev = eventos.find((x) => String(x.id) === String(id)) || {
+  const handleItemClick = (e, passedItem) => {
+    const el = passedItem ? null : e?.currentTarget
+    const id = passedItem?.id || (el?.getAttribute('data-evento-id') ?? '')
+    const title = passedItem?.title || el?.querySelector('h3')?.textContent || 'Evento'
+    const place = passedItem?.desc || el?.querySelector('.event-ticket__location')?.textContent || ''
+    const ev = (id ? eventos.find((x) => String(x.id) === String(id)) : null) || {
       id: id || null,
       nombre: title,
       lugar: place,
@@ -875,8 +957,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           estado: ev.estado,
           title: ev.nombre,
           desc: ev.lugar || 'Lugar por confirmar',
+          direccion: ev.direccion || '',
           description: ev.descripcion || 'Viví una experiencia única y asegurá tu lugar con acceso digital mediante código QR.',
-          aforo: ev.aforo,
+          entradas_disponibles: ev.entradas_disponibles ?? ev.aforo,
           ...getEventDateParts(ev.fecha_hora),
           img: ev.imagen_url || SHANE_IMAGES[i % SHANE_IMAGES.length],
         }))
@@ -888,7 +971,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           title: item.title,
           desc: item.desc,
           description: 'Una experiencia seleccionada para vos, con acceso digital y validación rápida mediante código QR.',
-          aforo: null,
+          entradas_disponibles: null,
           ...getEventDateParts(SHANE_DEMO_DATES[i % SHANE_DEMO_DATES.length]),
           img: SHANE_IMAGES[i % SHANE_IMAGES.length],
         }))
@@ -972,9 +1055,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 role="img"
                 aria-labelledby={`shane-cap-${i}`}
                 data-evento-id={item.id ?? ''}
-                onClick={handleItemClick}
               >
-                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})` }} />
+                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})`, cursor: 'pointer' }} onClick={(e) => handleItemClick(e, item)} />
                 {canEdit && item.id && canManage(item.ownerId) && (
                   <div className="event-item-actions">
                     {item.estado === 'borrador' && (
@@ -1035,9 +1117,31 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                       <span className="event-ticket__brand">TIMEQR · ENTRADA DIGITAL</span>
                       <h3>{item.title}</h3>
                     </div>
-                    <p className="event-ticket__location">{item.desc}</p>
+                    <p className="event-ticket__location">
+                      {item.desc && item.desc !== 'Lugar por confirmar' ? (
+                        <a
+                          href={eventoMapsUrl({ lugar: item.desc, direccion: item.direccion })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ color: 'inherit', textDecoration: 'underline' }}
+                          title="Ver en Google Maps"
+                        >
+                            <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.12)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
+                              <span className="pin"><span className="inner-circle"></span></span>
+                              <span className="base-shadow">
+                                <span className="ring outer"></span>
+                                <span className="ring inner"></span>
+                              </span>
+                            </span>
+                            {item.desc}
+                          </a>
+                      ) : (
+                        item.desc
+                      )}
+                    </p>
                   </div>
-                  <p className="event-ticket__description">{item.description}</p>
+                  <p className="event-ticket__description" style={{ fontSize: 14 }}>{item.description}</p>
                   <div className="event-ticket__footer">
                     <div className="event-ticket__date">
                       <strong>{item.day}</strong>
@@ -1052,8 +1156,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                         {item.time}
                       </span>
                       <span>
-                        <small>Aforo</small>
-                        {item.aforo ? `${item.aforo} personas` : 'General'}
+                        <small>Entradas disponibles</small>
+                        {item.entradas_disponibles ? `${item.entradas_disponibles}` : 'General'}
                       </span>
                     </div>
                   </div>
@@ -1186,6 +1290,12 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
 
 const FAQ_ITEMS = [
   {
+    num: '00.',
+    question: '¿Cómo compro o reservo una entrada desde el dashboard?',
+    answer:
+      'Hacé clic únicamente en la imagen del evento (no en el resto de la tarjeta). Se abrirá el checkout de pago para completar la compra.',
+  },
+  {
     num: '01.',
     question: '¿Cómo reservo una entrada o un servicio para un evento?',
     answer:
@@ -1231,6 +1341,46 @@ const FAQ_ITEMS = [
 
 function FaqSection() {
   const [openIndex, setOpenIndex] = useState(null)
+  const [query, setQuery] = useState('')
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+
+  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AQ.Ab8RN6KCFwcwQSomaIsBMqqI1TBN-kqwXi9bqAetAuzRLw2w-A'
+
+  const q = query.trim().toLowerCase()
+  const filtered = FAQ_ITEMS.filter((item) =>
+    `${item.question} ${item.answer}`.toLowerCase().includes(q),
+  )
+  const qTokens = q.split(/\W+/).filter(Boolean)
+  const scored = FAQ_ITEMS.map((item) => {
+    const text = `${item.question} ${item.answer}`.toLowerCase()
+    const score = qTokens.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0)
+    return { item, score }
+  }).sort((a, b) => b.score - a.score)
+  const best = scored[0]
+  const hasMatch = Boolean(q && best && best.score > 0)
+
+  const askAI = async () => {
+    if (!query.trim()) return
+    setAiLoading(true)
+    setAiAnswer('')
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Eres un asistente de TimeQR. Responde en español, breve y claro. Instrucción importante: para comprar o reservar una entrada desde el dashboard, el usuario debe hacer clic únicamente en la imagen del evento, no en el resto de la tarjeta. Contexto FAQ: ${FAQ_ITEMS.map((i) => i.question + ' ' + i.answer).join(' ')} Pregunta del usuario: ${query}` }] }],
+        }),
+      })
+      const data = await res.json()
+      if (data?.error) setAiAnswer(`Error IA: ${data.error.message}`)
+      else setAiAnswer(data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta')
+    } catch {
+      setAiAnswer('Error al consultar la IA')
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   const toggleItem = (idx) => {
     setOpenIndex((prev) => (prev === idx ? null : idx))
@@ -1252,8 +1402,32 @@ function FaqSection() {
           </p>
         </div>
 
+        <div> 
+        <div style={{ marginBottom: 16, display: 'flex', gap: 8 }}>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Preguntale a la IA..."
+            style={{ flex: 1, padding: '10px 14px', borderRadius: 12, border: '1px solid #ccc', fontSize: 14, color: '#000', background: '#fff' }}
+          />
+          <button
+            type="button"
+            onClick={askAI}
+            disabled={aiLoading}
+            style={{ padding: '10px 16px', borderRadius: 12, border: 'none', background: '#111', color: '#fff', cursor: 'pointer' }}
+          >
+            {aiLoading ? '...' : 'Preguntar'}
+          </button>
+        </div>
+        {aiAnswer && (
+          <div style={{ marginTop: 12, padding: 12, border: '1px solid #ccc', borderRadius: 12, background: '#f9f9f9', color: '#000' }}>
+            <strong>Respuesta IA:</strong>{' '}
+            {aiAnswer}
+          </div>
+        )}
         <div className="dash-faq__list">
-          {FAQ_ITEMS.map((item, idx) => {
+          {filtered.map((item, idx) => {
             const isOpen = openIndex === idx
             const panelId = `dash-faq-panel-${idx}`
             const btnId = `dash-faq-btn-${idx}`
@@ -1299,6 +1473,7 @@ function FaqSection() {
               </div>
             )
           })}
+        </div>
         </div>
       </div>
     </section>
@@ -1385,6 +1560,7 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
@@ -1506,10 +1682,10 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
               <a href="#" onClick={(e) => e.preventDefault()}>Contacto</a>
             </div>
             <div className="legal-social" aria-label="Redes sociales">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn social-btn--instagram">
+              <a href="https://www.instagram.com/6astonazula?utm_source=qr&vrfl=OXgzMmJzaHdmNWlj" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn social-btn--instagram">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" /></svg>
               </a>
-              <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X" className="social-btn social-btn--x">
+              <a href="https://x.com/Gaston41338200" target="_blank" rel="noreferrer" aria-label="X" className="social-btn social-btn--x">
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 3H22l-6.9 7.9L23 21h-6.2l-4.8-6.3L6.5 21H3.4l7.4-8.5L3 3h6.4l4.3 5.7L18.9 3Z" /></svg>
               </a>
               <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" className="social-btn social-btn--facebook">

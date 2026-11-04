@@ -4177,8 +4177,7 @@ button.cal-event-row:focus-visible {
 }
 
 .dash-faq__intro {
-  position: sticky;
-  top: 40px;
+  position: static;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -4501,14 +4500,14 @@ button.cal-event-row:focus-visible {
   padding-left: 12px;
   color: #4e4c47;
   border-left: 1px solid #aaa79f;
-  font-size: 10px;
+  font-size: 14px;
   line-height: 1.25;
   text-transform: capitalize;
 }
 
 .event-ticket__date small {
   color: #88847c;
-  font-size: 9px;
+  font-size: 12px;
   text-transform: none;
 }
 
@@ -4518,7 +4517,7 @@ button.cal-event-row:focus-visible {
   justify-content: flex-end;
   gap: clamp(14px, 2vw, 28px);
   color: #24231f;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -4531,7 +4530,7 @@ button.cal-event-row:focus-visible {
 
 .event-ticket__schedule small {
   color: #8a867e;
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -5645,4 +5644,67 @@ button.cal-event-row:focus-visible {
     filter: none !important;
     transition: none !important;
   }
+}
+.pin-wrapper {
+  position: relative;
+  width: 200px;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: scale(0.18);
+  transform-origin: left center;
+  flex-shrink: 0;
+}
+
+/* Formación del marcador */
+.pin {
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle at top, #e60012, #b30000);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+
+/* Centro blanco con borde */
+.inner-circle {
+  width: 70px;
+  height: 70px;
+  background-color: #ffffff;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  outline: 6px solid #e60012;
+}
+
+/* Base con círculos en la parte inferior */
+.base-shadow {
+  position: absolute;
+  bottom: 0;
+  width: 140px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1;
+}
+
+.ring {
+  position: absolute;
+  border: 3px solid #e60012;
+  border-radius: 50%;
+}
+
+.ring.outer {
+  width: 130px;
+  height: 35px;
+}
+
+.ring.inner {
+  width: 90px;
+  height: 22px;
 }
