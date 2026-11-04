@@ -13,5 +13,35 @@ services:
       - time-qr-postgres:/var/lib/postgresql/data
       - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
 
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_MP_PUBLIC_KEY: ${VITE_MP_PUBLIC_KEY:-}
+        VITE_GEMINI_API_KEY: ${VITE_GEMINI_API_KEY:-}
+    container_name: time-qr-backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-timeqr}:${POSTGRES_PASSWORD:-timeqr}@db:5432/${POSTGRES_DB:-timeqr}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-cambiar-en-produccion-time-qr-2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-60m}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      FRONTEND_URL: ${FRONTEND_URL}
+      BACKEND_URL: ${BACKEND_URL}
+      MP_MODE: ${MP_MODE:-sandbox}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+    ports:
+      - "${APP_PORT:-8087}:3000"
+    volumes:
+      - time-qr-uploads:/app/backend/uploads
+
 volumes:
   time-qr-postgres:
+  time-qr-uploads:

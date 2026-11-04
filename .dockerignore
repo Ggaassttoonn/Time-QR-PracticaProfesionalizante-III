@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+dist
+**/dist
+backend-backup-*/
+.git
+.gitignore
+*.tsbuildinfo
+coverage
+uploads
+**/uploads
+.env
+.env.*
+!.env.example
+img proyect
+docs
+.claude
