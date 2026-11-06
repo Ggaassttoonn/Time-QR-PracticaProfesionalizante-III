@@ -40,6 +40,8 @@ export class EstacionamientosController {
   async list(
     @Query('estado') estado?: string,
     @Query('search') search?: string,
+    @Query('evento_id', new ParseUUIDPipe({ version: '4', optional: true }))
+    eventoId?: string,
   ) {
     // El cast de tipos no valida nada: sin lista blanca, un valor basura
     // llega al enum de Postgres y revienta con 500.
@@ -49,6 +51,19 @@ export class EstacionamientosController {
     const estacionamientos = await this.estacionamientosService.list(
       estado as EstacionamientoEstado | undefined,
       search,
+      eventoId,
+    );
+    return { estacionamientos };
+  }
+
+  @Get('eventos/:id/estacionamientos')
+  async listByEvento(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) eventoId: string,
+  ) {
+    const estacionamientos = await this.estacionamientosService.listByEvento(
+      user,
+      eventoId,
     );
     return { estacionamientos };
   }

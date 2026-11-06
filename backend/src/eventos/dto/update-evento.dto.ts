@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, IsNumber, Min, IsISO8601 } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsNumber, IsBoolean, Min, IsISO8601 } from 'class-validator';
 
 export class UpdateEventoDto {
   @IsOptional()
@@ -43,4 +43,13 @@ export class UpdateEventoDto {
   @IsNumber({}, { message: 'precio debe ser numerico' })
   @Min(0, { message: 'precio no puede ser negativo' })
   precio?: number;
+
+  // Solo el admin puede habilitar catering/estacionamiento (ver EventosService.update).
+  @IsOptional()
+  @IsBoolean({ message: 'tiene_catering debe ser booleano' })
+  tiene_catering?: boolean;
+
+  @IsOptional()
+  @IsBoolean({ message: 'tiene_estacionamiento debe ser booleano' })
+  tiene_estacionamiento?: boolean;
 }

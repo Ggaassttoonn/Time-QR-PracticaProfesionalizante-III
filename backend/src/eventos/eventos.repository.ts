@@ -14,6 +14,8 @@ export type CreateEventoInput = {
   imagen_url?: string | null;
   ticket_imagen_url?: string | null;
   precio?: number;
+  tiene_catering?: boolean;
+  tiene_estacionamiento?: boolean;
 };
 
 export type UpdateEventoInput = Partial<
@@ -34,8 +36,8 @@ export class EventosRepository {
 
   async create(input: CreateEventoInput): Promise<Evento> {
     const rows = await this.query<Evento>(
-      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, direccion, fecha_hora, entradas_disponibles, imagen_url, ticket_imagen_url, precio)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, direccion, fecha_hora, entradas_disponibles, imagen_url, ticket_imagen_url, precio, tiene_catering, tiene_estacionamiento)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11, false), COALESCE($12, false))
        RETURNING *, entradas_disponibles AS aforo`,
       [
         input.organizador_id,
@@ -48,6 +50,8 @@ export class EventosRepository {
         input.imagen_url ?? null,
         input.ticket_imagen_url ?? null,
         input.precio ?? 0,
+        input.tiene_catering ?? null,
+        input.tiene_estacionamiento ?? null,
       ],
     );
     return rows[0];
@@ -136,6 +140,14 @@ export class EventosRepository {
     if (input.precio !== undefined) {
       values.push(input.precio);
       sets.push(`precio = $${values.length}`);
+    }
+    if (input.tiene_catering !== undefined) {
+      values.push(input.tiene_catering);
+      sets.push(`tiene_catering = $${values.length}`);
+    }
+    if (input.tiene_estacionamiento !== undefined) {
+      values.push(input.tiene_estacionamiento);
+      sets.push(`tiene_estacionamiento = $${values.length}`);
     }
 
     if (sets.length === 0) return this.findById(id);

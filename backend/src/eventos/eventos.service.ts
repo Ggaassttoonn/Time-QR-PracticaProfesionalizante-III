@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { EventosRepository } from './eventos.repository';
 import { Usuario, EventoEstado } from '../common/domain.types';
-import { canManageEvent } from '../common/helpers/roles.helper';
+import { canManageEvent, isAdmin } from '../common/helpers/roles.helper';
 
 @Injectable()
 export class EventosService {
@@ -32,6 +32,8 @@ export class EventosService {
       aforo?: number;
       imagen_url?: string;
       precio?: number;
+      tiene_catering?: boolean;
+      tiene_estacionamiento?: boolean;
     },
   ) {
     const entradas = dto.entradas_disponibles ?? dto.aforo;
@@ -52,6 +54,9 @@ export class EventosService {
       entradas_disponibles: entradas,
       imagen_url: dto.imagen_url ?? null,
       precio: dto.precio ?? 0,
+      // Solo el admin decide si el evento nace con catering/estacionamiento habilitado.
+      tiene_catering: isAdmin(user) ? dto.tiene_catering : undefined,
+      tiene_estacionamiento: isAdmin(user) ? dto.tiene_estacionamiento : undefined,
     });
   }
 
@@ -83,6 +88,8 @@ export class EventosService {
       imagen_url?: string;
       ticket_imagen_url?: string;
       precio?: number;
+      tiene_catering?: boolean;
+      tiene_estacionamiento?: boolean;
     },
   ) {
     const evento = await this.eventosRepository.findById(id);
@@ -106,6 +113,13 @@ export class EventosService {
     if (dto.imagen_url !== undefined) updates.imagen_url = dto.imagen_url;
     if (dto.ticket_imagen_url !== undefined) updates.ticket_imagen_url = dto.ticket_imagen_url;
     if (dto.precio !== undefined) updates.precio = dto.precio;
+    // Solo el admin puede habilitar/deshabilitar catering o estacionamiento del evento.
+    if (isAdmin(user)) {
+      if (dto.tiene_catering !== undefined) updates.tiene_catering = dto.tiene_catering;
+      if (dto.tiene_estacionamiento !== undefined) {
+        updates.tiene_estacionamiento = dto.tiene_estacionamiento;
+      }
+    }
 
     return this.eventosRepository.update(id, updates);
   }

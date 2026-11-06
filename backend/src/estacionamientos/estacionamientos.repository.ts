@@ -5,6 +5,7 @@ import { Estacionamiento, EstacionamientoEstado } from '../common/domain.types';
 export type EstacionamientoListFilters = {
   estado?: EstacionamientoEstado;
   search?: string;
+  evento_id?: string;
 };
 
 @Injectable()
@@ -20,6 +21,7 @@ export class EstacionamientosRepository {
   }
 
   async create(data: {
+    evento_id: string;
     nombre: string;
     lugar: string;
     capacidad: number;
@@ -28,10 +30,11 @@ export class EstacionamientosRepository {
     estado?: EstacionamientoEstado;
   }): Promise<Estacionamiento> {
     const rows = await this.query<Estacionamiento>(
-      `INSERT INTO estacionamientos (nombre, lugar, capacidad, ocupados, precio, estado)
-       VALUES ($1, $2, $3, COALESCE($4, 0), COALESCE($5, 0), COALESCE($6, 'disponible'))
+      `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado)
+       VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7, 'disponible'))
        RETURNING *`,
       [
+        data.evento_id,
         data.nombre,
         data.lugar,
         data.capacidad,
@@ -61,6 +64,10 @@ export class EstacionamientosRepository {
       values.push(filters.estado);
       conditions.push(`estacionamientos.estado = $${values.length}`);
     }
+    if (filters.evento_id) {
+      values.push(filters.evento_id);
+      conditions.push(`estacionamientos.evento_id = $${values.length}`);
+    }
     if (filters.search) {
       values.push(`%${filters.search}%`);
       conditions.push(
@@ -82,6 +89,7 @@ export class EstacionamientosRepository {
   async update(
     id: string,
     data: {
+      evento_id?: string;
       nombre?: string;
       lugar?: string;
       capacidad?: number;
@@ -93,6 +101,10 @@ export class EstacionamientosRepository {
     const sets: string[] = [];
     const values: unknown[] = [];
 
+    if (data.evento_id !== undefined) {
+      values.push(data.evento_id);
+      sets.push(`evento_id = $${values.length}`);
+    }
     if (data.nombre !== undefined) {
       values.push(data.nombre);
       sets.push(`nombre = $${values.length}`);

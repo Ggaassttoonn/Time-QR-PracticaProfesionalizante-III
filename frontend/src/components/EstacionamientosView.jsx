@@ -5,6 +5,7 @@ import CheckoutModal from './CheckoutModal'
 import Confetti from './Confetti'
 import {
   listEstacionamientos,
+  listEventos,
   createEstacionamiento,
   updateEstacionamiento,
   deleteEstacionamiento,
@@ -210,6 +211,8 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   }))
 
   const [items, setItems] = useState(loadInitial)
+  const [eventos, setEventos] = useState([])
+  const [eventoId, setEventoId] = useState('')
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
@@ -390,12 +393,22 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     } catch {
       // mantiene el estado local
     }
+    try {
+      const res = await listEventos()
+      setEventos(res.eventos || [])
+    } catch {
+      // mantiene el estado local
+    }
   }, [])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     fetchFromBackend()
   }, [fetchFromBackend])
+
+  const eventoSeleccionado = eventos.find((ev) => ev.id === eventoId) || null
+  const sinEstacionamientoHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_estacionamiento
+  const requiereSeleccion = eventos.length > 0 && !eventoId
 
   useEffect(() => {
     try {
@@ -530,6 +543,37 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       />
 
       <section className="catering catering--page" aria-label="Estacionamientos">
+        <div className="catering__head">
+          <h2 className="catering__title">Estacionamientos</h2>
+          <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
+        </div>
+
+        {eventos.length > 0 && (
+          <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem', display: 'block' }}>
+            Filtrar por evento
+            <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
+              <option value="">Todos los eventos</option>
+              {eventos.map((ev) => (
+                <option key={ev.id} value={ev.id}>{ev.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {requiereSeleccion && (
+          <p className="catering__note">
+            Selecciona un evento para ver su estacionamiento.
+          </p>
+        )}
+
+        {!requiereSeleccion && sinEstacionamientoHabilitado && (
+          <p className="catering__note">
+            Este evento no tiene estacionamiento habilitado.
+          </p>
+        )}
+
+        {!requiereSeleccion && !sinEstacionamientoHabilitado && (
+        <>
         <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
           <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
           {(user?.rol === 'admin' || user?.rol === 'organizer') && (
@@ -644,10 +688,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             }}
           />
         )}
-        <div className="catering__head">
-          <h2 className="catering__title">Estacionamientos</h2>
-          <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
-        </div>
 
         <div className="catering__stats">
           {stats.map((stat) => (
@@ -657,6 +697,8 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             </div>
           ))}
         </div>
+        </>
+        )}
 
         {/* Busqueda de playas eliminada */}
 

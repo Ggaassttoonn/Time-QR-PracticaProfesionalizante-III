@@ -4,6 +4,7 @@ import {
   MaxLength,
   IsOptional,
   IsInt,
+  IsUUID,
   Min,
   IsNumber,
   IsIn,
@@ -13,6 +14,10 @@ import { ESTACIONAMIENTO_ESTADOS } from './create-estacionamiento.dto';
 import { EstacionamientoEstado } from '../../common/domain.types';
 
 export class UpdateEstacionamientoDto {
+  @IsOptional()
+  @IsUUID('4', { message: 'evento_id invalido' })
+  evento_id?: string;
+
   @IsOptional()
   @IsString({ message: 'nombre invalido' })
   @IsNotEmpty({ message: 'nombre invalido' })

@@ -3,7 +3,8 @@ import { updateEvento, uploadEventoImagen, uploadEventoTicketImagen } from '../a
 import { frameImageFile } from '../utils/frameImage'
 import { obtenerDireccionActual } from '../utils/maps'
 
-export default function EditEventoModal({ evento, onClose, onSaved }) {
+export default function EditEventoModal({ evento, user, onClose, onSaved }) {
+  const isAdmin = user?.rol === 'admin'
   const [form, setForm] = useState({
     nombre: evento?.nombre || '',
     direccion: evento?.direccion || '',
@@ -12,6 +13,8 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
     entradas_disponibles: evento?.entradas_disponibles || evento?.aforo || '',
     descripcion: evento?.descripcion || '',
     precio: evento?.precio != null ? String(evento.precio) : '',
+    tiene_catering: Boolean(evento?.tiene_catering),
+    tiene_estacionamiento: Boolean(evento?.tiene_estacionamiento),
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
@@ -26,6 +29,10 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
+  }
+
+  function setCheckboxField(name) {
+    return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
   async function handleUseCurrentLocation() {
@@ -84,6 +91,12 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
         entradas_disponibles: form.entradas_disponibles ? Number(form.entradas_disponibles) : undefined,
         descripcion: form.descripcion.trim() || null,
         precio: form.precio !== '' ? Number(form.precio) : 0,
+        ...(isAdmin
+          ? {
+              tiene_catering: form.tiene_catering,
+              tiene_estacionamiento: form.tiene_estacionamiento,
+            }
+          : {}),
       })
       if (file) {
         try {
@@ -187,6 +200,23 @@ export default function EditEventoModal({ evento, onClose, onSaved }) {
           Descripcion
           <textarea className="event-form-input" value={form.descripcion} onChange={setField('descripcion')} rows={3} />
         </label>
+
+        {isAdmin ? (
+          <div style={{ display: 'grid', gap: 6, margin: '0.5rem 0 1rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} />
+              Habilitar catering para este evento
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} />
+              Habilitar estacionamiento para este evento
+            </label>
+          </div>
+        ) : (
+          <p style={{ fontSize: 12, color: 'var(--text-soft)', margin: '0.25rem 0 1rem' }}>
+            Catering: {form.tiene_catering ? 'habilitado' : 'no habilitado'} · Estacionamiento: {form.tiene_estacionamiento ? 'habilitado' : 'no habilitado'} (solo un admin puede cambiarlo)
+          </p>
+        )}
 
         <label className="event-edit-modal__file-label">
           Imagen portada

@@ -9,19 +9,50 @@ import {
 import { EstacionamientosRepository } from './estacionamientos.repository';
 import { CreateEstacionamientoDto } from './dto/create-estacionamiento.dto';
 import { UpdateEstacionamientoDto } from './dto/update-estacionamiento.dto';
+import { EventosRepository } from '../eventos/eventos.repository';
 import { QrService } from '../qr/qr.service';
 import { Usuario, EstacionamientoEstado } from '../common/domain.types';
-import { hasRole } from '../common/helpers/roles.helper';
+import { canManageEvent, hasRole } from '../common/helpers/roles.helper';
 
 @Injectable()
 export class EstacionamientosService {
   constructor(
     private readonly estacionamientosRepository: EstacionamientosRepository,
+    private readonly eventosRepository: EventosRepository,
     @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
-  async list(estado?: EstacionamientoEstado, search?: string) {
-    return this.estacionamientosRepository.list({ estado, search });
+  async list(estado?: EstacionamientoEstado, search?: string, eventoId?: string) {
+    return this.estacionamientosRepository.list({
+      estado,
+      search,
+      evento_id: eventoId,
+    });
+  }
+
+  async listByEvento(user: Usuario, eventoId: string) {
+    const evento = await this.eventosRepository.findById(eventoId);
+    if (!evento) {
+      throw new NotFoundException('Evento no encontrado');
+    }
+    if (
+      evento.estado !== 'publicado' &&
+      !canManageEvent(user, evento.organizador_id)
+    ) {
+      throw new ForbiddenException('No autorizado');
+    }
+    return this.estacionamientosRepository.list({ evento_id: eventoId });
+  }
+
+  private async getEventoParaGestion(user: Usuario, eventoId: string) {
+    const evento = await this.eventosRepository.findById(eventoId);
+    if (!evento) {
+      throw new NotFoundException('Evento no encontrado');
+    }
+    if (!canManageEvent(user, evento.organizador_id)) {
+      throw new ForbiddenException('No autorizado');
+    }
+    return evento;
   }
 
   async getById(id: string) {
@@ -36,11 +67,18 @@ export class EstacionamientosService {
     if (!hasRole(user, 'admin', 'organizer')) {
       throw new ForbiddenException('No autorizado');
     }
+    const evento = await this.getEventoParaGestion(user, dto.evento_id);
+    if (!evento.tiene_estacionamiento) {
+      throw new ConflictException(
+        'Este evento no tiene estacionamiento habilitado',
+      );
+    }
     const ocupados = dto.ocupados ?? 0;
     if (ocupados > dto.capacidad) {
       throw new BadRequestException('ocupados no puede superar la capacidad');
     }
     return this.estacionamientosRepository.create({
+      evento_id: dto.evento_id,
       nombre: dto.nombre,
       lugar: dto.lugar,
       capacidad: dto.capacidad,
@@ -58,6 +96,14 @@ export class EstacionamientosService {
     if (!estacionamiento) {
       throw new NotFoundException('Estacionamiento no encontrado');
     }
+    if (dto.evento_id !== undefined) {
+      const eventoDestino = await this.getEventoParaGestion(user, dto.evento_id);
+      if (!eventoDestino.tiene_estacionamiento) {
+        throw new ConflictException(
+          'Este evento no tiene estacionamiento habilitado',
+        );
+      }
+    }
     const capacidadFinal = dto.capacidad ?? Number(estacionamiento.capacidad);
     const ocupadosFinal = dto.ocupados ?? Number(estacionamiento.ocupados);
     if (ocupadosFinal > capacidadFinal) {
@@ -65,6 +111,7 @@ export class EstacionamientosService {
     }
     try {
       return await this.estacionamientosRepository.update(id, {
+        evento_id: dto.evento_id,
         nombre: dto.nombre,
         lugar: dto.lugar,
         capacidad: dto.capacidad,

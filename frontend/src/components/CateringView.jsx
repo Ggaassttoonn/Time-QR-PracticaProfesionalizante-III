@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
-import { listCatering, fetchCateringQr, validarCateringQr, crearPagoCatering } from '../api/client'
+import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
 import './styles/dashboard.css'
@@ -139,6 +139,8 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   }))
 
   const [items, setItems] = useState([])
+  const [eventos, setEventos] = useState([])
+  const [eventoId, setEventoId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedQrItem, setSelectedQrItem] = useState(null)
@@ -150,8 +152,9 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const load = useCallback(async () => {
     setError('')
     try {
-      const res = await listCatering()
-      setItems(res.catering)
+      const [cateringRes, eventosRes] = await Promise.all([listCatering(), listEventos()])
+      setItems(cateringRes.catering)
+      setEventos(eventosRes.eventos || [])
     } catch (err) {
       setError(err.message || 'No se pudo cargar el catalogo')
     } finally {
@@ -165,6 +168,11 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
     // oxlint-disable-next-line react/set-state-in-effect
     load()
   }, [load])
+
+  const eventoSeleccionado = eventos.find((ev) => ev.id === eventoId) || null
+  const sinCateringHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_catering
+  const itemsFiltrados = eventoId ? items.filter((item) => item.evento_id === eventoId) : items
+  const requiereSeleccion = eventos.length > 0 && !eventoId
 
   const categorias = [...new Set(items.map((item) => item.categoria))].sort()
   const eventosConCatering = new Set(items.map((item) => item.evento_id)).size
@@ -219,18 +227,42 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           ))}
         </div>
 
+        {!loading && eventos.length > 0 && (
+          <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem' }}>
+            Filtrar por evento
+            <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
+              <option value="">Todos los eventos</option>
+              {eventos.map((ev) => (
+                <option key={ev.id} value={ev.id}>{ev.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {loading && <p className="catering__note">Cargando catalogo…</p>}
         {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
-        {!loading && !error && items.length === 0 && (
+        {!loading && !error && requiereSeleccion && (
+          <p className="catering__note">
+            Selecciona un evento para ver su catering.
+          </p>
+        )}
+
+        {!loading && !error && !requiereSeleccion && sinCateringHabilitado && (
+          <p className="catering__note">
+            Este evento no tiene catering habilitado.
+          </p>
+        )}
+
+        {!loading && !error && !requiereSeleccion && !sinCateringHabilitado && itemsFiltrados.length === 0 && (
           <p className="catering__note">
             Todavia no hay catering cargado.
           </p>
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {!loading && !error && !requiereSeleccion && !sinCateringHabilitado && itemsFiltrados.length > 0 && (
           <div className="catering__grid">
-            {items.map((item) => (
+            {itemsFiltrados.map((item) => (
               <article
                 key={item.id}
                 className={`catering__card${item.activo ? '' : ' catering__card--inactive'}`}

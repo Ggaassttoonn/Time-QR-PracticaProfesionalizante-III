@@ -1,6 +1,10 @@
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CateringService } from './catering.service';
 import { CateringRepository } from './catering.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
@@ -35,6 +39,8 @@ function buildEvento(overrides: Partial<Evento> = {}): Evento {
     ticket_imagen_url: null,
     precio: 0,
     estado: 'publicado',
+    tiene_catering: true,
+    tiene_estacionamiento: false,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
@@ -288,6 +294,17 @@ describe('CateringService', () => {
       await expect(
         service.create(buildUsuario('organizer'), 'no-existe', dto),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(cateringRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('lanza ConflictException si el evento no tiene catering habilitado', async () => {
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ tiene_catering: false }),
+      );
+
+      await expect(
+        service.create(buildUsuario('organizer'), buildEvento().id, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(cateringRepo.create).not.toHaveBeenCalled();
     });
   });

@@ -4,6 +4,7 @@ import {
   MaxLength,
   IsOptional,
   IsInt,
+  IsUUID,
   Min,
   IsNumber,
   IsIn,
@@ -18,6 +19,10 @@ export const ESTACIONAMIENTO_ESTADOS: EstacionamientoEstado[] = [
 ];
 
 export class CreateEstacionamientoDto {
+  // Ancla el estacionamiento a un evento concreto (igual que catering).
+  @IsUUID('4', { message: 'evento_id invalido' })
+  evento_id: string;
+
   @IsString({ message: 'nombre invalido' })
   @IsNotEmpty({ message: 'nombre invalido' })
   @MaxLength(120, { message: 'nombre invalido' })

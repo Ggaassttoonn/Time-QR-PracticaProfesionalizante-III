@@ -39,6 +39,8 @@ function buildEvento(overrides: Partial<Evento> = {}): Evento {
     ticket_imagen_url: null,
     precio: 0,
     estado: 'borrador',
+    tiene_catering: false,
+    tiene_estacionamiento: false,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
@@ -164,6 +166,37 @@ describe('EventosService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(repo.create).not.toHaveBeenCalled();
     });
+
+    it('permite al admin habilitar catering y estacionamiento al crear', async () => {
+      repo.create.mockResolvedValue(buildEvento());
+
+      await service.create(buildUsuario('admin', ADMIN_ID), {
+        ...CREATE_VALIDO,
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
+
+      expect(repo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tiene_catering: true,
+          tiene_estacionamiento: true,
+        }),
+      );
+    });
+
+    it('ignora los flags de catering/estacionamiento si los envia un organizer', async () => {
+      repo.create.mockResolvedValue(buildEvento());
+
+      await service.create(buildUsuario('organizer'), {
+        ...CREATE_VALIDO,
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
+
+      const llamado = repo.create.mock.calls[0][0];
+      expect(llamado.tiene_catering).toBeUndefined();
+      expect(llamado.tiene_estacionamiento).toBeUndefined();
+    });
   });
 
   describe('getById', () => {
@@ -279,6 +312,36 @@ describe('EventosService', () => {
         service.update(buildUsuario('organizer'), 'e1', { nombre: 'X' }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it('permite al admin habilitar catering y estacionamiento', async () => {
+      repo.findById.mockResolvedValue(buildEvento());
+      repo.update.mockResolvedValue(
+        buildEvento({ tiene_catering: true, tiene_estacionamiento: true }),
+      );
+
+      await service.update(buildUsuario('admin', ADMIN_ID), 'e1', {
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
+
+      expect(repo.update).toHaveBeenCalledWith('e1', {
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
+    });
+
+    it('ignora el intento de un organizer de habilitar catering/estacionamiento', async () => {
+      repo.findById.mockResolvedValue(buildEvento());
+      repo.update.mockResolvedValue(buildEvento());
+
+      await service.update(buildUsuario('organizer'), 'e1', {
+        nombre: 'Nuevo nombre',
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
+
+      expect(repo.update).toHaveBeenCalledWith('e1', { nombre: 'Nuevo nombre' });
     });
   });
 

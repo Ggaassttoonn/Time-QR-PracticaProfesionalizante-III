@@ -38,6 +38,8 @@ export type Evento = {
   ticket_imagen_url: string | null;
   precio: string | number;
   estado: EventoEstado;
+  tiene_catering: boolean;
+  tiene_estacionamiento: boolean;
   created_at: Date;
   updated_at: Date;
 };
@@ -56,6 +58,7 @@ export type Catering = {
 
 export type Estacionamiento = {
   id: string;
+  evento_id: string | null;
   nombre: string;
   lugar: string;
   capacidad: number;

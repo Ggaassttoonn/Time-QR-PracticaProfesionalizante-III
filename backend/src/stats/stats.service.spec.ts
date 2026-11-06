@@ -34,6 +34,8 @@ function buildEvento(): Evento {
     ticket_imagen_url: null,
     precio: 0,
     estado: 'publicado',
+    tiene_catering: false,
+    tiene_estacionamiento: false,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
   };

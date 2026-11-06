@@ -189,12 +189,17 @@ export async function validarCateringQr(id) {
   return apiRequest(`/catering/${id}/validar-qr`, { method: 'POST' })
 }
 
-export async function listEstacionamientos({ estado, search } = {}) {
+export async function listEstacionamientos({ estado, search, eventoId } = {}) {
   const params = new URLSearchParams()
   if (estado) params.set('estado', estado)
   if (search) params.set('search', search)
+  if (eventoId) params.set('evento_id', eventoId)
   const qs = params.toString()
   return apiRequest(`/estacionamientos${qs ? `?${qs}` : ''}`)
+}
+
+export async function listEstacionamientosByEvento(eventoId) {
+  return apiRequest(`/eventos/${eventoId}/estacionamientos`)
 }
 
 export async function createEstacionamiento(payload) {

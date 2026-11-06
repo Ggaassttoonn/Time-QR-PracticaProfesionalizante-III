@@ -2,16 +2,22 @@
 import { Test } from '@nestjs/testing';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { EstacionamientosService } from './estacionamientos.service';
 import { EstacionamientosRepository } from './estacionamientos.repository';
-import { Estacionamiento, Usuario } from '../common/domain.types';
+import { EventosRepository } from '../eventos/eventos.repository';
+import { Estacionamiento, Evento, Usuario } from '../common/domain.types';
 
-function buildUsuario(rol: Usuario['rol']): Usuario {
+const ORGANIZER_ID = 'bbbbbbbb-0000-0000-0000-00000000000b';
+const OTRO_ORGANIZER_ID = 'cccccccc-0000-0000-0000-00000000000c';
+const EVENTO_ID = 'e1111111-0000-0000-0000-000000000001';
+
+function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
   return {
-    id: `${rol}-id-0000-0000-000000000000`,
+    id,
     email: `${rol}@example.com`,
     password_hash: 'hash',
     nombre: 'Usuario',
@@ -22,11 +28,33 @@ function buildUsuario(rol: Usuario['rol']): Usuario {
   };
 }
 
+function buildEvento(overrides: Partial<Evento> = {}): Evento {
+  return {
+    id: EVENTO_ID,
+    organizador_id: ORGANIZER_ID,
+    nombre: 'Evento de prueba',
+    descripcion: null,
+    lugar: 'Aula 1',
+    fecha_hora: new Date('2030-06-01T18:00:00Z'),
+    aforo: 100,
+    imagen_url: null,
+    ticket_imagen_url: null,
+    precio: 0,
+    estado: 'publicado',
+    tiene_catering: false,
+    tiene_estacionamiento: true,
+    created_at: new Date('2026-01-01T00:00:00Z'),
+    updated_at: new Date('2026-01-01T00:00:00Z'),
+    ...overrides,
+  };
+}
+
 function buildEstacionamiento(
   overrides: Partial<Estacionamiento> = {},
 ): Estacionamiento {
   return {
     id: 'e1111111-0000-0000-0000-000000000001',
+    evento_id: EVENTO_ID,
     nombre: 'Playa Norte',
     lugar: 'Av. Principal 123',
     capacidad: 120,
@@ -48,6 +76,7 @@ describe('EstacionamientosService', () => {
     update: jest.Mock;
     remove: jest.Mock;
   };
+  let eventosRepo: { findById: jest.Mock };
 
   beforeEach(async () => {
     repo = {
@@ -57,11 +86,14 @@ describe('EstacionamientosService', () => {
       update: jest.fn(),
       remove: jest.fn(),
     };
+    eventosRepo = { findById: jest.fn() };
+    eventosRepo.findById.mockResolvedValue(buildEvento());
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         EstacionamientosService,
         { provide: EstacionamientosRepository, useValue: repo },
+        { provide: EventosRepository, useValue: eventosRepo },
       ],
     }).compile();
 
@@ -137,6 +169,7 @@ describe('EstacionamientosService', () => {
 
   describe('create', () => {
     const dto = {
+      evento_id: EVENTO_ID,
       nombre: 'Playa Norte',
       lugar: 'Av. Principal 123',
       capacidad: 120,
@@ -149,6 +182,7 @@ describe('EstacionamientosService', () => {
 
       expect(result).toEqual(buildEstacionamiento());
       expect(repo.create).toHaveBeenCalledWith({
+        evento_id: EVENTO_ID,
         nombre: 'Playa Norte',
         lugar: 'Av. Principal 123',
         capacidad: 120,
@@ -161,6 +195,7 @@ describe('EstacionamientosService', () => {
     it('permite a un admin crear con todos los campos', async () => {
       repo.create.mockResolvedValue(buildEstacionamiento());
       const completo = {
+        evento_id: EVENTO_ID,
         nombre: 'Subsuelo Cubierto',
         lugar: 'Nivel -1',
         capacidad: 80,
@@ -185,6 +220,37 @@ describe('EstacionamientosService', () => {
       await expect(
         service.create(buildUsuario('participant'), dto),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('lanza NotFoundException si el evento no existe', async () => {
+      eventosRepo.findById.mockResolvedValue(null);
+
+      await expect(
+        service.create(buildUsuario('organizer'), dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('no permite crear sobre un evento ajeno', async () => {
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ organizador_id: OTRO_ORGANIZER_ID }),
+      );
+
+      await expect(
+        service.create(buildUsuario('organizer'), dto),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('lanza ConflictException si el evento no tiene estacionamiento habilitado', async () => {
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ tiene_estacionamiento: false }),
+      );
+
+      await expect(
+        service.create(buildUsuario('organizer'), dto),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(repo.create).not.toHaveBeenCalled();
     });
 
@@ -290,6 +356,45 @@ describe('EstacionamientosService', () => {
           ocupados: 61,
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it('permite mover la playa a otro evento propio con estacionamiento habilitado', async () => {
+      const OTRO_EVENTO_ID = 'e2222222-0000-0000-0000-000000000002';
+      repo.findById.mockResolvedValue(buildEstacionamiento());
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ id: OTRO_EVENTO_ID }),
+      );
+      repo.update.mockResolvedValue(
+        buildEstacionamiento({ evento_id: OTRO_EVENTO_ID }),
+      );
+
+      await service.update(buildUsuario('organizer'), buildEstacionamiento().id, {
+        evento_id: OTRO_EVENTO_ID,
+      });
+
+      expect(repo.update).toHaveBeenCalledWith(buildEstacionamiento().id, {
+        evento_id: OTRO_EVENTO_ID,
+        nombre: undefined,
+        lugar: undefined,
+        capacidad: undefined,
+        ocupados: undefined,
+        precio: undefined,
+        estado: undefined,
+      });
+    });
+
+    it('rechaza mover la playa a un evento sin estacionamiento habilitado', async () => {
+      repo.findById.mockResolvedValue(buildEstacionamiento());
+      eventosRepo.findById.mockResolvedValue(
+        buildEvento({ tiene_estacionamiento: false }),
+      );
+
+      await expect(
+        service.update(buildUsuario('organizer'), buildEstacionamiento().id, {
+          evento_id: EVENTO_ID,
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(repo.update).not.toHaveBeenCalled();
     });
 

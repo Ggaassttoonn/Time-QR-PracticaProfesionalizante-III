@@ -48,7 +48,10 @@ export class CateringService {
     if (!hasRole(user, 'admin', 'organizer')) {
       throw new ForbiddenException('No autorizado');
     }
-    await this.getEventoParaGestion(user, eventoId);
+    const evento = await this.getEventoParaGestion(user, eventoId);
+    if (!evento.tiene_catering) {
+      throw new ConflictException('Este evento no tiene catering habilitado');
+    }
     return this.cateringRepository.create(eventoId, {
       categoria: dto.categoria,
       nombre: dto.nombre,

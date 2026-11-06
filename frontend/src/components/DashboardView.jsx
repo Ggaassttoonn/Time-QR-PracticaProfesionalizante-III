@@ -234,8 +234,9 @@ function ImageEditModal({ evento, onClose, onSaved }) {
   )
 }
 
-function CreateEventoModal({ onClose, onCreated }) {
-  const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '' })
+function CreateEventoModal({ user, onClose, onCreated }) {
+  const isAdmin = user?.rol === 'admin'
+  const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '', tiene_catering: false, tiene_estacionamiento: false })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [busy, setBusy] = useState(false)
@@ -247,6 +248,10 @@ function CreateEventoModal({ onClose, onCreated }) {
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
+  }
+
+  function setCheckboxField(name) {
+    return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
   async function handleUseCurrentLocation() {
@@ -292,6 +297,12 @@ function CreateEventoModal({ onClose, onCreated }) {
         fecha_hora: new Date(form.fecha_hora).toISOString(),
         entradas_disponibles: Number(form.entradas_disponibles),
         precio: form.precio ? Number(form.precio) : 0,
+        ...(isAdmin
+          ? {
+              tiene_catering: form.tiene_catering,
+              tiene_estacionamiento: form.tiene_estacionamiento,
+            }
+          : {}),
       })
       if (file) {
         try {
@@ -381,6 +392,19 @@ function CreateEventoModal({ onClose, onCreated }) {
           Precio de la entrada (ARS)
           <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} />
         </label>
+
+        {isAdmin && (
+          <div style={{ display: 'grid', gap: 6, margin: '0.5rem 0 1rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} />
+              Habilitar catering para este evento
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} />
+              Habilitar estacionamiento para este evento
+            </label>
+          </div>
+        )}
 
         <label className="event-edit-modal__file-label">
           Imagen
@@ -1245,6 +1269,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       {editTarget && (
         <EditEventoModal
           evento={editTarget}
+          user={user}
           onClose={() => setEditTarget(null)}
           onSaved={() => {
             setEditTarget(null)
@@ -1254,6 +1279,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       )}
       {createOpen && (
         <CreateEventoModal
+          user={user}
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
             setCreateOpen(false)
