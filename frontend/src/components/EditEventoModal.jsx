@@ -183,6 +183,9 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         <label className="event-form-label">
           Nombre del lugar *
           <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
+          <small style={{ display: 'block', opacity: 0.6, marginTop: 4, fontWeight: 400 }}>
+            Es solo una etiqueta (no se usa para el mapa): cargá la dirección arriba para que el mapa ubique el evento.
+          </small>
         </label>
         <label className="event-form-label">
           Fecha y hora

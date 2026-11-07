@@ -559,6 +559,11 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             </select>
           </label>
         )}
+        {eventoId && eventoSeleccionado && (
+          <p className="catering__note" style={{ fontWeight: 600 }}>
+            Evento seleccionado: {eventoSeleccionado.nombre}
+          </p>
+        )}
 
         {requiereSeleccion && (
           <p className="catering__note">

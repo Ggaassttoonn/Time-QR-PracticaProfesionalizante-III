@@ -13,6 +13,7 @@ import EntranceView from './components/EntranceView'
 import CheckoutResultView from './components/CheckoutResultView'
 import QrApproveView from './components/QrApproveView'
 import CommandPalette from './components/CommandPalette'
+import MapModal from './components/MapModal'
 import './components/styles/god.css'
 
 function getEntradaTokenFromPath() {
@@ -263,6 +264,7 @@ function App() {
     <>
       {view}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
+      <MapModal />
       {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'billetera' && route.name !== 'estacionamientos' && route.name !== 'calendario' && (
         <button
           className="kbd-hint"

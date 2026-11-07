@@ -4,13 +4,17 @@ export function googleMapsUrl(texto) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 }
 
+export function eventoMapsQuery(evento) {
+  // El nombre del lugar (ej: "Pizzeria Don Pepe") es solo una etiqueta: no es
+  // una ubicacion real y buscarlo tal cual puede matchear un local con el
+  // mismo nombre en cualquier parte del mundo. Solo la direccion (calle,
+  // altura, GPS) identifica el punto real, asi que si no hay direccion no
+  // hay nada confiable para ubicar.
+  return String(evento?.direccion || '').trim()
+}
+
 export function eventoMapsUrl(evento) {
-  const direccion = String(evento?.direccion || '').trim()
-  const lugar = String(evento?.lugar || '').trim()
-  // La direccion es la ubicacion real (GPS o escrita a mano); el nombre del
-  // lugar es solo una etiqueta y puede coincidir con un pais/ciudad famosa,
-  // asi que si hay direccion se usa solo esa para no desviar la busqueda.
-  return googleMapsUrl(direccion || lugar)
+  return googleMapsUrl(eventoMapsQuery(evento))
 }
 
 function getCurrentPosition() {

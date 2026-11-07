@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
 import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada } from '../api/client'
-import { googleMapsUrl } from '../utils/maps'
+import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -113,15 +113,14 @@ function TarjetaDetalleModal({ brand, category, items, onClose, onCancelled }) {
                   )}
                   {item.lugar && (
                     <p style={{ margin: '2px 0', fontSize: 12, color: 'var(--text-soft)' }}>
-                      <a
-                        href={googleMapsUrl(item.lugar)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: 'inherit' }}
-                        title="Ver en Google Maps"
+                      <button
+                        type="button"
+                        onClick={() => openMapModal(item.lugar)}
+                        style={{ color: 'inherit', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                        title="Ver mapa"
                       >
                         {item.lugar}
-                      </a>
+                      </button>
                     </p>
                   )}
                   {item.status && (

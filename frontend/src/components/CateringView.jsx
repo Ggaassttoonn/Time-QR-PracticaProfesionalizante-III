@@ -140,7 +140,6 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
   const [items, setItems] = useState([])
   const [eventos, setEventos] = useState([])
-  const [eventoId, setEventoId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedQrItem, setSelectedQrItem] = useState(null)
@@ -169,10 +168,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
     load()
   }, [load])
 
-  const eventoSeleccionado = eventos.find((ev) => ev.id === eventoId) || null
-  const sinCateringHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_catering
-  const itemsFiltrados = eventoId ? items.filter((item) => item.evento_id === eventoId) : items
-  const requiereSeleccion = eventos.length > 0 && !eventoId
+
 
   const categorias = [...new Set(items.map((item) => item.categoria))].sort()
   const eventosConCatering = new Set(items.map((item) => item.evento_id)).size
@@ -227,42 +223,20 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           ))}
         </div>
 
-        {!loading && eventos.length > 0 && (
-          <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem' }}>
-            Filtrar por evento
-            <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
-              <option value="">Todos los eventos</option>
-              {eventos.map((ev) => (
-                <option key={ev.id} value={ev.id}>{ev.nombre}</option>
-              ))}
-            </select>
-          </label>
-        )}
+
 
         {loading && <p className="catering__note">Cargando catalogo…</p>}
         {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
-        {!loading && !error && requiereSeleccion && (
-          <p className="catering__note">
-            Selecciona un evento para ver su catering.
-          </p>
-        )}
-
-        {!loading && !error && !requiereSeleccion && sinCateringHabilitado && (
-          <p className="catering__note">
-            Este evento no tiene catering habilitado.
-          </p>
-        )}
-
-        {!loading && !error && !requiereSeleccion && !sinCateringHabilitado && itemsFiltrados.length === 0 && (
+        {!loading && !error && items.length === 0 && (
           <p className="catering__note">
             Todavia no hay catering cargado.
           </p>
         )}
 
-        {!loading && !error && !requiereSeleccion && !sinCateringHabilitado && itemsFiltrados.length > 0 && (
+        {!loading && !error && items.length > 0 && (
           <div className="catering__grid">
-            {itemsFiltrados.map((item) => (
+            {items.map((item) => (
               <article
                 key={item.id}
                 className={`catering__card${item.activo ? '' : ' catering__card--inactive'}`}
@@ -277,6 +251,10 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <span className="catering__tag">{item.categoria}</span>
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>
+                {(() => {
+                  const ev = eventos.find((e) => e.id === item.evento_id)
+                  return ev ? <p className="catering__event" style={{ fontSize: 12, color: 'var(--text-soft)', margin: '4px 0' }}>Evento: {ev.nombre}</p> : null
+                })()}
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
                 <div className="catering__actions">

@@ -58,7 +58,10 @@ export async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => null)
 
   if (!res.ok) {
-    const message = data?.error || `Error ${res.status}`
+    const message =
+      res.status === 502
+        ? 'El servidor no respondió correctamente (502). Reintentá en unos segundos.'
+        : data?.error || `Error ${res.status}`
     const error = new Error(message)
     // Permite al caller distinguir 401/403/404/409, no solo mostrar message.
     error.status = res.status
@@ -132,6 +135,10 @@ export async function obtenerPago(pagoId) {
 
 export async function fetchBilletera() {
   return apiRequest('/billetera')
+}
+
+export async function geocodeDireccion(query) {
+  return apiRequest(`/geo/search?q=${encodeURIComponent(query)}`)
 }
 
 export async function fetchEntradaByToken(token) {

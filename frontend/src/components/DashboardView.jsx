@@ -7,7 +7,8 @@ import EditEventoModal from './EditEventoModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
-import { obtenerDireccionActual, eventoMapsUrl } from '../utils/maps'
+import { obtenerDireccionActual, eventoMapsQuery } from '../utils/maps'
+import { openMapModal } from '../utils/mapModalStore'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import './styles/dashboard.css'
@@ -379,6 +380,9 @@ function CreateEventoModal({ user, onClose, onCreated }) {
         <label className="event-form-label">
           Nombre del lugar *
           <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
+          <small style={{ display: 'block', opacity: 0.6, marginTop: 4, fontWeight: 400 }}>
+            Es solo una etiqueta (no se usa para el mapa): cargá la dirección arriba para que el mapa ubique el evento.
+          </small>
         </label>
         <label className="event-form-label">
           Fecha y hora *
@@ -1143,13 +1147,14 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                     </div>
                     <p className="event-ticket__location">
                       {item.desc && item.desc !== 'Lugar por confirmar' ? (
-                        <a
-                          href={eventoMapsUrl({ lugar: item.desc, direccion: item.direccion })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ color: 'inherit', textDecoration: 'underline' }}
-                          title="Ver en Google Maps"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openMapModal(eventoMapsQuery({ lugar: item.desc, direccion: item.direccion }), item.desc)
+                          }}
+                          style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                          title="Ver mapa"
                         >
                             <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.12)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
                               <span className="pin"><span className="inner-circle"></span></span>
@@ -1159,7 +1164,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                               </span>
                             </span>
                             {item.desc}
-                          </a>
+                          </button>
                       ) : (
                         item.desc
                       )}

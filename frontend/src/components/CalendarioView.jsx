@@ -4,7 +4,8 @@ import EventPreviewPanel from './EventPreviewPanel'
 import CheckoutModal from './CheckoutModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
-import { eventoMapsUrl } from '../utils/maps'
+import { eventoMapsQuery } from '../utils/maps'
+import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
 import './styles/god.css'
 
@@ -641,16 +642,17 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                     <h3 className="cal-unfold-card__title">{card.nombre}</h3>
                     <p className="cal-unfold-card__place">
                       {card.lugar ? (
-                        <a
-                          href={eventoMapsUrl(card)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          style={{ color: 'inherit' }}
-                          title="Ver en Google Maps"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            openMapModal(eventoMapsQuery(card), card.lugar)
+                          }}
+                          style={{ color: 'inherit', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                          title="Ver mapa"
                         >
                           {card.lugar}
-                        </a>
+                        </button>
                       ) : card.lugar}
                     </p>
                   </footer>
@@ -736,16 +738,17 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                         <span className="cal-acc-card__venue">
                           📍{' '}
                           {card.lugar ? (
-                            <a
-                              href={eventoMapsUrl(card)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ color: 'inherit' }}
-                              title="Ver en Google Maps"
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openMapModal(eventoMapsQuery(card), card.lugar)
+                              }}
+                              style={{ color: 'inherit', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                              title="Ver mapa"
                             >
                               {card.lugar}
-                            </a>
+                            </button>
                           ) : card.lugar}
                         </span>
                         <span className="cal-acc-card__cta">Abrir vista previa →</span>
@@ -867,16 +870,17 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                         <span>Ubicación</span>
                         <strong>
                           {card.lugar ? (
-                            <a
-                              href={eventoMapsUrl(card)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ color: 'inherit' }}
-                              title="Ver en Google Maps"
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openMapModal(eventoMapsQuery(card), card.lugar)
+                              }}
+                              style={{ color: 'inherit', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                              title="Ver mapa"
                             >
                               {card.lugar}
-                            </a>
+                            </button>
                           ) : card.lugar}
                         </strong>
                       </div>

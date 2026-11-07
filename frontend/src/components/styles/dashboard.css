@@ -2103,6 +2103,27 @@
   padding-top: 8rem;
 }
 
+.catering--empty {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dash-wrap--fit {
+  height: 100vh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dash-wrap--fit .catering--page {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 2rem;
+  padding-bottom: 1.5rem;
+}
+
 .catering__stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2135,6 +2156,42 @@
   margin: 2.4rem 0 0;
   color: var(--text-soft);
   font-size: 0.8rem;
+}
+
+.catering__empty-state {
+  position: relative;
+  width: 100%;
+  height: min(70vh, 640px);
+  margin: 2.4rem 0 0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.catering--empty .catering__empty-state {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.catering__empty-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catering__empty-state .catering__note {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 /* — Formulario del modal de alta — */

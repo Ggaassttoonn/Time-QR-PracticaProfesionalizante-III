@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { createEntrada, crearPago, uploadEventoTicketImagen } from '../api/client'
-import { eventoMapsUrl } from '../utils/maps'
+import { eventoMapsQuery } from '../utils/maps'
+import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
 import './styles/repeating.css'
 
@@ -325,16 +326,15 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                 <div className="lolla-field">
                   <span>LUGAR:</span>
                   {evento?.lugar ? (
-                    <a
+                    <button
+                      type="button"
                       className="lolla-lugar"
-                      href={eventoMapsUrl(evento)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: 'inherit', textDecoration: 'underline' }}
-                      title="Ver en Google Maps"
+                      onClick={() => openMapModal(eventoMapsQuery(evento), evento.lugar)}
+                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                      title="Ver mapa"
                     >
                       {lugar}
-                    </a>
+                    </button>
                   ) : (
                     <b className="lolla-lugar">{lugar}</b>
                   )}
@@ -406,10 +406,9 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
               <div className="lolla-access">ACCESS</div>
             </div>
             {evento?.lugar && (
-              <a
-                href={eventoMapsUrl(evento)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => openMapModal(eventoMapsQuery(evento), evento.lugar)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -425,11 +424,12 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                   fontWeight: 700,
                   letterSpacing: '0.03em',
                   textTransform: 'uppercase',
-                  textDecoration: 'none',
+                  cursor: 'pointer',
+                  width: '100%',
                 }}
               >
-                📍 Ver ubicación en Google Maps
-              </a>
+                📍 Ver ubicación en el mapa
+              </button>
             )}
             <div className="lolla-footer">
               {canEmit ? (

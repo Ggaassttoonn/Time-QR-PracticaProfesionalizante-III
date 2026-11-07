@@ -3,7 +3,8 @@ import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { fetchEntradaByToken, usarEntrada, expirarEntrada } from '../api/client'
-import { eventoMapsUrl } from '../utils/maps'
+import { eventoMapsQuery } from '../utils/maps'
+import { openMapModal } from '../utils/mapModalStore'
 import './styles/entrance.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -119,7 +120,8 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
 
   // Fallback ante estados nuevos del backend que no estén mapeados.
   const current = copy[status] ?? copy.error
-  const mapsUrl = eventoMapsUrl({ lugar: entrada?.eventLugar, direccion: entrada?.eventDireccion })
+  const mapsQuery = eventoMapsQuery({ direccion: entrada?.eventDireccion })
+  const mapsLabel = entrada?.eventLugar || ''
 
   return (
     <main className="welcome glass-welcome">
@@ -154,20 +156,19 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
           {status === 'valida' ? '✓' : '!'}
         </span>
         <h1>{current.title}</h1>
-        <p style={{ marginBottom: entrada && mapsUrl ? 6 : 16 }}>
+        <p style={{ marginBottom: entrada && mapsLabel ? 6 : 16 }}>
           {entrada ? entrada.eventName : 'Escaneá este código contra una entrada real.'}
         </p>
 
-        {entrada && mapsUrl && (
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+        {entrada && mapsLabel && (
+          <button
+            type="button"
+            onClick={() => openMapModal(mapsQuery, mapsLabel)}
             className="btn-glass"
-            style={{ display: 'inline-block', padding: '6px 14px', fontSize: 12.5, marginBottom: 16, textDecoration: 'none' }}
+            style={{ display: 'inline-block', padding: '6px 14px', fontSize: 12.5, marginBottom: 16, cursor: 'pointer' }}
           >
-            📍 {entrada.eventLugar || 'Ver ubicación'} · Abrir en Google Maps
-          </a>
+            📍 {mapsLabel} · Ver mapa
+          </button>
         )}
 
         {entrada && qr && (
