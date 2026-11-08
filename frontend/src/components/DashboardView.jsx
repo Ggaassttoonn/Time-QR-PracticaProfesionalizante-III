@@ -430,6 +430,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const ripRef = useRef(null)
   const apiRef = useRef(null)
   const gridRef = useRef(null)
+  const autoOpenedPreviewRef = useRef(false)
   const panelTicketFileRef = useRef(null)
   const currentPanelEventoIdRef = useRef(null)
   const ticketRequestIdRef = useRef(0)
@@ -444,7 +445,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [deleting, setDeleting] = useState(false)
   const [publishingId, setPublishingId] = useState(null)
   const [publishError, setPublishError] = useState('')
+  const [previewItem, setPreviewItem] = useState(null)
   const [checkoutEvento, setCheckoutEvento] = useState(null)
+  const [checkoutReturnItem, setCheckoutReturnItem] = useState(null)
   const [checkoutQr, setCheckoutQr] = useState(null)
   const [checkoutPago, setCheckoutPago] = useState(null)
   const [checkoutBusy, setCheckoutBusy] = useState(false)
@@ -837,6 +840,51 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
   }, [])
 
+  function openPreview(item) {
+    setPreviewItem(item)
+  }
+
+  function closePreview() {
+    setPreviewItem(null)
+  }
+
+  function handlePreviewPagarTicket(item) {
+    setCheckoutReturnItem(item)
+    closePreview()
+    handleItemClick(null, item)
+  }
+
+  function closeCheckout() {
+    setCheckoutReturnItem(null)
+    setCheckoutEvento(null)
+  }
+
+  function handleCheckoutBack() {
+    setCheckoutEvento(null)
+    setCheckoutReturnItem(null)
+    if (checkoutReturnItem) openPreview(checkoutReturnItem)
+  }
+
+  function buildVolverParams(item) {
+    const params = new URLSearchParams({ volver: '1' })
+    if (item?.id) params.set('evento', item.id)
+    return params.toString()
+  }
+
+  function handlePreviewCatering(item) {
+    closePreview()
+    const path = `/catering?${buildVolverParams(item)}`
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
+  }
+
+  function handlePreviewEstacionamiento(item) {
+    closePreview()
+    const path = `/estacionamientos?${buildVolverParams(item)}`
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
+  }
+
   const handleItemClick = (e, passedItem) => {
     const el = passedItem ? null : e?.currentTarget
     const id = passedItem?.id || (el?.getAttribute('data-evento-id') ?? '')
@@ -1009,6 +1057,23 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     ? allItems.filter((item) => normalizeText(item.title).includes(search))
     : allItems
 
+  const previewEventoFull = previewItem?.id ? eventos.find((ev) => String(ev.id) === String(previewItem.id)) : null
+  const previewPrecio = previewEventoFull ? Number(previewEventoFull.precio || 0) : 0
+  const previewTieneUbicacion = Boolean(previewItem?.desc) && previewItem.desc !== 'Lugar por confirmar'
+
+  // Al volver desde Catering/Estacionamientos con ?evento=<id> (botón "Volver al
+  // panel del evento"), reabrimos la vista previa de ese mismo evento.
+  useEffect(() => {
+    if (autoOpenedPreviewRef.current) return
+    if (!eventos.length) return
+    const eventoId = new URLSearchParams(window.location.search).get('evento')
+    if (!eventoId) return
+    autoOpenedPreviewRef.current = true
+    const match = allItems.find((item) => String(item.id) === eventoId)
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (match) openPreview(match)
+  }, [eventos, allItems])
+
   useEffect(() => {
     const el = gridRef.current
     if (!el) return
@@ -1084,7 +1149,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 aria-labelledby={`shane-cap-${i}`}
                 data-evento-id={item.id ?? ''}
               >
-                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})`, cursor: 'pointer' }} onClick={(e) => handleItemClick(e, item)} />
+                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})`, cursor: 'pointer' }} onClick={() => openPreview(item)} />
                 {canEdit && item.id && canManage(item.ownerId) && (
                   <div className="event-item-actions">
                     {item.estado === 'borrador' && (
@@ -1146,28 +1211,14 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                       <h3>{item.title}</h3>
                     </div>
                     <p className="event-ticket__location">
-                      {item.desc && item.desc !== 'Lugar por confirmar' ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            openMapModal(eventoMapsQuery({ lugar: item.desc, direccion: item.direccion }), item.desc)
-                          }}
-                          style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
-                          title="Ver mapa"
-                        >
-                            <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.12)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
-                              <span className="pin"><span className="inner-circle"></span></span>
-                              <span className="base-shadow">
-                                <span className="ring outer"></span>
-                                <span className="ring inner"></span>
-                              </span>
-                            </span>
-                            {item.desc}
-                          </button>
-                      ) : (
-                        item.desc
-                      )}
+                      <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.12)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
+                        <span className="pin"><span className="inner-circle"></span></span>
+                        <span className="base-shadow">
+                          <span className="ring outer"></span>
+                          <span className="ring inner"></span>
+                        </span>
+                      </span>
+                      {item.desc}
                     </p>
                   </div>
                   <p className="event-ticket__description" style={{ fontSize: 14 }}>{item.description}</p>
@@ -1189,6 +1240,18 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                         {item.entradas_disponibles ? `${item.entradas_disponibles}` : 'General'}
                       </span>
                     </div>
+                  </div>
+                  <div className="event-ticket__preview-cta">
+                    <button
+                      type="button"
+                      className="event-preview-btn"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openPreview(item)
+                      }}
+                    >
+                      Vista previa →
+                    </button>
                   </div>
                 </figcaption>
                 <div className="event-ticket__barcode" aria-hidden="true">
@@ -1271,6 +1334,52 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
           </div>
         </figcaption>
       </figure>
+      {previewItem && (
+        <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`Vista previa de ${previewItem.title}`} onClick={closePreview}>
+          <div className="event-edit-modal__card event-preview-modal__card" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="event-edit-modal__close" onClick={closePreview} aria-label="Cerrar vista previa">✕</button>
+            <div
+              className="event-preview-modal__media"
+              style={{ backgroundImage: `url(${previewItem.img})` }}
+            />
+            <h3 className="event-edit-modal__title">{previewItem.title}</h3>
+            <p className="event-edit-modal__name">
+              {previewItem.day !== '—' ? `${previewItem.day} de ${previewItem.month} de ${previewItem.year} · ` : ''}
+              {previewTieneUbicacion ? (
+                <button
+                  type="button"
+                  onClick={() => openMapModal(eventoMapsQuery({ lugar: previewItem.desc, direccion: previewItem.direccion }), previewItem.desc)}
+                  style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                  title="Ver mapa"
+                >
+                  📍 {previewItem.desc}
+                </button>
+              ) : (
+                previewItem.desc
+              )}
+            </p>
+            {previewPrecio > 0 && (
+              <p className="event-edit-modal__name" style={{ margin: '-0.5rem 0 1rem' }}>
+                Precio de la entrada: {formatPrecioEvento(previewPrecio)}
+              </p>
+            )}
+            <div className="event-preview-categories">
+              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewPagarTicket(previewItem)}>
+                <span className="event-preview-cat-btn__icon" aria-hidden="true">🎫</span>
+                <span>Pagar ticket</span>
+              </button>
+              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewCatering(previewItem)}>
+                <span className="event-preview-cat-btn__icon" aria-hidden="true">🍽️</span>
+                <span>Catering</span>
+              </button>
+              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewEstacionamiento(previewItem)}>
+                <span className="event-preview-cat-btn__icon" aria-hidden="true">🚗</span>
+                <span>Estacionamiento</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {editTarget && (
         <EditEventoModal
           evento={editTarget}
@@ -1295,7 +1404,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       {checkoutEvento && (
         <CheckoutModal
           open={true}
-          onClose={() => setCheckoutEvento(null)}
+          onClose={closeCheckout}
+          onBack={checkoutReturnItem ? handleCheckoutBack : undefined}
           evento={checkoutEvento}
         />
       )}

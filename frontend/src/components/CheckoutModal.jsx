@@ -16,7 +16,7 @@ const CARDS = [
 
 const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || "";
 
-export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
+export default function CheckoutModal({ open, onClose, onBack, evento, item, onPay }) {
   const resolvedItem = item || (evento ? { nombre: evento.nombre, precio: evento.precio } : null);
   const precio = Number(resolvedItem?.precio || 0);
   const esGratuita = Boolean(evento) && !(precio > 0);
@@ -248,7 +248,17 @@ export default function CheckoutModal({ open, onClose, evento, item, onPay }) {
       >
         {/* Header */}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Volver a la vista previa"
+              title="Volver a la vista previa"
+              style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#a3a3a3", cursor: "pointer", fontSize: 20, padding: 0, marginBottom: 4 }}
+            >
+              ←
+            </button>
+          )}
           <h1 style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", color: "#e5e5e5", margin: 0 }}>Elegí un medio de pago</h1>
           {resolvedItem && (
             <div style={{ fontSize: 13, color: "#a3a3a3", marginTop: 4 }}>

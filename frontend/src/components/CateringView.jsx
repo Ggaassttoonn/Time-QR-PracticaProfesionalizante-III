@@ -132,6 +132,9 @@ function CateringQrModal({ item, canValidate, onClose, onValidated }) {
 
 export default function CateringView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
+  const paramsVolver = new URLSearchParams(window.location.search)
+  const mostrarVolver = paramsVolver.get('volver') === '1'
+  const eventoIdVolver = paramsVolver.get('evento') || ''
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
     label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
@@ -193,6 +196,19 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
         onNavigate={onNavigate}
         actions={
           <>
+            {mostrarVolver && (
+              <button
+                type="button"
+                className="btn-glass event-preview-back-btn"
+                onClick={() => {
+                  const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
+                  if (onNavigate) onNavigate(path)
+                  else window.location.assign(path)
+                }}
+              >
+                ← Volver a eventos
+              </button>
+            )}
             {theme && (
               <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
@@ -208,6 +224,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
         }
       />
 
+      {mostrarVolver && (
       <section className="catering catering--page" aria-label="Catalogo de catering">
         <div className="catering__head">
           <h2 className="catering__title">Catering</h2>
@@ -278,6 +295,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           </div>
         )}
       </section>
+      )}
 
       {selectedQrItem && (
         <CateringQrModal

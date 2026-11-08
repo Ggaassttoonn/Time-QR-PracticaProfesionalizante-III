@@ -210,9 +210,12 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
+  const paramsVolver = new URLSearchParams(window.location.search)
+  const mostrarVolver = paramsVolver.get('volver') === '1'
+  const eventoIdVolver = paramsVolver.get('evento') || ''
   const [items, setItems] = useState(loadInitial)
   const [eventos, setEventos] = useState([])
-  const [eventoId, setEventoId] = useState('')
+  const [eventoId, setEventoId] = useState(eventoIdVolver)
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
@@ -527,6 +530,19 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         onNavigate={onNavigate}
         actions={
           <>
+            {mostrarVolver && (
+              <button
+                type="button"
+                className="btn-glass event-preview-back-btn"
+                onClick={() => {
+                  const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
+                  if (onNavigate) onNavigate(path)
+                  else window.location.assign(path)
+                }}
+              >
+                ← Volver a eventos
+              </button>
+            )}
             {theme && (
               <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
@@ -542,6 +558,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         }
       />
 
+      {mostrarVolver && (
       <section className="catering catering--page" aria-label="Estacionamientos">
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
@@ -711,6 +728,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
         {/* Tarjetas de playa eliminadas a pedido del usuario */}
       </section>
+      )}
 
       {selectedQrPlaya && (
         <EstacionamientoQrModal

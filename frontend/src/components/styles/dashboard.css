@@ -4769,6 +4769,88 @@ button.cal-event-row:focus-visible {
   }
 }
 
+/* — Botón "Vista previa" en la tarjeta de evento — */
+.event-ticket__preview-cta {
+  margin-top: 14px;
+}
+
+.event-preview-btn {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.event-preview-btn:hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+/* — Botón "Volver al panel del evento" en Catering/Estacionamientos — */
+.event-preview-back-btn {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* — Modal "Vista previa" del evento (pagar ticket / catering / estacionamiento) — */
+.event-preview-modal__card {
+  max-width: 440px;
+}
+
+.event-preview-modal__media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--panel-bg);
+  background-size: cover;
+  background-position: center;
+  margin-bottom: 1rem;
+}
+
+.event-preview-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.event-preview-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.event-preview-cat-btn:hover {
+  background: var(--accent);
+  color: var(--bg);
+  transform: translateY(-1px);
+}
+
+.event-preview-cat-btn__icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
 /* ============================================================
    CALENDARIO · PARALLAX SCROLLING + STACKED CARDS + STORYTELLING
    Inspirado en huymai.co:

@@ -116,7 +116,18 @@ export default function MapModal() {
     >
       <div className="map-modal" onClick={(e) => e.stopPropagation()}>
         <div className="map-modal__header">
-          <span className="map-modal__title">📍 {state.label}</span>
+          <div className="map-modal__title-group">
+            <button
+              type="button"
+              className="map-modal__back"
+              onClick={closeMapModal}
+              aria-label="Volver a la vista previa"
+              title="Volver"
+            >
+              ←
+            </button>
+            <span className="map-modal__title">📍 {state.label}</span>
+          </div>
           <div className="map-modal__actions">
             <a
               href={googleMapsUrl(externalQuery)}
