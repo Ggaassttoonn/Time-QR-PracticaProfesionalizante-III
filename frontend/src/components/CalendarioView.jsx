@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
 import EventPreviewPanel from './EventPreviewPanel'
 import CheckoutModal from './CheckoutModal'
+import EventServicesCards from './EventServicesCards'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
 import './styles/god.css'
+import './styles/modal-bass.css'
 
 const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
@@ -147,17 +149,58 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
   const [imgBusy, setImgBusy] = useState(false)
   const [imgTarget, setImgTarget] = useState(null)
   const fileRef = useRef(null)
-  // Vista previa de un evento con el efecto del dashboard (panel + movers).
-  const [preview, setPreview] = useState(null)
+  // Vista previa de un evento (modal nuevo, igual que en Eventos).
+  const [previewItem, setPreviewItem] = useState(null)
   const [checkoutEv, setCheckoutEv] = useState(null)
+  const previewPrecio = previewItem ? Number(previewItem.precio || 0) : 0
 
-  function openPreview(ev, sourceEl) {
+  useEffect(() => {
+    if (!previewItem && !checkoutEv) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [previewItem, checkoutEv])
+
+  function openPreview(ev) {
     if (!ev) return
-    setPreview({
-      ev,
-      imagen: ev.imagen_url || SHANE_IMAGES[(Number(ev.id) || 0) % SHANE_IMAGES.length],
-      sourceEl,
+    const d = parseLocal(ev.fecha_hora)
+    setPreviewItem({
+      id: ev.id,
+      title: ev.nombre,
+      img: ev.imagen_url || SHANE_IMAGES[(Number(ev.id) || 0) % SHANE_IMAGES.length],
+      day: d ? d.getDate() : '—',
+      month: d ? d.toLocaleDateString('es-AR', { month: 'long' }) : '',
+      year: d ? d.getFullYear() : '',
+      desc: ev.lugar || 'Lugar por confirmar',
+      direccion: ev.direccion || '',
+      description: ev.descripcion || '',
+      precio: Number(ev.precio || 0),
+      raw: ev,
     })
+  }
+  function closePreview() {
+    setPreviewItem(null)
+  }
+  function closeCheckout() {
+    setCheckoutEv(null)
+  }
+  function handlePreviewPagarTicket(item) {
+    closePreview()
+    if (item?.raw) setCheckoutEv(item.raw)
+  }
+  function handlePreviewCatering(item) {
+    closePreview()
+    const path = `/catering?evento=${item?.id || ''}`
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
+  }
+  function handlePreviewEstacionamiento(item) {
+    closePreview()
+    const path = `/estacionamientos?evento=${item?.id || ''}`
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
   }
 
   useEffect(() => {
@@ -520,7 +563,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
   function focusDayOnGrid(dayKeyValue, evToPreview, sourceEl) {
     setSelected(dayKeyValue)
     if (evToPreview) {
-      openPreview(evToPreview, sourceEl)
+      openPreview(evToPreview)
     } else {
       calGridSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -780,9 +823,9 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
                 <button
                   key={cell.key}
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
                     setSelected(cell.key)
-                    if (evs[0]) setCheckoutEv(evs[0])
+                    if (evs[0]) openPreview(evs[0], e.currentTarget)
                   }}
                   style={{
                     minHeight: 72,
@@ -920,23 +963,75 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
 
       </section>
 
-      {preview && (
-        <EventPreviewPanel
-          key={preview.ev.id}
-          evento={preview.ev}
-          imagen={preview.imagen}
-          sourceEl={preview.sourceEl}
-          user={user}
-          onNavigate={onNavigate}
-          onClose={() => setPreview(null)}
-        />
+      {previewItem && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Vista previa de ${previewItem.title}`} onClick={closePreview}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ overflow: 'visible' }}>
+            <span className="modal-clip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#c7c7c7" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </span>
+            <button className="modal-close" aria-label="Cerrar modal" onClick={closePreview}>&times;</button>
+            <div style={{ maxHeight: '85vh', overflowY: 'auto', paddingRight: '0.25rem', overscrollBehavior: 'contain' }}>
+            <div className="modal-header">
+              <h2 className="modal-title">{previewItem.title}</h2>
+              <div className="modal-subtitle">
+                <p className="tagline">NOT A CLUB. A FREQUENCY.</p>
+                <p className="details">
+                  {previewItem.day !== '—' ? `${previewItem.day} de ${previewItem.month} de ${previewItem.year} · ` : ''}
+                  {previewItem.desc && previewItem.desc !== 'Lugar por confirmar' ? (
+                    <button
+                      type="button"
+                      onClick={() => openMapModal(eventoMapsQuery({ lugar: previewItem.desc, direccion: previewItem.direccion }), previewItem.desc)}
+                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                      title="Ver mapa"
+                    >
+                      📍 {previewItem.desc}
+                    </button>
+                  ) : (
+                    previewItem.desc
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="modal-image-wrapper">
+              <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
+            </div>
+            {previewPrecio > 0 && (
+              <p className="event-edit-modal__name" style={{ margin: '0 0 1rem' }}>
+                Precio de la entrada: ${previewPrecio.toLocaleString('es-AR')}
+              </p>
+            )}
+            <EventServicesCards
+              onTicket={() => handlePreviewPagarTicket(previewItem)}
+              onCatering={() => handlePreviewCatering(previewItem)}
+              onParking={() => handlePreviewEstacionamiento(previewItem)}
+            />
+            <div className="modal-footer">
+              <div className="footer-left">
+                <h3 className="modal-footer-title">
+                  {previewItem.description ? previewItem.description : (<>CLOSE<br />WHEN THE<br />BASS FADES</>)}
+                </h3>
+              </div>
+              {!previewItem.description && (
+                <div className="footer-right">
+                  <span className="brand-logo">BASS</span>
+                  <p className="quote">WE DON'T DO VIP – WE DO BPM</p>
+                </div>
+              )}
+            </div>
+            </div>
+          </div>
+        </div>
       )}
 
       <CheckoutModal
         open={Boolean(checkoutEv)}
-        onClose={() => setCheckoutEv(null)}
+        onClose={closeCheckout}
         evento={checkoutEv}
       />
+
+
     </main>
   )
 }

@@ -11,10 +11,12 @@ import { obtenerDireccionActual, eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
 import CheckoutModal from './CheckoutModal'
+import EventServicesCards from './EventServicesCards'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
 import './styles/repeating.css'
+import './styles/modal-bass.css'
 
 const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
@@ -434,6 +436,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const panelTicketFileRef = useRef(null)
   const currentPanelEventoIdRef = useRef(null)
   const ticketRequestIdRef = useRef(0)
+  const lenisRef = useRef(null)
   const latestRef = useRef({ eventos, user, onNavigate })
   useEffect(() => {
     latestRef.current = { eventos, user, onNavigate }
@@ -446,6 +449,22 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   const [publishingId, setPublishingId] = useState(null)
   const [publishError, setPublishError] = useState('')
   const [previewItem, setPreviewItem] = useState(null)
+
+  useEffect(() => {
+    if (previewItem) {
+      const prev = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+      // Lenis mueve la pagina con transform aunque el body tenga overflow
+      // hidden, asi que hay que pausarlo mientras el modal esta abierto para
+      // que el scroll dentro del modal no arrastre el dashboard de fondo.
+      lenisRef.current?.stop()
+      return () => {
+        document.body.style.overflow = prev
+        lenisRef.current?.start()
+      }
+    }
+    document.body.style.overflow = ''
+  }, [previewItem])
   const [checkoutEvento, setCheckoutEvento] = useState(null)
   const [checkoutReturnItem, setCheckoutReturnItem] = useState(null)
   const [checkoutQr, setCheckoutQr] = useState(null)
@@ -812,6 +831,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     // allowNestedScroll deja scrollear nativo dentro del panel y de la grilla,
     // en vez de que Lenis se quede con el wheel y mueva la pagina.
     const lenis = new Lenis({ lerp: 0.1, allowNestedScroll: true })
+    lenisRef.current = lenis
     const raf = (time) => lenis.raf(time * 1000)
     gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
@@ -833,6 +853,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       gsap.ticker.remove(raf)
       gsap.ticker.lagSmoothing(500, 33)
       lenis.destroy()
+      lenisRef.current = null
       document.body.style.overflow = ''
       root.classList.remove('loading')
       document.querySelectorAll('.mover').forEach((m) => m.remove())
@@ -1335,47 +1356,69 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         </figcaption>
       </figure>
       {previewItem && (
-        <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`Vista previa de ${previewItem.title}`} onClick={closePreview}>
-          <div className="event-edit-modal__card event-preview-modal__card" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="event-edit-modal__close" onClick={closePreview} aria-label="Cerrar vista previa">✕</button>
-            <div
-              className="event-preview-modal__media"
-              style={{ backgroundImage: `url(${previewItem.img})` }}
-            />
-            <h3 className="event-edit-modal__title">{previewItem.title}</h3>
-            <p className="event-edit-modal__name">
-              {previewItem.day !== '—' ? `${previewItem.day} de ${previewItem.month} de ${previewItem.year} · ` : ''}
-              {previewTieneUbicacion ? (
-                <button
-                  type="button"
-                  onClick={() => openMapModal(eventoMapsQuery({ lugar: previewItem.desc, direccion: previewItem.direccion }), previewItem.desc)}
-                  style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
-                  title="Ver mapa"
-                >
-                  📍 {previewItem.desc}
-                </button>
-              ) : (
-                previewItem.desc
-              )}
-            </p>
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Vista previa de ${previewItem.title}`} onClick={closePreview}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ overflow: 'visible' }}>
+            <span className="modal-clip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#c7c7c7" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </span>
+            <button className="modal-close" aria-label="Cerrar modal" onClick={closePreview}>&times;</button>
+            <div style={{ maxHeight: '85vh', overflowY: 'auto', paddingRight: '0.25rem', overscrollBehavior: 'contain' }}>
+
+            <div className="modal-header">
+              <h2 className="modal-title">{previewItem.title}</h2>
+              <div className="modal-subtitle">
+                <p className="details">
+                  {previewTieneUbicacion ? (
+                    <button
+                      type="button"
+                      onClick={() => openMapModal(eventoMapsQuery({ lugar: previewItem.desc, direccion: previewItem.direccion }), previewItem.desc)}
+                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                      title="Ver mapa"
+                    >
+                      📍 {previewItem.desc}
+                    </button>
+                  ) : (
+                    previewItem.desc
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="modal-image-wrapper">
+              <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
+            </div>
+
             {previewPrecio > 0 && (
-              <p className="event-edit-modal__name" style={{ margin: '-0.5rem 0 1rem' }}>
+              <p className="event-edit-modal__name" style={{ margin: '0 0 1rem' }}>
                 Precio de la entrada: {formatPrecioEvento(previewPrecio)}
               </p>
             )}
-            <div className="event-preview-categories">
-              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewPagarTicket(previewItem)}>
-                <span className="event-preview-cat-btn__icon" aria-hidden="true">🎫</span>
-                <span>Pagar ticket</span>
-              </button>
-              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewCatering(previewItem)}>
-                <span className="event-preview-cat-btn__icon" aria-hidden="true">🍽️</span>
-                <span>Catering</span>
-              </button>
-              <button type="button" className="event-preview-cat-btn" onClick={() => handlePreviewEstacionamiento(previewItem)}>
-                <span className="event-preview-cat-btn__icon" aria-hidden="true">🚗</span>
-                <span>Estacionamiento</span>
-              </button>
+
+            <EventServicesCards
+              onTicket={() => handlePreviewPagarTicket(previewItem)}
+              onCatering={() => handlePreviewCatering(previewItem)}
+              onParking={() => handlePreviewEstacionamiento(previewItem)}
+            />
+
+            <div className="modal-footer">
+              <div className="footer-left">
+                <h3 className="modal-footer-title">
+                  {previewItem.description ? previewItem.description : (<>CLOSE<br />WHEN THE<br />BASS FADES</>)}
+                </h3>
+              </div>
+              {!previewItem.description && (
+                <div className="footer-right">
+                  <span className="brand-logo">BASS</span>
+                  <p className="quote">WE DON'T DO VIP – WE DO BPM</p>
+                  <p className="locations">
+                    * 22 Mercer Street, Basement – NYC<br />
+                    * 17 Rue des Frères Pradignac – Cannes
+                  </p>
+                </div>
+              )}
+            </div>
             </div>
           </div>
         </div>

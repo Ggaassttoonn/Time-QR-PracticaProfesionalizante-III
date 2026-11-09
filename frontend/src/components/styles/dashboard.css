@@ -4778,7 +4778,7 @@ button.cal-event-row:focus-visible {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--text);
   color: var(--bg);
   font-size: 0.8rem;
   font-weight: 700;
