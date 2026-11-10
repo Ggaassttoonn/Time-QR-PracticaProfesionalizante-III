@@ -582,6 +582,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
       <AdminNav
         items={navItems}
         onNavigate={onNavigate}
+        invertLinks
         actions={
           <>
             {onOpenPalette && (

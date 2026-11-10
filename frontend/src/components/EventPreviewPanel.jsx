@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
-import { createEntrada, crearPago, uploadEventoTicketImagen } from '../api/client'
+import { createEntrada, crearPago, obtenerPago, uploadEventoTicketImagen } from '../api/client'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
@@ -80,6 +80,8 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
   const [ticketQr, setTicketQr] = useState(null)
   const [ticketBusy, setTicketBusy] = useState(false)
   const [ticketError, setTicketError] = useState('')
+  const [payWaiting, setPayWaiting] = useState(false)
+  const payPollRef = useRef(null)
   const [ticketImg, setTicketImg] = useState(evento?.ticket_imagen_url || '')
   const [ticketImgBusy, setTicketImgBusy] = useState(false)
   const ticketFileRef = useRef(null)
@@ -91,14 +93,72 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
   const precio = Number(evento?.precio || 0)
   const requierePago = precio > 0 && user?.rol !== 'admin' && user?.rol !== 'organizer'
 
+  function stopPayPoll() {
+    if (payPollRef.current) {
+      clearInterval(payPollRef.current)
+      payPollRef.current = null
+    }
+  }
+
+  // Polling contra el backend (que consulta Mercado Pago) para detectar
+  // apenas se apruebe el pago abierto en la pestaña del checkout.
+  function startPayPoll(pagoId) {
+    stopPayPoll()
+    payPollRef.current = setInterval(async () => {
+      try {
+        const data = await obtenerPago(pagoId)
+        if (data?.pago?.estado === 'aprobado') {
+          stopPayPoll()
+          setPayWaiting(false)
+          if (data?.entrada?.token) {
+            const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token)
+            setTicketQr({ entrada: data.entrada, url, qr: qrDataUrl })
+          }
+        } else if (data?.pago?.estado === 'rechazado') {
+          stopPayPoll()
+          setPayWaiting(false)
+          setTicketError(data?.pago?.detalle || 'El pago fue rechazado por Mercado Pago')
+        }
+      } catch {
+        // reintentar en el proximo tick
+      }
+    }, 3000)
+  }
+
   async function handleEmitTicket() {
     if (!isRealEvento || ticketBusy) return
     setTicketBusy(true)
     setTicketError('')
     try {
       if (requierePago) {
-        const { initPoint } = await crearPago(evento.id)
-        window.location.assign(initPoint)
+        const data = await crearPago(evento.id)
+        if (data?.yaPagado) {
+          if (data?.entrada?.token) {
+            const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token)
+            setTicketQr({ entrada: data.entrada, url, qr: qrDataUrl })
+          } else if (data?.initPoint) {
+            window.location.assign(data.initPoint)
+          }
+          return
+        }
+        if (data?.initPoint && data?.pagoId && data?.preferenceId !== 'sandbox') {
+          // Checkout real de Mercado Pago: abrirlo en pestaña aparte y esperar
+          // la confirmacion por polling, asi el panel queda abierto y la
+          // entrada QR aparece sola en cuanto se aprueba el pago.
+          const popup = window.open(data.initPoint, '_blank')
+          if (!popup) {
+            window.location.assign(data.initPoint)
+            return
+          }
+          setPayWaiting(true)
+          startPayPoll(data.pagoId)
+          return
+        }
+        if (data?.initPoint) {
+          window.location.assign(data.initPoint)
+          return
+        }
+        setTicketError('No se pudo iniciar el pago con Mercado Pago')
         return
       }
       const { entrada } = await createEntrada(evento.id)
@@ -253,6 +313,7 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
       document.body.style.overflow = prevOverflow
       removeMovers()
       panel.classList.remove('is-open')
+      stopPayPoll()
     }
 
     const close = () => {
@@ -437,18 +498,25 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                   type="button"
                   className="lolla-reserva"
                   style={{ border: 'none', cursor: 'pointer' }}
-                  disabled={ticketBusy}
+                  disabled={ticketBusy || payWaiting}
                   onClick={handleEmitTicket}
                 >
                   {ticketBusy
-                    ? (requierePago ? 'REDIRIGIENDO A MERCADO PAGO…' : 'GENERANDO QR…')
-                    : (requierePago ? `★ PAGAR ${formatPrecio(precio)} ★` : '★ OBTENER ENTRADA QR ★')}
+                    ? (requierePago ? 'ABRIENDO MERCADO PAGO…' : 'GENERANDO QR…')
+                    : payWaiting
+                      ? 'ESPERANDO EL PAGO…'
+                      : (requierePago ? `★ PAGAR ${formatPrecio(precio)} ★` : '★ OBTENER ENTRADA QR ★')}
                 </button>
               ) : (
                 <span className="lolla-reserva">★ RESERVA TU ENTRADA ★</span>
               )}
               <span className="lolla-cut">✂</span>
             </div>
+            {payWaiting && !ticketQr && (
+              <p style={{ margin: '6px 0 0', textAlign: 'center', fontSize: 11, color: '#b8ff6a', lineHeight: 1.5 }}>
+                Completá el pago con dinero real en la pestaña de Mercado Pago: tu entrada QR aparece acá sola cuando se apruebe.
+              </p>
+            )}
             {ticketError && (
               <p className="event-edit-modal__error" style={{ textAlign: 'center', margin: '4px 0 0' }}>
                 {ticketError}

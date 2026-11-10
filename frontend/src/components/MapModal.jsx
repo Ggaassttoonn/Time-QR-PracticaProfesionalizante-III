@@ -24,10 +24,19 @@ const pinIcon = L.divIcon({
 export default function MapModal() {
   const [state, setState] = useState(getMapModalState())
   const [status, setStatus] = useState('idle') // idle | loading | ready | error | no-address
+  const [isDark, setIsDark] = useState(() => document.documentElement.getAttribute('data-theme') !== 'light')
   const containerRef = useRef(null)
   const mapRef = useRef(null)
 
   useEffect(() => subscribeMapModal(setState), [])
+
+  useEffect(() => {
+    const update = () => setIsDark(document.documentElement.getAttribute('data-theme') !== 'light')
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!state.open) return
@@ -123,6 +132,7 @@ export default function MapModal() {
               onClick={closeMapModal}
               aria-label="Volver a la vista previa"
               title="Volver"
+              style={{ color: isDark ? '#000' : '#fff', background: isDark ? '#fff' : '#000' }}
             >
               ←
             </button>

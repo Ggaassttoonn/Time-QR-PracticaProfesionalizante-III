@@ -5,6 +5,7 @@ import Confetti from './Confetti'
 import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
+import ServiceEmptyState from './ServiceEmptyState'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -133,8 +134,8 @@ function CateringQrModal({ item, canValidate, onClose, onValidated }) {
 export default function CateringView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
   const paramsVolver = new URLSearchParams(window.location.search)
-  const mostrarVolver = paramsVolver.get('volver') === '1'
   const eventoIdVolver = paramsVolver.get('evento') || ''
+  const mostrarVolver = paramsVolver.get('volver') === '1' || Boolean(eventoIdVolver)
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
     label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
@@ -143,6 +144,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
   const [items, setItems] = useState([])
   const [eventos, setEventos] = useState([])
+  const [eventoId, setEventoId] = useState(eventoIdVolver)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedQrItem, setSelectedQrItem] = useState(null)
@@ -173,11 +175,17 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
 
 
-  const categorias = [...new Set(items.map((item) => item.categoria))].sort()
-  const eventosConCatering = new Set(items.map((item) => item.evento_id)).size
+  const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
+  const sinCateringHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_catering
+  const itemsFiltrados = eventoId
+    ? items.filter((item) => String(item.evento_id) === String(eventoId))
+    : items
+
+  const categorias = [...new Set(itemsFiltrados.map((item) => item.categoria))].sort()
+  const eventosConCatering = new Set(itemsFiltrados.map((item) => item.evento_id)).size
 
   const stats = [
-    { label: 'Items', value: String(items.length) },
+    { label: 'Items', value: String(itemsFiltrados.length) },
     { label: 'Categorias', value: String(categorias.length) },
     { label: 'Eventos', value: String(eventosConCatering) },
   ]
@@ -194,12 +202,14 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
       <AdminNav
         items={navItems}
         onNavigate={onNavigate}
+        invertLinks
         actions={
           <>
             {mostrarVolver && (
               <button
                 type="button"
                 className="btn-glass event-preview-back-btn"
+                style={{ color: theme?.isDark ? '#000' : '#fff', background: theme?.isDark ? '#fff' : '#000' }}
                 onClick={() => {
                   const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
                   if (onNavigate) onNavigate(path)
@@ -224,6 +234,17 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
         }
       />
 
+      {!mostrarVolver && (
+        <>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, overflow: 'hidden' }}>
+            <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: '147vh', width: 'auto', objectFit: 'contain' }} />
+          </div>
+          <div className="service-video-overlay">
+            <p className="service-video-overlay__code">404</p>
+            <p className="service-video-overlay__title">Elija un evento</p>
+          </div>
+        </>
+      )}
       {mostrarVolver && (
       <section className="catering catering--page" aria-label="Catalogo de catering">
         <div className="catering__head">
@@ -242,18 +263,40 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
 
 
+        {!loading && eventos.length > 0 && (
+          <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem', display: 'block' }}>
+            Filtrar por evento
+            <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
+              <option value="">Todos los eventos</option>
+              {eventos.map((ev) => (
+                <option key={ev.id} value={ev.id}>{ev.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {loading && <p className="catering__note">Cargando catalogo…</p>}
         {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
-        {!loading && !error && items.length === 0 && (
-          <p className="catering__note">
-            Todavia no hay catering cargado.
-          </p>
+        {!loading && !error && sinCateringHabilitado && (
+          <ServiceEmptyState
+            title="Este evento no tiene catering"
+            message="El organizador no habilitó el servicio de catering para este evento."
+          />
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {!loading && !error && !sinCateringHabilitado && itemsFiltrados.length === 0 && (
+          <ServiceEmptyState
+            title="Todavía no hay catering cargado"
+            message={eventoSeleccionado
+              ? 'Este evento aún no tiene opciones de catering.'
+              : 'Cuando se carguen opciones de catering van a aparecer acá.'}
+          />
+        )}
+
+        {!loading && !error && !sinCateringHabilitado && itemsFiltrados.length > 0 && (
           <div className="catering__grid">
-            {items.map((item) => (
+            {itemsFiltrados.map((item) => (
               <article
                 key={item.id}
                 className={`catering__card${item.activo ? '' : ' catering__card--inactive'}`}
@@ -269,7 +312,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>
                 {(() => {
-                  const ev = eventos.find((e) => e.id === item.evento_id)
+                  const ev = eventos.find((e) => String(e.id) === String(item.evento_id))
                   return ev ? <p className="catering__event" style={{ fontSize: 12, color: 'var(--text-soft)', margin: '4px 0' }}>Evento: {ev.nombre}</p> : null
                 })()}
                 <p className="catering__price">{formatPrecio(item.precio)}</p>

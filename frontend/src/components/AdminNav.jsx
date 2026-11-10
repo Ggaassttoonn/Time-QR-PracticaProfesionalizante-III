@@ -9,10 +9,12 @@ export function Icon({ d }) {
   )
 }
 
-function NavLink({ item, onNavigate }) {
+// En las páginas internas de categorías invertimos todos los links de la
+// barra superior respecto del tema activo.
+function NavLink({ item, onNavigate, invertLinks = false }) {
   return (
     <a
-      className={`dash-link${item.active ? ' active' : ''}`}
+      className={`dash-link${item.active ? ' active' : ''}${invertLinks ? ' dash-link--inverted' : ''}`}
       href={item.href}
       onClick={(e) => {
         if (item.href.startsWith('#')) {
@@ -39,7 +41,7 @@ function NavLink({ item, onNavigate }) {
   )
 }
 
-export default function AdminNav({ items = [], onNavigate, actions, brand, contact, lang }) {
+export default function AdminNav({ items = [], onNavigate, actions, brand, contact, lang, invertLinks = false }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
   const [qr, setQr] = useState(null)
@@ -171,7 +173,7 @@ export default function AdminNav({ items = [], onNavigate, actions, brand, conta
         <div className="maison-group maison-left">
           <div className="maison-links">
             {leftItems.map((item) => (
-              <NavLink key={item.label} item={item} onNavigate={onNavigate} />
+              <NavLink key={item.label} item={item} onNavigate={onNavigate} invertLinks={invertLinks} />
             ))}
           </div>
         </div>
@@ -190,7 +192,7 @@ export default function AdminNav({ items = [], onNavigate, actions, brand, conta
         <div className="maison-group maison-right">
           <div className="maison-links">
             {rightItems.map((item) => (
-              <NavLink key={item.label} item={item} onNavigate={onNavigate} />
+              <NavLink key={item.label} item={item} onNavigate={onNavigate} invertLinks={invertLinks} />
             ))}
           </div>
           <span className="maison-extras" ref={extrasRef}>
@@ -238,7 +240,7 @@ export default function AdminNav({ items = [], onNavigate, actions, brand, conta
       <div className={`maison-mobile${mobileOpen ? ' is-open' : ''}`}>
         {items.map((item) => (
           <span key={item.label} onClick={() => setMobileOpen(false)}>
-            <NavLink item={item} onNavigate={onNavigate} />
+            <NavLink item={item} onNavigate={onNavigate} invertLinks={invertLinks} />
           </span>
         ))}
         <span className="maison-mobile-actions" onClick={() => setMobileOpen(false)}>

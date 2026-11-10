@@ -528,6 +528,7 @@ export default function BilleteraView({ user, onLogout, theme, onOpenPalette, on
       <AdminNav
         items={navItems}
         onNavigate={onNavigate}
+        invertLinks
         actions={
           <>
             {theme && (

@@ -347,13 +347,14 @@
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--text);
   font-size: 15px;
   cursor: pointer;
 }
 
 .map-modal__back:hover {
   background: rgba(255, 255, 255, 0.18);
+  color: var(--text);
 }
 
 .map-modal__actions {
@@ -432,6 +433,16 @@
   color: #111;
 }
 
+[data-theme='light'] .map-modal__back {
+  background: rgba(0, 0, 0, 0.08) !important;
+  color: #111 !important;
+}
+
+[data-theme='light'] .map-modal__back:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #111 !important;
+}
+
 [data-theme='light'] .map-modal__close {
   background: rgba(0, 0, 0, 0.06);
   color: #111;
@@ -452,4 +463,34 @@
 
 [data-theme='light'] .dash-link:hover {
   background: rgba(0, 0, 0, 0.05);
+}
+
+/* — Botones de la barra superior: contenedor invertido segun tema — */
+.maison-inline-actions button,
+.maison-mobile-actions button {
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  border-color: var(--text) !important;
+}
+
+/* — Botones de la barra superior: contenedor invertido segun tema — */
+.maison-inline-actions button,
+.maison-mobile-actions button {
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  border-color: var(--text) !important;
+}
+
+/* — Botones glass: contenedor invertido segun tema — */
+.btn-glass {
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  border-color: var(--text) !important;
+}
+
+/* — Botones glass: contenedor invertido segun tema — */
+.btn-glass {
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  border-color: var(--text) !important;
 }

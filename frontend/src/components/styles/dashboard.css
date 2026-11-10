@@ -363,9 +363,9 @@
 .btn-glass {
   padding: 10px 20px;
   border-radius: 999px;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: var(--text);
+  border: 1px solid var(--text);
+  color: var(--bg);
   font-weight: 600;
   font: inherit;
   font-size: 13px;
@@ -2194,6 +2194,36 @@
   white-space: nowrap;
 }
 
+/* — Estado vacío de servicios (catering / estacionamiento) — */
+.service-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  width: 100%;
+  margin: 2.2rem auto 1.5rem;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.service-empty__text {
+  max-width: 390px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.service-empty__text strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
 /* — Formulario del modal de alta — */
 .event-form-label {
   display: block;
@@ -2918,6 +2948,40 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* En las páginas de categorías (Catering, Estacionamientos, Calendario y
+   Billetera) todos los botones de la barra superior se invierten respecto del
+   tema activo: fondo = color del texto y texto = color del fondo. */
+.maison-nav .dash-link.dash-link--inverted {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.maison-nav .dash-link.dash-link--inverted:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+}
+
+/* La categoría actual también queda invertida desde el inicio (sin hover),
+   con un anillo sutil para distinguirla del resto. */
+.maison-nav .dash-link.dash-link--inverted.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  text-decoration: none;
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* En el menú móvil se ven como píldoras completas, no como filas de texto. */
+.maison-nav .maison-mobile .dash-link.dash-link--inverted {
+  padding-left: 16px;
+  padding-right: 16px;
+  border-bottom-color: transparent;
 }
 
 /* Páginas internas: gaps más cortos para dejar lugar a las acciones */
@@ -5846,4 +5910,37 @@ button.cal-event-row:focus-visible {
 .ring.inner {
   width: 90px;
   height: 22px;
+}
+
+/* Aviso 404 sobre el video de fondo (Catering / Estacionamientos sin evento) */
+.service-video-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  pointer-events: none;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.85);
+}
+
+.service-video-overlay__code {
+  margin: 0;
+  font-size: clamp(84px, 14vw, 190px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+
+.service-video-overlay__title {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 30px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }

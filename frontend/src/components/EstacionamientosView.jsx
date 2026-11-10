@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import CheckoutModal from './CheckoutModal'
 import Confetti from './Confetti'
+import ServiceEmptyState from './ServiceEmptyState'
 import {
   listEstacionamientos,
   listEventos,
@@ -211,8 +212,8 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   }))
 
   const paramsVolver = new URLSearchParams(window.location.search)
-  const mostrarVolver = paramsVolver.get('volver') === '1'
   const eventoIdVolver = paramsVolver.get('evento') || ''
+  const mostrarVolver = paramsVolver.get('volver') === '1' || Boolean(eventoIdVolver)
   const [items, setItems] = useState(loadInitial)
   const [eventos, setEventos] = useState([])
   const [eventoId, setEventoId] = useState(eventoIdVolver)
@@ -528,12 +529,14 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       <AdminNav
         items={navItems}
         onNavigate={onNavigate}
+        invertLinks
         actions={
           <>
             {mostrarVolver && (
               <button
                 type="button"
                 className="btn-glass event-preview-back-btn"
+                style={{ color: theme?.isDark ? '#000' : '#fff', background: theme?.isDark ? '#fff' : '#000' }}
                 onClick={() => {
                   const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
                   if (onNavigate) onNavigate(path)
@@ -558,6 +561,17 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         }
       />
 
+      {!mostrarVolver && (
+        <>
+          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, overflow: 'hidden' }}>
+            <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: '147vh', width: 'auto', objectFit: 'contain' }} />
+          </div>
+          <div className="service-video-overlay">
+            <p className="service-video-overlay__code">404</p>
+            <p className="service-video-overlay__title">Elija un evento</p>
+          </div>
+        </>
+      )}
       {mostrarVolver && (
       <section className="catering catering--page" aria-label="Estacionamientos">
         <div className="catering__head">
@@ -589,9 +603,10 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         )}
 
         {!requiereSeleccion && sinEstacionamientoHabilitado && (
-          <p className="catering__note">
-            Este evento no tiene estacionamiento habilitado.
-          </p>
+          <ServiceEmptyState
+            title="Este evento no tiene estacionamiento"
+            message="El organizador no habilitó el estacionamiento para este evento."
+          />
         )}
 
         {!requiereSeleccion && !sinEstacionamientoHabilitado && (
