@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import jsQR from 'jsqr'
 import AdminNav from './AdminNav'
 import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada } from '../api/client'
 import { openMapModal } from '../utils/mapModalStore'
@@ -278,19 +279,24 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
 
 function OrganizerScanner() {
   const videoRef = useRef(null)
+  const canvasRef = useRef(null)
   const streamRef = useRef(null)
   const intervalRef = useRef(null)
   const [scanning, setScanning] = useState(false)
-  const [manualCode, setManualCode] = useState('')
   const [result, setResult] = useState(null)
   const [lastCode, setLastCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [confirmMsg, setConfirmMsg] = useState('')
   const [error, setError] = useState('')
+  const [facingMode, setFacingMode] = useState('environment')
+  // BarcodeDetector no existe en Safari/iOS ni en la mayoria de navegadores
+  // moviles (solo algunas versiones de Chrome Android con Google Play
+  // Services). jsQR decodifica por canvas y funciona en cualquier celular,
+  // asi que se usa siempre como mecanismo de deteccion.
   const supportsBarcodeDetector = typeof window !== 'undefined' && 'BarcodeDetector' in window
 
-  const stopCamera = useCallback(() => {
+  const stopTracks = useCallback(() => {
     if (intervalRef.current) {
       window.clearInterval(intervalRef.current)
       intervalRef.current = null
@@ -299,10 +305,14 @@ function OrganizerScanner() {
       streamRef.current.getTracks().forEach((track) => track.stop())
       streamRef.current = null
     }
-    setScanning(false)
   }, [])
 
-  useEffect(() => () => stopCamera(), [stopCamera])
+  const stopCamera = useCallback(() => {
+    stopTracks()
+    setScanning(false)
+  }, [stopTracks])
+
+  useEffect(() => () => stopTracks(), [stopTracks])
 
   const handleCode = useCallback(async (raw) => {
     const code = String(raw ?? '').trim()
@@ -322,45 +332,109 @@ function OrganizerScanner() {
     }
   }, [busy, stopCamera])
 
-  async function startScan() {
+  async function startScan(preferredFacingMode = facingMode) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Este navegador no permite acceder a la cámara. Usá HTTPS y un navegador compatible, o pegá el código manualmente.')
+      return
+    }
     setError('')
     setResult(null)
     setConfirmMsg('')
+    stopTracks()
+
+    const attempts = [
+      { video: { facingMode: { ideal: preferredFacingMode } }, audio: false },
+      preferredFacingMode === 'environment'
+        ? { video: { facingMode: { ideal: 'user' } }, audio: false }
+        : { video: { facingMode: { ideal: 'environment' } }, audio: false },
+      { video: true, audio: false },
+    ]
+
+    let stream = null
+    let lastErr = null
+    for (const constraints of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints)
+        if (stream) break
+      } catch (err) {
+        lastErr = err
+      }
+    }
+
+    if (!stream) {
+      const denied = lastErr?.name === 'NotAllowedError' || lastErr?.name === 'SecurityError'
+      setError(
+        denied
+          ? 'No se pudo acceder a la cámara (permiso denegado). Permití el acceso a la cámara en el navegador y reintentá, o pegá el código manualmente.'
+          : 'No se pudo acceder a la cámara. Probá cambiar de cámara, usar HTTPS, o pegar el código manualmente.',
+      )
+      setScanning(false)
+      return
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      })
       streamRef.current = stream
+      const track = stream.getVideoTracks()[0]
+      const settingsFacing = track?.getSettings?.().facingMode
+      if (settingsFacing === 'user' || settingsFacing === 'environment') {
+        setFacingMode(settingsFacing)
+      } else {
+        setFacingMode(preferredFacingMode)
+      }
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
         await videoRef.current.play()
       }
       setScanning(true)
 
-      if (supportsBarcodeDetector) {
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] })
-        intervalRef.current = window.setInterval(async () => {
-          if (!videoRef.current) return
+      const detector = supportsBarcodeDetector
+        ? new window.BarcodeDetector({ formats: ['qr_code'] })
+        : null
+
+      intervalRef.current = window.setInterval(async () => {
+        const video = videoRef.current
+        if (!video || video.readyState < 2) return
+
+        if (detector) {
           try {
-            const codes = await detector.detect(videoRef.current)
+            const codes = await detector.detect(video)
             if (codes.length > 0 && codes[0].rawValue) {
               handleCode(codes[0].rawValue)
+              return
             }
           } catch {
             // frame no decodificable todavía, se reintenta en el próximo tick
           }
-        }, 400)
-      }
+          return
+        }
+
+        // Fallback universal (Safari/iOS y navegadores sin BarcodeDetector):
+        // dibujamos el frame actual en un canvas oculto y lo decodificamos
+        // con jsQR, que es JS puro y no depende de APIs del navegador.
+        const canvas = canvasRef.current
+        if (!canvas) return
+        const width = video.videoWidth
+        const height = video.videoHeight
+        if (!width || !height) return
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(video, 0, 0, width, height)
+        const imageData = ctx.getImageData(0, 0, width, height)
+        const code = jsQR(imageData.data, width, height)
+        if (code?.data) {
+          handleCode(code.data)
+        }
+      }, 300)
     } catch {
-      setError('No se pudo acceder a la cámara. Podés pegar el código manualmente.')
+      stopTracks()
+      setScanning(false)
+      setError('No se pudo iniciar la vista previa de la cámara. Podés pegar el código manualmente.')
     }
   }
 
-  function handleManualSubmit(e) {
-    e.preventDefault()
-    handleCode(manualCode)
-    setManualCode('')
-  }
+
 
   async function handleConfirmar(accion) {
     if (!lastCode) return
@@ -401,7 +475,7 @@ function OrganizerScanner() {
         <button
           type="button"
           className="confirm-btn"
-          onClick={startScan}
+          onClick={() => startScan(facingMode)}
           style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '22px 32px', fontSize: 16 }}
         >
           <QrIcon /> Escanear QR de pago
@@ -410,42 +484,39 @@ function OrganizerScanner() {
 
       {scanning && (
         <>
-          <div className="qr-box glow strong" style={{ width: 280, height: 280, position: 'relative', overflow: 'hidden' }}>
-            <video ref={videoRef} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <div className="qr-box glow strong" style={{ width: 'min(280px, 100%)', aspectRatio: '1 / 1', position: 'relative', overflow: 'hidden' }}>
+            <video ref={videoRef} muted playsInline autoPlay style={{ width: '100%', height: '100%', objectFit: 'cover', transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }} />
+            <canvas ref={canvasRef} style={{ display: 'none' }} />
             <span className="qr-corners" aria-hidden="true"><span /><span /><span /><span /></span>
             <span className="qr-scanline" aria-hidden="true" />
           </div>
-          {!supportsBarcodeDetector && (
-            <p style={{ fontSize: 12, color: 'var(--text-soft)', textAlign: 'center' }}>
-              Tu navegador no puede leer el QR automáticamente desde la cámara. Usá el campo de abajo para pegar el código.
-            </p>
-          )}
-          <button type="button" className="cancel-btn" onClick={stopCamera}>
+          <p style={{ fontSize: 12, color: 'var(--text-soft)', textAlign: 'center' }}>
+            Apuntá la cámara al QR ({facingMode === 'user' ? 'frontal' : 'trasera'}).
+          </p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', width: '100%', maxWidth: 320 }}>
+            <button
+              type="button"
+              className={facingMode === 'user' ? 'confirm-btn' : 'cancel-btn'}
+              onClick={() => startScan('user')}
+              disabled={facingMode === 'user'}
+              style={{ flex: '1 1 140px', minWidth: 0, padding: '10px 12px', fontSize: 14, lineHeight: 1.2, textAlign: 'center', whiteSpace: 'normal', borderRadius: 12 }}
+            >
+              Cámara frontal
+            </button>
+            <button
+              type="button"
+              className={facingMode === 'environment' ? 'confirm-btn' : 'cancel-btn'}
+              onClick={() => startScan('environment')}
+              disabled={facingMode === 'environment'}
+              style={{ flex: '1 1 140px', minWidth: 0, padding: '10px 12px', fontSize: 14, lineHeight: 1.2, textAlign: 'center', whiteSpace: 'normal', borderRadius: 12 }}
+            >
+              Cámara trasera
+            </button>
+          </div>
+          <button type="button" className="cancel-btn" onClick={stopCamera} style={{ width: '100%', maxWidth: 320, padding: '10px 12px', fontSize: 14 }}>
             Cancelar escaneo
           </button>
         </>
-      )}
-
-      {!result && (
-        <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: 8, width: '100%' }}>
-          <input
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-            placeholder="O pegá el código / URL del QR"
-            style={{
-              flex: 1,
-              padding: '10px 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border, #333)',
-              background: 'var(--panel-bg, #1a1a1a)',
-              color: 'var(--text)',
-              fontSize: 13,
-            }}
-          />
-          <button type="submit" className="event-edit-btn" disabled={busy || !manualCode.trim()}>
-            {busy ? 'Verificando…' : 'Verificar'}
-          </button>
-        </form>
       )}
 
       {error && <p className="event-edit-modal__error">{error}</p>}
@@ -502,6 +573,18 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
     // oxlint-disable-next-line react/set-state-in-effect
     load()
   }, [load, puedeEscanear])
+
+  // Defensa ante overlays/modales previos que puedan dejar la pagina sin interaccion por teclado.
+  useEffect(() => {
+    document.body.style.overflow = ''
+    document.body.style.pointerEvents = ''
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
+    const root = document.getElementById('root')
+    if (root) root.removeAttribute('inert')
+    document.body.removeAttribute('inert')
+  }, [])
 
   const tarjetas = wallet?.tarjetas ?? { entradas: [], catering: [], estacionamiento: [] }
   const saldoTotal = wallet?.saldoTotal ?? 0

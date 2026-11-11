@@ -101,6 +101,17 @@ function App() {
       window.removeEventListener(AUTH_EXPIRED_EVENT, onUnauthorized)
   }, [setUser, setFormError])
 
+  const route = getRoute()
+
+  useEffect(() => {
+    // Evita quedar con scroll/bloqueos heredados tras navegaciones entre vistas.
+    document.body.style.overflow = ''
+    document.body.style.pointerEvents = ''
+    document.body.removeAttribute('inert')
+    const root = document.getElementById('root')
+    if (root) root.removeAttribute('inert')
+  }, [route])
+
   // Atras/adelante del navegador: history.pushState no dispara eventos,
   // asi que sin este listener la vista quedaria desactualizada.
   useEffect(() => {
@@ -114,8 +125,6 @@ function App() {
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [auth.user])
-
-  const route = getRoute()
 
   let view
   if (route.name === 'entrada') {
