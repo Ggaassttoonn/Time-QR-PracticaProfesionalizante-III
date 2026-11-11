@@ -1012,9 +1012,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       ? eventos.map((ev, i) => {
           const precioEvento = Number(ev.precio || 0)
           // Si el evento no tiene descripcion propia, mostrar si es gratis o de pago.
-          const descripcionEvento =
-            ev.descripcion ||
-            (precioEvento > 0 ? 'Evento de pago' : 'Evento gratuito')
+          const descripcionEvento = ev.descripcion || ''
           return {
             key: ev.id,
             id: ev.id,
