@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
-import EventPreviewPanel from './EventPreviewPanel'
 import CheckoutModal from './CheckoutModal'
 import EventServicesCards from './EventServicesCards'
 import { SHANE_IMAGES } from './shaneImages'
@@ -32,7 +31,7 @@ function parseLocal(fechaHora) {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-// ── Imágenes por día (solo admin / organizer pueden editar) ──
+// ── Imágenes por día ──
 // Persistencia local por navegador. Si se quiere compartida entre
 // usuarios hay que llevarlo al backend (ej. tabla calendario_dia).
 const DAY_IMG_KEY = 'timeqr_cal_day_images_v1'
@@ -45,35 +44,6 @@ function loadDayImages() {
   } catch {
     return {}
   }
-}
-
-function resizeImageFile(file, maxSide = 640, quality = 0.82) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      try {
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
-        const w = Math.max(1, Math.round(img.width * scale))
-        const h = Math.max(1, Math.round(img.height * scale))
-        const canvas = document.createElement('canvas')
-        canvas.width = w
-        canvas.height = h
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, w, h)
-        URL.revokeObjectURL(url)
-        resolve(canvas.toDataURL('image/jpeg', quality))
-      } catch (err) {
-        URL.revokeObjectURL(url)
-        reject(err)
-      }
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('No se pudo leer la imagen'))
-    }
-    img.src = url
-  })
 }
 
 // ── Eventos de demostración de respaldo para el efecto Stacked Cards / Parallax ──
@@ -129,7 +99,7 @@ const DEMO_STACK_TEMPLATES = [
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 
-export default function CalendarioView({ user, onLogout, onOpenPalette, onNavigate }) {
+export default function CalendarioView({ user, onLogout, onNavigate }) {
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
@@ -142,17 +112,10 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
   const [eventos, setEventos] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(todayKey())
-  // Solo organizadores y admin pueden poner/quitar imágenes de los días.
-  const canEditDayImage = user?.rol === 'admin' || user?.rol === 'organizer'
-  const [dayImages, setDayImages] = useState(loadDayImages)
-  const [imgError, setImgError] = useState('')
-  const [imgBusy, setImgBusy] = useState(false)
-  const [imgTarget, setImgTarget] = useState(null)
-  const fileRef = useRef(null)
+  const [dayImages] = useState(loadDayImages)
   // Vista previa de un evento (modal nuevo, igual que en Eventos).
   const [previewItem, setPreviewItem] = useState(null)
   const [checkoutEv, setCheckoutEv] = useState(null)
-  const previewPrecio = previewItem ? Number(previewItem.precio || 0) : 0
 
   useEffect(() => {
     if (!previewItem && !checkoutEv) return
@@ -210,48 +173,6 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
       // cuota llena: se sigue mostrando en memoria
     }
   }, [dayImages])
-
-  function openImagePicker(dayKeyValue) {
-    if (!canEditDayImage) return
-    setImgTarget(dayKeyValue)
-    setImgError('')
-    // el input se dispara en el siguiente tick para que el state asiente
-    window.setTimeout(() => fileRef.current?.click(), 0)
-  }
-
-  async function onImageFile(e) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || !imgTarget) return
-    if (!canEditDayImage) {
-      setImgError('Solo organizadores y admin pueden poner imágenes')
-      return
-    }
-    if (!file.type.startsWith('image/')) {
-      setImgError('Solo se permiten imágenes')
-      return
-    }
-    setImgBusy(true)
-    setImgError('')
-    try {
-      const dataUrl = await resizeImageFile(file)
-      setDayImages((prev) => ({ ...prev, [imgTarget]: dataUrl }))
-    } catch {
-      setImgError('No se pudo procesar la imagen')
-    } finally {
-      setImgBusy(false)
-      setImgTarget(null)
-    }
-  }
-
-  function removeDayImage(dayKeyValue) {
-    if (!canEditDayImage) return
-    setDayImages((prev) => {
-      const next = { ...prev }
-      delete next[dayKeyValue]
-      return next
-    })
-  }
 
   useEffect(() => {
     let alive = true
@@ -560,7 +481,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
     }
   }, [stackedCards.length, loading])
 
-  function focusDayOnGrid(dayKeyValue, evToPreview, sourceEl) {
+  function focusDayOnGrid(dayKeyValue, evToPreview, _sourceEl) {
     setSelected(dayKeyValue)
     if (evToPreview) {
       openPreview(evToPreview)
@@ -585,11 +506,6 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
         invertLinks
         actions={
           <>
-            {onOpenPalette && (
-              <button className="lux-kbd" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-                ⌘K
-              </button>
-            )}
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>

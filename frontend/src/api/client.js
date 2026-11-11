@@ -54,7 +54,7 @@ export async function apiRequest(path, options = {}) {
       ...options,
       headers,
     })
-  } catch (err) {
+  } catch {
     throw new Error(
       'No se pudo conectar con el servidor. Verificá que el backend esté corriendo y que no haya bloqueos de red/CORS.',
     )

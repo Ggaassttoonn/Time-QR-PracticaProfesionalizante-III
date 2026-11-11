@@ -129,10 +129,13 @@ describe('EventosService', () => {
         nombre: 'Concierto',
         descripcion: 'Concierto de prueba',
         lugar: 'Parque central',
+        direccion: null,
         fecha_hora: new Date('2030-06-01T18:00:00Z'),
-        aforo: 50,
+        entradas_disponibles: 50,
         imagen_url: '/api/uploads/foto.png',
         precio: 0,
+        tiene_catering: undefined,
+        tiene_estacionamiento: undefined,
       });
       expect(evento).toEqual(buildEvento());
     });
@@ -184,7 +187,7 @@ describe('EventosService', () => {
       );
     });
 
-    it('ignora los flags de catering/estacionamiento si los envia un organizer', async () => {
+    it('permite al organizer habilitar catering y estacionamiento al crear', async () => {
       repo.create.mockResolvedValue(buildEvento());
 
       await service.create(buildUsuario('organizer'), {
@@ -194,8 +197,8 @@ describe('EventosService', () => {
       });
 
       const llamado = repo.create.mock.calls[0][0];
-      expect(llamado.tiene_catering).toBeUndefined();
-      expect(llamado.tiene_estacionamiento).toBeUndefined();
+      expect(llamado.tiene_catering).toBe(true);
+      expect(llamado.tiene_estacionamiento).toBe(true);
     });
   });
 
@@ -331,7 +334,7 @@ describe('EventosService', () => {
       });
     });
 
-    it('ignora el intento de un organizer de habilitar catering/estacionamiento', async () => {
+    it('permite al organizer habilitar catering y estacionamiento', async () => {
       repo.findById.mockResolvedValue(buildEvento());
       repo.update.mockResolvedValue(buildEvento());
 
@@ -341,7 +344,11 @@ describe('EventosService', () => {
         tiene_estacionamiento: true,
       });
 
-      expect(repo.update).toHaveBeenCalledWith('e1', { nombre: 'Nuevo nombre' });
+      expect(repo.update).toHaveBeenCalledWith('e1', {
+        nombre: 'Nuevo nombre',
+        tiene_catering: true,
+        tiene_estacionamiento: true,
+      });
     });
   });
 

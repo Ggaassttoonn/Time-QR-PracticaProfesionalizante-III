@@ -463,7 +463,7 @@ function OrganizerScanner() {
   )
 }
 
-export default function BilleteraView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
   const pathname = window.location.pathname
   const puedeEscanear = CAN_SCAN_ROLES.includes(user?.rol)
 
@@ -536,9 +536,6 @@ export default function BilleteraView({ user, onLogout, theme, onOpenPalette, on
                 {theme.isDark ? 'Modo claro' : 'Modo oscuro'}
               </button>
             )}
-            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-              <span>⌘</span> <kbd>Ctrl+K</kbd>
-            </button>
             <button className="btn-glass" onClick={onLogout} type="button">
               Cerrar sesión
             </button>

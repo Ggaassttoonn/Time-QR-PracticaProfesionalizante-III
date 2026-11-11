@@ -16,7 +16,7 @@ const NAV = [
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
-export default function UsuariosView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function UsuariosView({ user, onLogout, theme, onNavigate }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -83,9 +83,6 @@ export default function UsuariosView({ user, onLogout, theme, onOpenPalette, onN
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
               </button>
             )}
-            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-              <span>⌘</span> <kbd>Ctrl+K</kbd>
-            </button>
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>

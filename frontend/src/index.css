@@ -47,6 +47,11 @@
   --glass-border: rgba(0, 0, 0, 0.08);
 }
 
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
 [data-theme='light'] body {
   background: var(--bg);
 }

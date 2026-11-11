@@ -10,7 +10,7 @@ import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
-import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
+import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, deleteEvento, publicarEvento, createEntrada } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import EventServicesCards from './EventServicesCards'
 import './styles/dashboard.css'
@@ -105,141 +105,10 @@ function getEventDateParts(value) {
   }
 }
 
-const formatPrecioEvento = (precio) =>
-  `$ ${Number(precio ?? 0).toLocaleString('es-AR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`
-
-function CheckoutIcon({ name, size = 20 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {name === 'qr' && (
-        <>
-          <rect x="3" y="3" width="6" height="6" rx="1" />
-          <rect x="15" y="3" width="6" height="6" rx="1" />
-          <rect x="3" y="15" width="6" height="6" rx="1" />
-          <path d="M15 15h2v2h-2zM19 15h2M15 19v2M19 19h2v2" />
-        </>
-      )}
-      {name === 'tarjeta' && (
-        <>
-          <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
-          <path d="M2.5 9.5h19M6 15h4" />
-        </>
-      )}
-      {name === 'efectivo' && (
-        <>
-          <rect x="2.5" y="6" width="19" height="12" rx="2" />
-          <circle cx="12" cy="12" r="2.5" />
-          <path d="M6 9.5h.01M18 14.5h.01" />
-        </>
-      )}
-      {name === 'billetera' && (
-        <>
-          <path d="M4 6.5h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12" />
-          <path d="M15 11h6v5h-6a2.5 2.5 0 0 1 0-5Z" />
-        </>
-      )}
-      {name === 'close' && <path d="m7 7 10 10M17 7 7 17" />}
-      {name === 'arrow' && <path d="M5 12h14m-5-5 5 5-5 5" />}
-    </svg>
-  )
-}
-
 const SpeechRecognitionAPI =
   typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
-function ImageEditModal({ evento, onClose, onSaved }) {
-  const [file, setFile] = useState(null)
-  const [preview, setPreview] = useState(evento.imagen_url || '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [zoom, setZoom] = useState(1)
-  const [ox, setOx] = useState(0)
-  const [oy, setOy] = useState(0)
-
-  function onFileSelected(e) {
-    const f = e.target.files?.[0]
-    if (!f) return
-    if (!f.type.startsWith('image/')) {
-      setError('Solo se permiten imágenes')
-      return
-    }
-    setFile(f)
-    setPreview(URL.createObjectURL(f))
-    setZoom(1); setOx(0); setOy(0)
-    setError('')
-  }
-
-  async function handleSave() {
-    if (!file) return
-    setBusy(true)
-    setError('')
-    try {
-      const framed = await frameImageFile(file, zoom, ox, oy)
-      await uploadEventoImagen(evento.id, framed)
-      onSaved()
-    } catch (err) {
-      setError(err.message || 'No se pudo subir la imagen')
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="event-edit-modal" role="dialog" aria-modal="true" aria-label={`Editar imagen de ${evento.nombre}`}>
-      <div className="event-edit-modal__card">
-        <button type="button" className="event-edit-modal__close" onClick={onClose} aria-label="Cerrar">✕</button>
-        <h3 className="event-edit-modal__title">Cambiar imagen</h3>
-        <p className="event-edit-modal__name">{evento.nombre}</p>
-        {preview ? (
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
-            <img className="event-edit-modal__preview" src={preview} alt={evento.nombre} style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
-          </div>
-        ) : (
-          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
-        )}
-        {file && (
-          <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
-            <label style={{ fontSize: 12 }}>Zoom
-              <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
-            </label>
-            <label style={{ fontSize: 12 }}>Horizontal
-              <input type="range" min="-30" max="30" step="1" value={ox} onChange={(e) => setOx(Number(e.target.value))} style={{ width: '100%' }} />
-            </label>
-            <label style={{ fontSize: 12 }}>Vertical
-              <input type="range" min="-30" max="30" step="1" value={oy} onChange={(e) => setOy(Number(e.target.value))} style={{ width: '100%' }} />
-            </label>
-          </div>
-        )}
-        <label className="event-edit-modal__file-label">
-          Elegir archivo
-          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
-        </label>
-        {error && <p className="event-edit-modal__error">{error}</p>}
-        <div className="event-edit-modal__actions">
-          <button type="button" className="confirm-btn" onClick={handleSave} disabled={!file || busy}>
-            {busy ? 'Subiendo…' : 'Guardar'}
-          </button>
-          <button type="button" className="cancel-btn" onClick={onClose}>Cancelar</button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function CreateEventoModal({ user, onClose, onCreated }) {
-  const isAdmin = user?.rol === 'admin'
+function CreateEventoModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '', tiene_catering: false, tiene_estacionamiento: false })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
@@ -248,7 +117,6 @@ function CreateEventoModal({ user, onClose, onCreated }) {
   const [zoom, setZoom] = useState(1)
   const [ox, setOx] = useState(0)
   const [oy, setOy] = useState(0)
-  const [locating, setLocating] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
   function setField(name) {
@@ -459,10 +327,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
   }, [previewItem])
   const [checkoutEvento, setCheckoutEvento] = useState(null)
   const [checkoutReturnItem, setCheckoutReturnItem] = useState(null)
-  const [checkoutQr, setCheckoutQr] = useState(null)
-  const [checkoutPago, setCheckoutPago] = useState(null)
-  const [checkoutBusy, setCheckoutBusy] = useState(false)
-  const [checkoutError, setCheckoutError] = useState('')
   const [query, setQuery] = useState('')
   const [listening, setListening] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -910,9 +774,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       estado: id ? 'publicado' : null,
     }
     setCheckoutEvento(ev)
-    setCheckoutQr(null)
-    setCheckoutPago(null)
-    setCheckoutError('')
   }
 
   const recognitionRef = useRef(null)
@@ -1049,7 +910,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     : allItems
 
   const previewEventoFull = previewItem?.id ? eventos.find((ev) => String(ev.id) === String(previewItem.id)) : null
-  const previewPrecio = previewEventoFull ? Number(previewEventoFull.precio || 0) : 0
   const previewTieneUbicacion = Boolean(previewItem?.desc) && previewItem.desc !== 'Lugar por confirmar'
 
   // Al volver desde Catering/Estacionamientos con ?evento=<id> (botón "Volver al
@@ -1201,7 +1061,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                       <h3>{item.title}</h3>
                     </div>
                     <p className="event-ticket__location">
-                      <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.18)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
+                      <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.14)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
                         <span className="pin"><span className="inner-circle"></span></span>
                         <span className="base-shadow">
                           <span className="ring outer"></span>
@@ -1395,7 +1255,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       )}
       {createOpen && (
         <CreateEventoModal
-          user={user}
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
             setCreateOpen(false)
@@ -1488,23 +1347,19 @@ function FaqSection() {
   const [aiAnswer, setAiAnswer] = useState('')
   const [aiLoading, setAiLoading] = useState(false)
 
-  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AQ.Ab8RN6KCFwcwQSomaIsBMqqI1TBN-kqwXi9bqAetAuzRLw2w-A'
+  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || ''
 
   const q = query.trim().toLowerCase()
   const filtered = FAQ_ITEMS.filter((item) =>
     `${item.question} ${item.answer}`.toLowerCase().includes(q),
   )
-  const qTokens = q.split(/\W+/).filter(Boolean)
-  const scored = FAQ_ITEMS.map((item) => {
-    const text = `${item.question} ${item.answer}`.toLowerCase()
-    const score = qTokens.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0)
-    return { item, score }
-  }).sort((a, b) => b.score - a.score)
-  const best = scored[0]
-  const hasMatch = Boolean(q && best && best.score > 0)
 
   const askAI = async () => {
     if (!query.trim()) return
+    if (!GEMINI_KEY) {
+      setAiAnswer('El asistente de IA no está configurado: falta definir VITE_GEMINI_API_KEY en frontend/.env.local.')
+      return
+    }
     setAiLoading(true)
     setAiAnswer('')
     try {
@@ -1623,7 +1478,7 @@ function FaqSection() {
   )
 }
 
-export default function DashboardView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function DashboardView({ user, onLogout, theme, onNavigate }) {
   const [isFlipping, setIsFlipping] = useState(false)
   const [circle, setCircle] = useState({ x: 50, y: 50 })
   const [eventos, setEventos] = useState([])
@@ -1755,11 +1610,6 @@ export default function DashboardView({ user, onLogout, theme, onOpenPalette, on
                 >
                   <span aria-hidden="true">{theme.isDark ? '☀' : '☾'}</span>
                   {theme.isDark ? 'Modo claro' : 'Modo oscuro'}
-                </button>
-              )}
-              {onOpenPalette && (
-                <button className="maison-menu-item" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-                  <span aria-hidden="true">⌘</span> Paleta <kbd>Ctrl+K</kbd>
                 </button>
               )}
               <button className="maison-menu-item maison-menu-item--logout" onClick={onLogout} type="button">

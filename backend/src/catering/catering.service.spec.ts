@@ -249,6 +249,7 @@ describe('CateringService', () => {
         descripcion: null,
         precio: 4500,
         activo: undefined,
+        imagen_url: null,
       });
     });
 

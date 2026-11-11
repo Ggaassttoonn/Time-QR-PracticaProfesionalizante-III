@@ -2043,6 +2043,68 @@
   font-size: 0.9rem;
 }
 
+/* Contexto del evento al que pertenecen el catering / estacionamiento */
+.catering__event {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.8rem;
+  max-width: 100%;
+  margin: 1.1rem 0 0;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.35;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.catering__event-label {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.catering__event-name {
+  font-size: clamp(1.25rem, 2.8vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.catering__event-meta {
+  color: var(--text-soft);
+  font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+  font-weight: 600;
+}
+
+/* Misma píldora dentro de modales (QR, detalle y alta/edición) */
+.event-edit-modal__event {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  margin: 0 0 0.7rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.event-edit-modal__event b {
+  overflow-wrap: anywhere;
+}
+
 .catering__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -2315,6 +2377,25 @@
   display: block;
 }
 
+/* Evento visible sobre la imagen, aunque se scrollee el encabezado */
+.estacionamiento__event-chip {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: clamp(0.9rem, 1.6vw, 1.05rem);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(4px);
+}
+
 .catering__card {
   position: relative;
 }
@@ -2549,11 +2630,6 @@
 
   .event-edit-modal__card {
     padding: 1.25rem;
-  }
-
-  /* — En el nav mobile el kbd no sirve: solo el icono ⌘ — */
-  .kbd-hint--inline kbd {
-    display: none;
   }
 
   /* — Bento: tarjetas mas compactas (con .bento delante para ganarle
@@ -3075,10 +3151,6 @@
   display: none;
 }
 
-.maison-nav .kbd-hint--inline {
-  display: none;
-}
-
 /* Acciones internas más compactas (tema + cerrar sesión) */
 .maison-nav .maison-extras {
   gap: 14px;
@@ -3334,12 +3406,6 @@
   color: #fff;
 }
 
-.dash-lux-nav .maison-menu-item kbd {
-  margin-left: auto;
-  font-size: 11px;
-  opacity: 0.6;
-}
-
 .dash-lux-nav .maison-menu-item--logout {
   color: #f0a3ad;
 }
@@ -3355,10 +3421,6 @@
 }
 
 .dash-lux-nav .maison-mobile {
-  display: none;
-}
-
-.dash-lux-nav .kbd-hint--inline {
   display: none;
 }
 

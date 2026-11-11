@@ -391,13 +391,13 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                       type="button"
                       className="lolla-lugar"
                       onClick={() => openMapModal(eventoMapsQuery(evento), evento.lugar)}
-                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer', fontSize: 16 }}
                       title="Ver mapa"
                     >
                       {lugar}
                     </button>
                   ) : (
-                    <b className="lolla-lugar">{lugar}</b>
+                    <b className="lolla-lugar" style={{ fontSize: 16 }}>{lugar}</b>
                   )}
                 </div>
                 <div className="lolla-field">
@@ -481,7 +481,7 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                   border: '1px solid rgba(184, 255, 106, 0.35)',
                   background: 'rgba(184, 255, 106, 0.08)',
                   color: '#b8ff6a',
-                  fontSize: 12,
+                  fontSize: 18,
                   fontWeight: 700,
                   letterSpacing: '0.03em',
                   textTransform: 'uppercase',

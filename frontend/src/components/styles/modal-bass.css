@@ -95,7 +95,8 @@
   height: auto;
   object-fit: cover;
   display: block;
-  filter: grayscale(100%) contrast(120%); /* Efecto monocromático */
+  /* Sin filtro: la vista previa muestra la imagen original del evento */
+  filter: none;
 }
 
 /* Pie del Modal */

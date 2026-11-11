@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import useAuth from './hooks/useAuth'
 import { AUTH_EXPIRED_EVENT } from './api/client'
 import useTheme from './hooks/useTheme'
@@ -13,7 +13,6 @@ import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
 import CheckoutResultView from './components/CheckoutResultView'
 import QrApproveView from './components/QrApproveView'
-import CommandPalette from './components/CommandPalette'
 import MapModal from './components/MapModal'
 import './components/styles/god.css'
 
@@ -58,7 +57,6 @@ function App() {
   const auth = useAuth()
   const theme = useTheme()
   const [, forceRender] = useState(0)
-  const [paletteOpen, setPaletteOpen] = useState(false)
 
   function navigate(pathname) {
     window.history.pushState(null, '', pathname)
@@ -86,13 +84,6 @@ function App() {
     refreshSession()
   }, [refreshSession])
 
-  // Si se vuelve al login (p. ej. flecha "atras"), cerramos la sesion
-  // para mostrar el login limpio en vez de la pantalla de codigo QR.
-  useEffect(() => {
-    if (route.name === 'login' && auth.user) {
-      auth.logout()
-    }
-  }, []) // solo al montar
 
   // El token del JWT vence (por defecto a la hora): si el backend responde
   // 401, cerramos la sesion local y volvemos al login con un mensaje claro,
@@ -124,121 +115,7 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [auth.user])
 
-  // Ctrl+K / Cmd+K global
-  useEffect(() => {
-    function onKeyDown(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setPaletteOpen((v) => !v)
-      }
-      if (e.key === 'Escape') setPaletteOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
-
   const route = getRoute()
-
-  const commands = useMemo(() => {
-    const base = [
-      {
-        id: 'theme',
-        label: theme.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
-        desc: `Actual: ${theme.theme} — Ctrl+K → tema`,
-        icon: theme.isDark ? '☀️' : '🌙',
-        hotkey: 'T',
-        keywords: ['tema', 'theme', 'dark', 'light', 'claro', 'oscuro'],
-        action: () => theme.toggle(),
-      },
-      {
-        id: 'panel',
-        label: 'Ir al Panel admin',
-        desc: '/dashboard — bento + stats + glass',
-        icon: '▦',
-        keywords: ['panel', 'dashboard', 'admin', 'bento'],
-        action: () => navigate('/dashboard'),
-      },
-      {
-        id: 'catering',
-        label: 'Ir a Catering',
-        desc: '/catering — opciones de catering para eventos',
-        icon: '◍',
-        keywords: ['catering', 'comida', 'menu', 'servicios'],
-        action: () => navigate('/catering'),
-      },
-      {
-        id: 'billetera',
-        label: 'Ir a Billetera',
-        desc: '/billetera — tarjetas y saldo',
-        icon: '💳',
-        keywords: ['billetera', 'wallet', 'tarjetas', 'saldo', 'pagos'],
-        action: () => navigate('/billetera'),
-      },
-      {
-        id: 'estacionamientos',
-        label: 'Ir a Estacionamientos',
-        desc: '/estacionamientos — playas y cupos',
-        icon: '🅿️',
-        keywords: ['estacionamientos', 'parking', 'playa', 'autos', 'cupos'],
-        action: () => navigate('/estacionamientos'),
-      },
-      {
-        id: 'calendario',
-        label: 'Ir a Calendario',
-        desc: '/calendario — eventos del mes',
-        icon: '📅',
-        keywords: ['calendario', 'calendar', 'mes', 'fecha', 'eventos'],
-        action: () => navigate('/calendario'),
-      },
-      {
-        id: 'prub',
-        label: 'Ir a pruebas de diseño',
-        desc: '/prub — banco de diseño',
-        icon: '🎨',
-        keywords: ['prub', 'prueba', 'diseño', 'test', 'experimentos'],
-        action: () => navigate('/prub'),
-      },
-      {
-        id: 'login',
-        label: 'Ir al Login',
-        desc: '/ — glassmorphism + QR glow',
-        icon: '◈',
-        keywords: ['login', 'inicio', 'auth'],
-        action: () => navigate('/'),
-      },
-    ]
-    if (auth.user?.rol === 'admin') {
-      base.push({
-        id: 'usuarios',
-        label: 'Ir a Usuarios (Admins)',
-        desc: '/usuarios — gestión de roles de usuarios',
-        icon: '👥',
-        keywords: ['usuarios', 'roles', 'admins', 'admin'],
-        action: () => navigate('/usuarios'),
-      })
-    }
-    if (auth.user) {
-      base.push({
-        id: 'logout',
-        label: 'Cerrar sesión',
-        desc: auth.user.email,
-        icon: '↩',
-        keywords: ['logout', 'salir', 'cerrar'],
-        action: handleLogout,
-      })
-    }
-    if (route.name !== 'entrada') {
-      base.push({
-        id: 'demo-entrada',
-        label: 'Probar flujo Entrada válida',
-        desc: '/entrada/demo — valida QR en puerta',
-        icon: 'QR',
-        keywords: ['entrada', 'qr', 'demo', 'valida'],
-        action: () => navigate('/entrada/demo-token-god'),
-      })
-    }
-    return base
-  }, [theme.theme, theme.isDark, auth.user, route.name]) // eslint-disable-line react-hooks/exhaustive-deps
 
   let view
   if (route.name === 'entrada') {
@@ -257,20 +134,20 @@ function App() {
       />
     )
   } else if (route.name === 'dashboard' && auth.user) {
-    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
   } else if (route.name === 'billetera' && auth.user) {
-    view = <BilleteraView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    view = <BilleteraView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
   } else if (route.name === 'estacionamientos' && auth.user) {
-    view = <EstacionamientosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    view = <EstacionamientosView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
   } else if (route.name === 'calendario' && auth.user) {
-    view = <CalendarioView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    view = <CalendarioView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
   } else if (route.name === 'catering' && auth.user) {
-    view = <CateringView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+    view = <CateringView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
   } else if (route.name === 'usuarios' && auth.user) {
     if (auth.user.rol !== 'admin') {
-      view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+      view = <DashboardView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
     } else {
-      view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onOpenPalette={() => setPaletteOpen(true)} onNavigate={navigate} />
+      view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
     }
   } else if (route.name === 'prub') {
     view = <DashboardPrub theme={theme} />
@@ -292,18 +169,7 @@ function App() {
   return (
     <>
       {view}
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
       <MapModal />
-      {route.name !== 'dashboard' && route.name !== 'usuarios' && route.name !== 'catering' && route.name !== 'billetera' && route.name !== 'estacionamientos' && route.name !== 'calendario' && (
-        <button
-          className="kbd-hint"
-          onClick={() => setPaletteOpen(true)}
-          aria-label="Abrir paleta de comandos Ctrl+K"
-          type="button"
-        >
-          <span>⌘</span> <kbd>Ctrl+K</kbd>
-        </button>
-      )}
     </>
   )
 }

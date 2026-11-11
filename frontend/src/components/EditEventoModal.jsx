@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { updateEvento, uploadEventoImagen, uploadEventoTicketImagen } from '../api/client'
+import { updateEvento, uploadEventoImagen } from '../api/client'
 import { frameImageFile } from '../utils/frameImage'
 import LocationPickerModal from './LocationPickerModal'
 
@@ -18,14 +18,11 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
-  const [ticketFile, setTicketFile] = useState(null)
-  const [ticketPreview, setTicketPreview] = useState(evento?.ticket_imagen_url || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState(1)
   const [ox, setOx] = useState(0)
   const [oy, setOy] = useState(0)
-  const [locating, setLocating] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
   function setField(name) {
@@ -47,18 +44,6 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
     setFile(f)
     setPreview(URL.createObjectURL(f))
     setZoom(1); setOx(0); setOy(0)
-    setError('')
-  }
-
-  function onTicketFileSelected(e) {
-    const f = e.target.files?.[0]
-    if (!f) return
-    if (!f.type.startsWith('image/')) {
-      setError('Solo se permiten imagenes')
-      return
-    }
-    setTicketFile(f)
-    setTicketPreview(URL.createObjectURL(f))
     setError('')
   }
 
@@ -91,16 +76,6 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           await uploadEventoImagen(evento.id, framed)
         } catch {
           setError('Datos guardados, pero la imagen no se pudo subir')
-          setBusy(false)
-          onSaved()
-          return
-        }
-      }
-      if (ticketFile) {
-        try {
-          await uploadEventoTicketImagen(evento.id, ticketFile)
-        } catch {
-          setError('Datos guardados, pero la imagen del ticket no se pudo subir')
           setBusy(false)
           onSaved()
           return

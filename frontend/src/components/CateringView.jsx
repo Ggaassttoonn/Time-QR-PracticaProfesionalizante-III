@@ -26,7 +26,15 @@ const formatPrecio = (precio) =>
     maximumFractionDigits: 2,
   })}`
 
-function CateringQrModal({ item, canValidate, onClose, onValidated }) {
+const formatFechaEvento = (fechaHora) => {
+  const d = fechaHora ? new Date(fechaHora) : null
+  if (!d || Number.isNaN(d.getTime())) return ''
+  return d
+    .toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
+    .replace(/\./g, '')
+}
+
+function CateringQrModal({ item, eventoNombre, canValidate, onClose, onValidated }) {
   const [qrData, setQrData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [validating, setValidating] = useState(false)
@@ -90,10 +98,12 @@ function CateringQrModal({ item, canValidate, onClose, onValidated }) {
           {item.categoria}
         </span>
         <h3 className="event-edit-modal__title">{item.nombre}</h3>
-        <p className="event-edit-modal__name">
-          {qrData?.eventName ? `${qrData.eventName} · ` : ''}
-          {formatPrecio(item.precio)}
-        </p>
+        {(qrData?.eventName || eventoNombre) && (
+          <p className="event-edit-modal__event">
+            Evento: <b>{qrData?.eventName || eventoNombre}</b>
+          </p>
+        )}
+        <p className="event-edit-modal__name">{formatPrecio(item.precio)}</p>
 
         <div style={{ display: 'grid', placeItems: 'center', margin: '14px 0' }}>
           <div className="qr-box glow strong" style={{ width: 230, height: 230 }}>
@@ -131,7 +141,7 @@ function CateringQrModal({ item, canValidate, onClose, onValidated }) {
   )
 }
 
-export default function CateringView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function CateringView({ user, onLogout, theme, onNavigate }) {
   const pathname = window.location.pathname
   const paramsVolver = new URLSearchParams(window.location.search)
   const eventoIdVolver = paramsVolver.get('evento') || (typeof localStorage !== 'undefined' ? (localStorage.getItem('timeqr_evento_sel') || '') : '')
@@ -191,6 +201,10 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
 
   const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
+  const nombreEventoDe = (item) => {
+    const ev = eventos.find((e) => String(e.id) === String(item?.evento_id))
+    return ev?.nombre || eventoSeleccionado?.nombre || ''
+  }
 
   function openEditCatering(item) {
     setEditingCatering(item)
@@ -241,9 +255,6 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
     ? items.filter((item) => String(item.evento_id) === String(eventoId))
     : []
 
-  const categorias = [...new Set(itemsFiltrados.map((item) => item.categoria))].sort()
-  const eventosConCatering = new Set(itemsFiltrados.map((item) => item.evento_id)).size
-
   const stats = [
     { label: 'Productos', value: String(itemsFiltrados.length) },
   ]
@@ -268,9 +279,6 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
               </button>
             )}
-            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-              <span>⌘</span> <kbd>Ctrl+K</kbd>
-            </button>
 
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
@@ -307,8 +315,23 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
         <div className="catering__head">
           <h2 className="catering__title">Catering</h2>
-          {eventoSeleccionado && <p className="catering__sub" style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 28 }}>{eventoSeleccionado.nombre}</p>}
-          <p className="catering__sub">Catalogo maestro — cada evento ofrece su propia seleccion y QR de consumo</p>
+          <p className="catering__event">
+            <span className="catering__event-label">Evento</span>
+            <strong className="catering__event-name">
+              {eventoSeleccionado?.nombre || 'Ninguno seleccionado'}
+            </strong>
+            {eventoSeleccionado?.fecha_hora && (
+              <span className="catering__event-meta">
+                {formatFechaEvento(eventoSeleccionado.fecha_hora)}
+                {eventoSeleccionado.lugar ? ` · ${eventoSeleccionado.lugar}` : ''}
+              </span>
+            )}
+          </p>
+          <p className="catering__sub">
+            {eventoSeleccionado
+              ? 'Estas opciones de catering pertenecen al evento seleccionado y cada producto tiene su QR de consumo.'
+              : 'Seleccioná un evento para ver su catering.'}
+          </p>
         </div>
 
 
@@ -396,6 +419,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
       {selectedQrItem && (
         <CateringQrModal
           item={selectedQrItem}
+          eventoNombre={nombreEventoDe(selectedQrItem)}
           canValidate={canValidate}
           onClose={() => setSelectedQrItem(null)}
           onValidated={() => setCelebrate(true)}
@@ -415,6 +439,11 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
             <button type="button" className="event-edit-modal__close" onClick={() => setDetailItem(null)}>✕</button>
             <img src={detailItem.imagen_url || cateringImageFor(detailItem.categoria)} alt={detailItem.nombre} style={{ width: '100%', borderRadius: 12, marginBottom: 12 }} />
             <h3 className="event-edit-modal__title">{detailItem.nombre}</h3>
+            {nombreEventoDe(detailItem) && (
+              <p className="event-edit-modal__event">
+                Evento: <b>{nombreEventoDe(detailItem)}</b>
+              </p>
+            )}
             <p className="event-edit-modal__name">{formatPrecio(detailItem.precio)}</p>
             <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
               <button type="button" className="confirm-btn" onClick={() => { setCheckoutItem(detailItem); setDetailItem(null) }}>
@@ -432,6 +461,11 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           <div className="event-edit-modal__card">
             <button type="button" className="event-edit-modal__close" onClick={() => { setShowAdd(false); setEditingCatering(null); setAddForm({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' }) }}>✕</button>
             <h3 className="event-edit-modal__title">{editingCatering ? 'Editar catering' : 'Agregar catering'}</h3>
+            {(editingCatering ? nombreEventoDe(editingCatering) : eventoSeleccionado?.nombre) && (
+              <p className="event-edit-modal__event">
+                Evento: <b>{editingCatering ? nombreEventoDe(editingCatering) : eventoSeleccionado?.nombre}</b>
+              </p>
+            )}
             <form onSubmit={handleAddCatering} style={{ display: 'grid', gap: 8 }}>
               <label className="event-form-label">Categoría
                 <input className="event-form-input" value={addForm.categoria} onChange={(e) => setAddForm((p) => ({ ...p, categoria: e.target.value }))} />

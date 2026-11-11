@@ -9,9 +9,6 @@ function formatPrecio(precio) {
   return `$ ${n.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
-// Medios de pago reales que acepta el checkout de Mercado Pago (dinero real).
-const PAYMENT_METHODS = ["Visa", "Mastercard", "Amex", "Dinero en cuenta", "Transferencia", "Efectivo"];
-
 const MP_BLUE = "#009ee3";
 // Mensaje unico cuando el backend rechaza la operacion por token vencido.
 const SESION_EXPIRADA =

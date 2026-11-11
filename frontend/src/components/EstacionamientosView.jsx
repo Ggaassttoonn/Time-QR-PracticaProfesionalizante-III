@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import CheckoutModal from './CheckoutModal'
@@ -9,8 +9,6 @@ import {
   listEstacionamientosByEvento,
   listEventos,
   createEstacionamiento,
-  updateEstacionamiento,
-  deleteEstacionamiento,
   fetchEstacionamientoQr,
   validarEstacionamientoQr,
   crearPagoLugarEstacionamiento,
@@ -34,6 +32,14 @@ const EMPTY_FORM = { nombre: '', lugar: '', capacidad: '', precio: '', estado: '
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+const formatFechaEvento = (fechaHora) => {
+  const d = fechaHora ? new Date(fechaHora) : null
+  if (!d || Number.isNaN(d.getTime())) return ''
+  return d
+    .toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
+    .replace(/\./g, '')
+}
+
 function loadInitial() {
   const SEED = [
     { id: 'playa-norte', nombre: 'Playa Norte', lugar: 'Av. Principal 123', capacidad: 120, ocupados: 35, precio: 2500, estado: 'disponible' },
@@ -52,7 +58,7 @@ function loadInitial() {
   return SEED
 }
 
-function EstacionamientoQrModal({ item, canValidate, onClose, onUpdated }) {
+function EstacionamientoQrModal({ item, eventoNombre, canValidate, onClose, onUpdated }) {
   const [qrData, setQrData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -155,6 +161,11 @@ function EstacionamientoQrModal({ item, canValidate, onClose, onUpdated }) {
           {currentEst.estado}
         </span>
         <h3 className="event-edit-modal__title">{currentEst.nombre}</h3>
+        {eventoNombre && (
+          <p className="event-edit-modal__event">
+            Evento: <b>{eventoNombre}</b>
+          </p>
+        )}
         <p className="event-edit-modal__name">
           {currentEst.lugar} · Libres: <b>{libres}</b> / {currentEst.capacidad}
         </p>
@@ -205,7 +216,7 @@ function EstacionamientoQrModal({ item, canValidate, onClose, onUpdated }) {
   )
 }
 
-export default function EstacionamientosView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
+export default function EstacionamientosView({ user, onLogout, theme, onNavigate }) {
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
@@ -217,7 +228,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   const eventoIdVolver = paramsVolver.get('evento') || (typeof localStorage !== 'undefined' ? (localStorage.getItem('timeqr_evento_sel') || '') : '')
   const mostrarVolver = paramsVolver.get('volver') === '1' || Boolean(eventoIdVolver)
   const [items, setItems] = useState(loadInitial)
-  const canManage = user?.rol === 'admin' || user?.rol === 'organizer'
   const [showAddEst, setShowAddEst] = useState(false)
   const [addEstForm, setAddEstForm] = useState({ ...EMPTY_FORM, evento_id: '' })
   const [addEstBusy, setAddEstBusy] = useState(false)
@@ -226,9 +236,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   useEffect(() => {
     if (eventoId) try { localStorage.setItem('timeqr_evento_sel', eventoId) } catch {}
   }, [eventoId])
-  const [query, setQuery] = useState('')
-  const [form, setForm] = useState(EMPTY_FORM)
-  const [editingId, setEditingId] = useState(null)
   const [selectedQrPlaya, setSelectedQrPlaya] = useState(null)
   const [celebrate, setCelebrate] = useState(false)
   const [heroImage, setHeroImage] = useState(() => {
@@ -268,8 +275,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   })
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [refundMsg, setRefundMsg] = useState('')
-  const [qrPaySpot, setQrPaySpot] = useState(null)
-  const [qrPayDataUrl, setQrPayDataUrl] = useState('')
   const heroRef = useRef(null)
   useEffect(() => {
     try { localStorage.setItem('estacionamiento_hero_image', heroImage) } catch { /* ignore */ }
@@ -308,15 +313,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     )
   }
 
-  useEffect(() => {
-    if (!qrPaySpot) { setQrPayDataUrl(''); return }
-    let alive = true
-    QRCode.toDataURL(`pago:${qrPaySpot}`, { width: 200, margin: 1 }).then((url) => {
-      if (alive) setQrPayDataUrl(url)
-    })
-    return () => { alive = false }
-  }, [qrPaySpot])
-
   function toggleZona(id) {
     if (didDrag) return
     const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
@@ -329,10 +325,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     setRentSpot(id)
     setCheckoutOpen(true)
   }
-  function openCheckout() {
-    if (!rentSpot) return
-    setCheckoutOpen(true)
-  }
   function cancelRental() {
     if (!selectedSpot) return
     setZonas((prev) => prev.map((z) => (z.id === selectedSpot ? { ...z, ocupado: false } : z)))
@@ -341,17 +333,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     setTimeout(() => setRefundMsg(''), 4000)
   }
 
-  function payCheckout() {
-    if (!rentSpot) return
-    setZonas((prev) => prev.map((z) => {
-      if (z.id === rentSpot) return { ...z, ocupado: true }
-      if (z.id === selectedSpot) return { ...z, ocupado: false }
-      return z
-    }))
-    setSelectedSpot(rentSpot)
-    setRentSpot(null)
-    setCheckoutOpen(false)
-  }
   function startDrag(e, id) {
     const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
     if (!isAdmin) return
@@ -427,7 +408,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     fetchFromBackend()
   }, [fetchFromBackend])
 
-  const eventoSeleccionado = eventos.find((ev) => ev.id === eventoId) || null
+  const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
   const sinEstacionamientoHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_estacionamiento
   const requiereSeleccion = eventos.length > 0 && !eventoId
 
@@ -469,103 +450,15 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     }
   }
 
-  const filtered = useMemo(() => {
-    if (!eventoId) return []
-    const q = query.trim().toLowerCase()
-    if (!q) return items.filter((i) => String(i.evento_id) === String(eventoId))
-    return items.filter((i) =>
-      String(i.evento_id) === String(eventoId) &&
-      `${i.nombre} ${i.lugar} ${i.estado}`.toLowerCase().includes(q),
-    )
-  }, [items, query, eventoId])
-
   const totalCapacidad = zonas.length
   const totalOcupados = zonas.filter((z) => z.ocupado).length
   const totalLibres = zonas.filter((z) => !z.ocupado).length
-  const estadoGeneral = totalLibres === 0 ? 'lleno' : totalOcupados === 0 ? 'disponible' : 'disponible'
 
   const stats = [
     { label: 'Capacidad', value: String(totalCapacidad) },
     { label: 'Ocupados', value: String(totalOcupados) },
     { label: 'Disponibles', value: String(totalLibres) },
   ]
-
-  function setField(name) {
-    return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    if (!form.nombre.trim() || !form.lugar.trim() || !form.capacidad) return
-    const payload = {
-      nombre: form.nombre.trim(),
-      lugar: form.lugar.trim(),
-      capacidad: Number(form.capacidad),
-      precio: Number(form.precio || 0),
-      estado: form.estado,
-      ...(eventoIdVolver ? { evento_id: eventoIdVolver } : {}),
-    }
-    if (editingId) {
-      if (UUID_REGEX.test(String(editingId))) {
-        try {
-          const { estacionamiento } = await updateEstacionamiento(editingId, payload)
-          setItems((prev) => prev.map((i) => (i.id === editingId ? estacionamiento : i)))
-          setEditingId(null)
-          setForm(EMPTY_FORM)
-          return
-        } catch {
-          // fallback local
-        }
-      }
-      setItems((prev) =>
-        prev.map((i) => (i.id === editingId ? { ...i, ...payload } : i)),
-      )
-      setEditingId(null)
-    } else {
-      try {
-        const { estacionamiento } = await createEstacionamiento(payload)
-        setItems((prev) => [estacionamiento, ...prev])
-        setForm(EMPTY_FORM)
-        return
-      } catch {
-        setItems((prev) => [
-          ...prev,
-          {
-            id: `playa-${Date.now()}`,
-            ...payload,
-            ocupados: 0,
-          },
-        ])
-      }
-    }
-    setForm(EMPTY_FORM)
-  }
-
-  function handleEdit(item) {
-    setEditingId(item.id)
-    setForm({
-      nombre: item.nombre,
-      lugar: item.lugar,
-      capacidad: String(item.capacidad),
-      precio: String(item.precio ?? ''),
-      estado: item.estado,
-    })
-  }
-
-  async function handleDelete(id) {
-    if (UUID_REGEX.test(String(id))) {
-      try {
-        await deleteEstacionamiento(id)
-      } catch {
-        // continuar con borrado local
-      }
-    }
-    setItems((prev) => prev.filter((i) => i.id !== id))
-    if (editingId === id) {
-      setEditingId(null)
-      setForm(EMPTY_FORM)
-    }
-  }
 
   return (
     <main className="dash-wrap">
@@ -587,9 +480,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
               </button>
             )}
-            <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
-              <span>⌘</span> <kbd>Ctrl+K</kbd>
-            </button>
 
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
@@ -625,7 +515,18 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
-          <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
+          <p className="catering__event" style={{ marginBottom: '2.2rem' }}>
+            <span className="catering__event-label">Evento</span>
+            <strong className="catering__event-name">
+              {eventoSeleccionado?.nombre || 'Ninguno seleccionado'}
+            </strong>
+            {eventoSeleccionado?.fecha_hora && (
+              <span className="catering__event-meta">
+                {formatFechaEvento(eventoSeleccionado.fecha_hora)}
+                {eventoSeleccionado.lugar ? ` · ${eventoSeleccionado.lugar}` : ''}
+              </span>
+            )}
+          </p>
         </div>
 
 
@@ -644,12 +545,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             </select>
           </label>
         )}
-        {user?.rol === 'admin' && eventoId && eventoSeleccionado && (
-          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center", position: "fixed", top: 80, left: 0, right: 0, zIndex: 2, margin: 0, padding: "12px 0" }}>
-            Evento seleccionado: {eventoSeleccionado.nombre}
-          </p>
-        )}
-
         {requiereSeleccion && (
           <p className="catering__note">
             Selecciona un evento para ver su estacionamiento.
@@ -667,6 +562,11 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         <>
         <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
           <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
+          {eventoSeleccionado && (
+            <span className="estacionamiento__event-chip">
+              Evento: {eventoSeleccionado.nombre}
+            </span>
+          )}
           {(user?.rol === 'admin' || user?.rol === 'organizer') && (
             <>
               <button
@@ -722,7 +622,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#2ecc71', marginRight: 4 }} />Libre</span>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#e74c3c', marginRight: 4 }} />Ocupado</span>
-          <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado · Arrastrar para mover</span>
+          <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado</span>
           {(user?.rol === 'admin' || user?.rol === 'organizer') && (
             <>
               <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
@@ -760,7 +660,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             {refundMsg}
           </p>
         )}
-        {null}
         {checkoutOpen && (
           <CheckoutModal
             open={checkoutOpen}
@@ -830,6 +729,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       {selectedQrPlaya && (
         <EstacionamientoQrModal
           item={selectedQrPlaya}
+          eventoNombre={eventoSeleccionado?.nombre}
           canValidate={canValidate}
           onClose={() => setSelectedQrPlaya(null)}
           onUpdated={(updated) => {
