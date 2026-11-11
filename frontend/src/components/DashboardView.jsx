@@ -1377,23 +1377,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
             />
 
 
-            <div className="modal-footer">
-              <div className="footer-left">
-                <h3 className="modal-footer-title">
-                  {previewItem.description ? previewItem.description : (<>CLOSE<br />WHEN THE<br />BASS FADES</>)}
-                </h3>
-              </div>
-              {!previewItem.description && (
-                <div className="footer-right">
-                  <span className="brand-logo">BASS</span>
-                  <p className="quote">WE DON'T DO VIP – WE DO BPM</p>
-                  <p className="locations">
-                    * 22 Mercer Street, Basement – NYC<br />
-                    * 17 Rue des Frères Pradignac – Cannes
-                  </p>
-                </div>
-              )}
-            </div>
+
             </div>
           </div>
         </div>

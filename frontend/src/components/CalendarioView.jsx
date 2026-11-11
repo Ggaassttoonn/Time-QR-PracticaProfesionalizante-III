@@ -1005,19 +1005,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
               tieneCatering={Boolean(previewItem?.raw?.tiene_catering)}
               tieneEstacionamiento={Boolean(previewItem?.raw?.tiene_estacionamiento)}
             />
-            <div className="modal-footer">
-              <div className="footer-left">
-                <h3 className="modal-footer-title">
-                  {previewItem.description ? previewItem.description : (<>CLOSE<br />WHEN THE<br />BASS FADES</>)}
-                </h3>
-              </div>
-              {!previewItem.description && (
-                <div className="footer-right">
-                  <span className="brand-logo">BASS</span>
-                  <p className="quote">WE DON'T DO VIP – WE DO BPM</p>
-                </div>
-              )}
-            </div>
+
             </div>
           </div>
         </div>
