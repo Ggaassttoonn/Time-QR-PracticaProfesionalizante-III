@@ -68,7 +68,7 @@ export class BilleteraService {
         const entrada = await this.entradasRepository.findById(
           pago.entrada_id,
         );
-        if (!entrada || entrada.status === 'cancelada') continue;
+        if (!entrada || entrada.status === 'cancelada' || entrada.status === 'usada') continue;
         const data = await this.entradasService.generarQr(
           entrada.token,
           origin,
@@ -140,7 +140,7 @@ export class BilleteraService {
     });
     for (const entrada of entradasUsuario) {
       if (entradasIncluidas.has(entrada.id)) continue;
-      if (entrada.status === 'cancelada') continue;
+      if (entrada.status === 'cancelada' || entrada.status === 'usada') continue;
       const data = await this.entradasService.generarQr(entrada.token, origin);
       entradas.push({
         pagoId: '',
