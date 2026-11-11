@@ -145,11 +145,16 @@ export class EstacionamientosController {
     // uno manipulado a mano- cobre un monto distinto al que fijo el
     // organizador/admin.
     let precio = Number(body?.precio ?? 0);
+    let eventoId: string | null = null;
     if (body?.estacionamientoId) {
       const estacionamiento = await this.estacionamientosService.getById(
         body.estacionamientoId,
       );
       precio = Number(estacionamiento.precio ?? 0);
+      // Guardamos el evento del lote en el pago para poder resolver, desde
+      // la billetera, a que estacionamiento real pertenece este lugar (y asi
+      // generar un QR valido en vez de dejarlo afuera).
+      eventoId = estacionamiento.evento_id ?? null;
     }
     return this.pagosService.iniciarPago(
       user,
@@ -157,7 +162,7 @@ export class EstacionamientosController {
       `lugar-${id}`,
       `Lugar ${id}`,
       precio,
-      null,
+      eventoId,
     );
   }
 

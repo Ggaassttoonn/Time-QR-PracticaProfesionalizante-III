@@ -112,20 +112,48 @@ export class BilleteraService {
       }
 
       if (pago.concepto === 'estacionamiento' && pago.referencia_id) {
-        // Los lugares de estacionamiento se pagan con codigos propios (ej:
-        // "lugar-z9"): no son UUIDs y no se resuelven a una playa concreta.
-        if (!isUuid(pago.referencia_id)) continue;
-        const item = await this.estacionamientosRepository.findById(
-          pago.referencia_id,
+        if (isUuid(pago.referencia_id)) {
+          const item = await this.estacionamientosRepository.findById(
+            pago.referencia_id,
+          );
+          if (!item) continue;
+          const url = this.qrService.buildEstacionamientoUrl(origin, item.id);
+          const qrDataUrl = await this.qrService.generateDataUrl(url);
+          estacionamiento.push({
+            pagoId: pago.id,
+            referenciaId: item.id,
+            nombre: item.nombre,
+            lugar: item.lugar,
+            monto,
+            fecha: pago.created_at,
+            url,
+            qrDataUrl,
+          });
+          continue;
+        }
+
+        // Lugares individuales alquilados desde el mapa interactivo (ej:
+        // "lugar-z9"): no son un estacionamiento con id propio, se resuelven
+        // al lote real del evento asociado para poder armar un QR valido
+        // (el mismo que usa el staff para validar ingreso/egreso del lote).
+        const zona = pago.referencia_id.replace(/^lugar-/, '');
+        const lote = pago.evento_id
+          ? (
+              await this.estacionamientosRepository.list({
+                evento_id: pago.evento_id,
+              })
+            )[0]
+          : null;
+        const url = this.qrService.buildEstacionamientoUrl(
+          origin,
+          lote?.id ?? pago.referencia_id,
         );
-        if (!item) continue;
-        const url = this.qrService.buildEstacionamientoUrl(origin, item.id);
         const qrDataUrl = await this.qrService.generateDataUrl(url);
         estacionamiento.push({
           pagoId: pago.id,
-          referenciaId: item.id,
-          nombre: item.nombre,
-          lugar: item.lugar,
+          referenciaId: pago.referencia_id,
+          nombre: `Lugar ${zona}`,
+          lugar: lote?.lugar ?? '',
           monto,
           fecha: pago.created_at,
           url,
