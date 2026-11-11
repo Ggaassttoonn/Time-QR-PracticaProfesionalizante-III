@@ -274,6 +274,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   const [estacionamientoActual, setEstacionamientoActual] = useState(null)
   const [rentPriceInput, setRentPriceInput] = useState('2500')
   const [precioSaving, setPrecioSaving] = useState(false)
+  const [precioMsg, setPrecioMsg] = useState(null)
   const rentPrice = Number(estacionamientoActual?.precio ?? rentPriceInput ?? 0) || 0
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [refundMsg, setRefundMsg] = useState('')
@@ -456,15 +457,26 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
 
   async function handleGuardarPrecio() {
     const n = Number(rentPriceInput)
-    if (Number.isNaN(n) || n < 0) return
-    if (estacionamientoActual && n === Number(estacionamientoActual.precio)) return
+    setPrecioMsg(null)
+    if (Number.isNaN(n) || n < 0) {
+      setPrecioMsg({ ok: false, text: 'Ingresá un precio válido' })
+      return
+    }
+    if (!eventoId) {
+      setPrecioMsg({ ok: false, text: 'No hay un evento seleccionado' })
+      return
+    }
+    if (estacionamientoActual && n === Number(estacionamientoActual.precio)) {
+      setPrecioMsg({ ok: true, text: 'Ese ya es el precio guardado' })
+      return
+    }
     setPrecioSaving(true)
     try {
       if (estacionamientoActual) {
         const { estacionamiento } = await updateEstacionamiento(estacionamientoActual.id, { precio: n })
         setEstacionamientoActual(estacionamiento)
         setItems((prev) => prev.map((it) => (it.id === estacionamiento.id ? estacionamiento : it)))
-      } else if (eventoId) {
+      } else {
         const { estacionamiento } = await createEstacionamiento({
           nombre: eventoSeleccionado ? `Estacionamiento ${eventoSeleccionado.nombre}` : 'Estacionamiento',
           lugar: eventoSeleccionado?.lugar || eventoSeleccionado?.direccion || 'Evento',
@@ -476,8 +488,9 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
         setEstacionamientoActual(estacionamiento)
         setItems((prev) => [estacionamiento, ...prev])
       }
+      setPrecioMsg({ ok: true, text: 'Precio guardado' })
     } catch (err) {
-      alert(err.message || 'No se pudo guardar el precio')
+      setPrecioMsg({ ok: false, text: err.message || 'No se pudo guardar el precio' })
     } finally {
       setPrecioSaving(false)
     }
@@ -643,12 +656,28 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             <input
               type="number"
               value={rentPriceInput}
-              onChange={(e) => setRentPriceInput(e.target.value)}
-              onBlur={handleGuardarPrecio}
+              onChange={(e) => { setRentPriceInput(e.target.value); setPrecioMsg(null) }}
               disabled={precioSaving}
               style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid var(--border, #ccc)', width: 120, color: '#000', background: '#fff' }}
             />
-            {precioSaving && <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>Guardando…</span>}
+            <button
+              type="button"
+              onClick={handleGuardarPrecio}
+              disabled={precioSaving}
+              style={{ padding: '4px 12px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: precioSaving ? 'default' : 'pointer', fontWeight: 600 }}
+            >
+              {precioSaving ? 'Guardando…' : 'Guardar'}
+            </button>
+            {estacionamientoActual && (
+              <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>
+                Precio guardado: $ {Number(estacionamientoActual.precio).toLocaleString('es-AR')}
+              </span>
+            )}
+            {precioMsg && (
+              <span style={{ fontSize: 12, fontWeight: 600, color: precioMsg.ok ? 'var(--ok, #2ecc71)' : '#e74c3c' }}>
+                {precioMsg.text}
+              </span>
+            )}
           </div>
         )}
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
