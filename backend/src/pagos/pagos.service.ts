@@ -52,6 +52,25 @@ export class PagosService {
     return !this.accessToken || process.env.MP_MODE === 'sandbox';
   }
 
+  /**
+   * Link publico del checkout de la preferencia. Mercado Pago lo devuelve en
+   * `init_point` (o `sandbox_init_point`), pero si la respuesta no lo trae lo
+   * reconstruimos con el id para que el pago nunca quede sin link (y el QR de
+   * pago siempre se pueda generar).
+   */
+  private checkoutUrl(data: {
+    id?: string;
+    init_point?: string;
+    sandbox_init_point?: string;
+  }): string {
+    if (data.init_point) return data.init_point;
+    if (data.sandbox_init_point) return data.sandbox_init_point;
+    if (data.id) {
+      return `https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=${data.id}`;
+    }
+    return '';
+  }
+
   private get frontendUrl(): string {
     return (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(
       /\/$/,
@@ -64,6 +83,13 @@ export class PagosService {
   }
 
   async iniciar(user: Usuario, eventoId: string) {
+    // Los organizadores administran eventos (crear/editar/borrar); no compran
+    // entradas como un participante.
+    if (user.rol === 'organizer') {
+      throw new ForbiddenException(
+        'Los organizadores no pueden comprar entradas',
+      );
+    }
     const evento = await this.eventosRepository.findById(eventoId);
     if (!evento) {
       throw new NotFoundException('Evento no encontrado');
@@ -205,7 +231,7 @@ export class PagosService {
     return {
       pagoId: pago.id,
       preferenceId: data.id ?? '',
-      initPoint: data.init_point ?? '',
+      initPoint: this.checkoutUrl(data),
     };
   }
 
@@ -215,12 +241,13 @@ export class PagosService {
     referenciaId: string,
     titulo: string,
     precio: number,
+    eventoId?: string | null,
   ) {
     if (!(precio > 0)) {
       throw new BadRequestException('Este item es gratuito');
     }
     // delega al flujo generico
-    return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio);
+    return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
   }
 
   private async iniciarGenerico(
@@ -229,6 +256,7 @@ export class PagosService {
     referenciaId: string,
     titulo: string,
     precio: number,
+    eventoId?: string | null,
   ) {
     const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
       user.id,
@@ -260,7 +288,7 @@ export class PagosService {
     const pago = await this.pagosRepository.create({
       concepto,
       referencia_id: referenciaId,
-      evento_id: concepto === 'evento' ? referenciaId : null,
+      evento_id: eventoId ?? (concepto === 'evento' ? referenciaId : null),
       usuario_id: user.id,
       monto: precio,
     });
@@ -327,7 +355,11 @@ export class PagosService {
     }
 
     await this.pagosRepository.setPreference(pago.id, data.id ?? '');
-    return { pagoId: pago.id, preferenceId: data.id ?? '', initPoint: data.init_point ?? '' };
+    return {
+      pagoId: pago.id,
+      preferenceId: data.id ?? '',
+      initPoint: this.checkoutUrl(data),
+    };
   }
 
   async obtenerEstado(user: Usuario, pagoId: string) {

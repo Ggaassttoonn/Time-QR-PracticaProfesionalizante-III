@@ -109,6 +109,7 @@ export class CateringController {
       id,
       item.nombre,
       Number(item.precio),
+      item.evento_id,
     );
   }
 

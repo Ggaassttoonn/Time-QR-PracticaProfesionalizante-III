@@ -51,6 +51,7 @@ export type Catering = {
   nombre: string;
   descripcion: string | null;
   precio: string | number;
+  imagen_url?: string | null;
   activo: boolean;
   created_at: Date;
   updated_at: Date;

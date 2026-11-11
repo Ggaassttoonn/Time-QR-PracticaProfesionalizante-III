@@ -6,12 +6,14 @@ import Confetti from './Confetti'
 import ServiceEmptyState from './ServiceEmptyState'
 import {
   listEstacionamientos,
+  listEstacionamientosByEvento,
   listEventos,
   createEstacionamiento,
   updateEstacionamiento,
   deleteEstacionamiento,
   fetchEstacionamientoQr,
   validarEstacionamientoQr,
+  crearPagoLugarEstacionamiento,
 } from '../api/client'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -212,11 +214,18 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
   }))
 
   const paramsVolver = new URLSearchParams(window.location.search)
-  const eventoIdVolver = paramsVolver.get('evento') || ''
+  const eventoIdVolver = paramsVolver.get('evento') || (typeof localStorage !== 'undefined' ? (localStorage.getItem('timeqr_evento_sel') || '') : '')
   const mostrarVolver = paramsVolver.get('volver') === '1' || Boolean(eventoIdVolver)
   const [items, setItems] = useState(loadInitial)
+  const canManage = user?.rol === 'admin' || user?.rol === 'organizer'
+  const [showAddEst, setShowAddEst] = useState(false)
+  const [addEstForm, setAddEstForm] = useState({ ...EMPTY_FORM, evento_id: '' })
+  const [addEstBusy, setAddEstBusy] = useState(false)
   const [eventos, setEventos] = useState([])
   const [eventoId, setEventoId] = useState(eventoIdVolver)
+  useEffect(() => {
+    if (eventoId) try { localStorage.setItem('timeqr_evento_sel', eventoId) } catch {}
+  }, [eventoId])
   const [query, setQuery] = useState('')
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
@@ -390,16 +399,24 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
   const fetchFromBackend = useCallback(async () => {
     try {
-      const res = await listEstacionamientos()
-      if (Array.isArray(res?.estacionamientos) && res.estacionamientos.length > 0) {
-        setItems(res.estacionamientos)
+      const res = eventoIdVolver
+        ? await listEstacionamientosByEvento(eventoIdVolver)
+        : await listEstacionamientos()
+      const data = res?.estacionamientos ?? res
+      if (Array.isArray(data) && data.length > 0) {
+        setItems(data)
       }
     } catch {
       // mantiene el estado local
     }
     try {
       const res = await listEventos()
-      setEventos(res.eventos || [])
+      const evs = res.eventos || []
+      setEventos(
+        user?.rol === 'organizer'
+          ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
+          : evs,
+      )
     } catch {
       // mantiene el estado local
     }
@@ -422,13 +439,45 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
     }
   }, [items])
 
+  async function handleAddEstacionamiento(e) {
+    e.preventDefault()
+    const eventoSeleccionadoId = addEstForm.evento_id || eventoId
+    if (!eventoSeleccionadoId) {
+      alert('Seleccioná un evento')
+      return
+    }
+    if (!addEstForm.capacidad) return
+    const ev = eventos.find((x) => String(x.id) === String(eventoSeleccionadoId))
+    setAddEstBusy(true)
+    try {
+      const payload = {
+        nombre: ev ? `Estacionamiento ${ev.nombre}` : 'Estacionamiento',
+        lugar: ev?.lugar || ev?.direccion || 'Evento',
+        capacidad: Number(addEstForm.capacidad),
+        precio: Number(addEstForm.precio || 0),
+        estado: addEstForm.estado,
+        evento_id: eventoSeleccionadoId,
+      }
+      const { estacionamiento } = await createEstacionamiento(payload)
+      setItems((prev) => [estacionamiento, ...prev])
+      setShowAddEst(false)
+      setAddEstForm(EMPTY_FORM)
+    } catch (err) {
+      alert(err.message || 'No se pudo agregar')
+    } finally {
+      setAddEstBusy(false)
+    }
+  }
+
   const filtered = useMemo(() => {
+    if (!eventoId) return []
     const q = query.trim().toLowerCase()
-    if (!q) return items
+    if (!q) return items.filter((i) => String(i.evento_id) === String(eventoId))
     return items.filter((i) =>
+      String(i.evento_id) === String(eventoId) &&
       `${i.nombre} ${i.lugar} ${i.estado}`.toLowerCase().includes(q),
     )
-  }, [items, query])
+  }, [items, query, eventoId])
 
   const totalCapacidad = zonas.length
   const totalOcupados = zonas.filter((z) => z.ocupado).length
@@ -454,6 +503,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       capacidad: Number(form.capacidad),
       precio: Number(form.precio || 0),
       estado: form.estado,
+      ...(eventoIdVolver ? { evento_id: eventoIdVolver } : {}),
     }
     if (editingId) {
       if (UUID_REGEX.test(String(editingId))) {
@@ -532,20 +582,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         invertLinks
         actions={
           <>
-            {mostrarVolver && (
-              <button
-                type="button"
-                className="btn-glass event-preview-back-btn"
-                style={{ color: theme?.isDark ? '#000' : '#fff', background: theme?.isDark ? '#fff' : '#000' }}
-                onClick={() => {
-                  const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
-                  if (onNavigate) onNavigate(path)
-                  else window.location.assign(path)
-                }}
-              >
-                ← Volver a eventos
-              </button>
-            )}
             {theme && (
               <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
@@ -554,6 +590,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
               <span>⌘</span> <kbd>Ctrl+K</kbd>
             </button>
+
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>
@@ -561,25 +598,37 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
         }
       />
 
-      {!mostrarVolver && (
-        <>
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, overflow: 'hidden' }}>
-            <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: '147vh', width: 'auto', objectFit: 'contain' }} />
-          </div>
-          <div className="service-video-overlay">
-            <p className="service-video-overlay__code">404</p>
-            <p className="service-video-overlay__title">Elija un evento</p>
-          </div>
-        </>
-      )}
+            {!mostrarVolver && (
+              <>
+                <div style={{ position: "fixed", top: 80, left: 0, width: "100vw", height: "calc(100vh - 80px)", backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 0, overflow: "hidden", pointerEvents: "none" }}>
+                  <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: "147vh", width: "auto", objectFit: "contain" }} />
+                </div>
+                <div className="service-video-overlay">
+                  <p className="service-video-overlay__code">404</p>
+                  <p className="service-video-overlay__title">Elija un evento</p>
+                </div>
+              </>
+            )}
+
+
       {mostrarVolver && (
-      <section className="catering catering--page" aria-label="Estacionamientos">
+      <section className="catering catering--page" aria-label="Estacionamientos" style={{ position: 'relative', zIndex: 2 }}>
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
           <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
         </div>
 
-        {eventos.length > 0 && (
+         {eventoId && eventoSeleccionado && (
+           <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
+             Estás viendo el estacionamiento de: {eventoSeleccionado.nombre}
+             <button type="button" className="btn-glass" style={{ marginTop: 8, padding: '10px 24px', fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId('') }}>
+               Cambiar evento
+             </button>
+           </p>
+         )}
+
+
+        {user?.rol === 'admin' && eventos.length > 0 && (
           <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem', display: 'block' }}>
             Filtrar por evento
             <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
@@ -590,8 +639,8 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             </select>
           </label>
         )}
-        {eventoId && eventoSeleccionado && (
-          <p className="catering__note" style={{ fontWeight: 600 }}>
+        {user?.rol === 'admin' && eventoId && eventoSeleccionado && (
+          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
             Evento seleccionado: {eventoSeleccionado.nombre}
           </p>
         )}
@@ -609,7 +658,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           />
         )}
 
-        {!requiereSeleccion && !sinEstacionamientoHabilitado && (
+        {mostrarVolver && !requiereSeleccion && !sinEstacionamientoHabilitado && (
         <>
         <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
           <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
@@ -714,14 +763,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
             item={{ nombre: `Lugar ${rentSpot}`, precio: rentPrice }}
             onPay={async () => {
               if (!rentSpot) return {}
-              setZonas((prev) => prev.map((z) => {
-                if (z.id === rentSpot) return { ...z, ocupado: true }
-                if (z.id === selectedSpot) return { ...z, ocupado: false }
-                return z
-              }))
-              setSelectedSpot(rentSpot)
-              setRentSpot(null)
-              return {}
+              return await crearPagoLugarEstacionamiento(rentSpot, rentPrice)
             }}
           />
         )}
@@ -745,6 +787,41 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
       </section>
       )}
 
+      {showAddEst && (
+        <div className="event-edit-modal" role="dialog" aria-modal="true">
+          <div className="event-edit-modal__card">
+            <button type="button" className="event-edit-modal__close" onClick={() => setShowAddEst(false)}>✕</button>
+            <h3 className="event-edit-modal__title">Agregar estacionamiento</h3>
+            <form onSubmit={handleAddEstacionamiento} style={{ display: 'grid', gap: 8 }}>
+              <label className="event-form-label">Evento
+                <select className="event-form-input" value={addEstForm.evento_id || eventoId} onChange={(e) => setAddEstForm((p) => ({ ...p, evento_id: e.target.value }))}>
+                  <option value="">Seleccioná un evento publicado</option>
+                  {eventos.filter((ev) => ev.estado === 'publicado' || !ev.estado).map((ev) => (
+                    <option key={ev.id} value={ev.id}>{ev.nombre}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="event-form-label">Capacidad
+                <input className="event-form-input" type="number" value={addEstForm.capacidad} onChange={(e) => setAddEstForm((p) => ({ ...p, capacidad: e.target.value }))} />
+              </label>
+              <label className="event-form-label">Precio
+                <input className="event-form-input" type="number" value={addEstForm.precio} onChange={(e) => setAddEstForm((p) => ({ ...p, precio: e.target.value }))} />
+              </label>
+              <label className="event-form-label">Estado
+                <select className="event-form-input" value={addEstForm.estado} onChange={(e) => setAddEstForm((p) => ({ ...p, estado: e.target.value }))}>
+                  <option value="disponible">Disponible</option>
+                  <option value="lleno">Lleno</option>
+                  <option value="cerrado">Cerrado</option>
+                </select>
+              </label>
+              <div className="event-edit-modal__actions">
+                <button type="submit" className="confirm-btn" disabled={addEstBusy}>{addEstBusy ? 'Guardando…' : 'Guardar'}</button>
+                <button type="button" className="cancel-btn" onClick={() => setShowAddEst(false)}>Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       {selectedQrPlaya && (
         <EstacionamientoQrModal
           item={selectedQrPlaya}

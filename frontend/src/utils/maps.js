@@ -31,12 +31,20 @@ function getCurrentPosition() {
   })
 }
 
-async function reverseGeocode(lat, lon) {
+export async function reverseGeocode(lat, lon) {
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
   const res = await fetch(url, { headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error('No se pudo obtener la dirección')
   const data = await res.json()
   return data?.display_name || `${lat}, ${lon}`
+}
+
+export async function direccionDesdeCoords(lat, lon) {
+  try {
+    return await reverseGeocode(lat, lon)
+  } catch {
+    return `${lat}, ${lon}`
+  }
 }
 
 export async function obtenerDireccionActual() {

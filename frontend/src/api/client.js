@@ -1,5 +1,10 @@
 const API_BASE = '/api'
 
+// Se dispara cuando el backend responde 401 con un token presente: la sesion
+// vencio (o dejo de ser valida). App.jsx escucha este evento para limpiar la
+// sesion y llevar al login en vez de dejar la app "logueada" pero rota.
+export const AUTH_EXPIRED_EVENT = 'timeqr:unauthorized'
+
 export function getToken() {
   try {
     const session = localStorage.getItem('timeqr_session')
@@ -65,6 +70,20 @@ export async function apiRequest(path, options = {}) {
     const error = new Error(message)
     // Permite al caller distinguir 401/403/404/409, no solo mostrar message.
     error.status = res.status
+    // Token vencido o invalido: limpiar la sesion y avisar a la app para que
+    // vuelva al login. Se excluye /auth/login para no borrar la sesion cuando
+    // el usuario simplemente se equivoca de contrasena.
+    const esLogin = path.startsWith('/auth/login')
+    if (res.status === 401 && token && !esLogin) {
+      clearSession()
+      try {
+        window.dispatchEvent(
+          new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { message } }),
+        )
+      } catch {
+        // window no disponible (SSR/tests): ignorar
+      }
+    }
     throw error
   }
 
@@ -207,6 +226,13 @@ export async function listEstacionamientos({ estado, search, eventoId } = {}) {
 
 export async function listEstacionamientosByEvento(eventoId) {
   return apiRequest(`/eventos/${eventoId}/estacionamientos`)
+}
+
+export async function crearPagoLugarEstacionamiento(id, precio) {
+  return apiRequest(`/estacionamientos/lugares/${id}/pagos`, {
+    method: 'POST',
+    body: JSON.stringify({ precio }),
+  })
 }
 
 export async function createEstacionamiento(payload) {

@@ -58,6 +58,7 @@ export class CateringService {
       descripcion: dto.descripcion ?? null,
       precio: dto.precio,
       activo: dto.activo,
+      imagen_url: dto.imagen_url ?? null,
     });
   }
 
@@ -77,6 +78,7 @@ export class CateringService {
         descripcion: dto.descripcion,
         precio: dto.precio,
         activo: dto.activo,
+        imagen_url: dto.imagen_url,
       });
     } catch (error) {
       if (

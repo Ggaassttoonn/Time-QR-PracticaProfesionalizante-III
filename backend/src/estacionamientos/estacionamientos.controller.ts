@@ -130,6 +130,24 @@ export class EstacionamientosController {
       id,
       item.nombre,
       Number(item.precio ?? 0),
+      item.evento_id,
+    );
+  }
+
+  @Post('estacionamientos/lugares/:id/pagos')
+  async iniciarPagoLugar(
+    @CurrentUser() user: Usuario,
+    @Param('id') id: string,
+    @Body() body: { precio?: number },
+  ) {
+    const precio = Number(body?.precio ?? 0);
+    return this.pagosService.iniciarPago(
+      user,
+      'estacionamiento',
+      `lugar-${id}`,
+      `Lugar ${id}`,
+      precio,
+      null,
     );
   }
 

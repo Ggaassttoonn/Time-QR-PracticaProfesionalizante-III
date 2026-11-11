@@ -191,9 +191,6 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
             </div>
 
             <div style={{ fontSize: 12, color: 'var(--text-soft)', display: 'grid', gap: 3 }}>
-              <span>
-                Token: <code style={{ color: 'var(--text)' }}>{entrada.token.slice(0, 12)}…</code>
-              </span>
               {entrada.expires_at && (
                 <span>
                   Vence: {new Date(entrada.expires_at).toLocaleString('es-AR')}

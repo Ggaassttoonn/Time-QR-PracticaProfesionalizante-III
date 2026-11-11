@@ -54,9 +54,9 @@ export class EventosService {
       entradas_disponibles: entradas,
       imagen_url: dto.imagen_url ?? null,
       precio: dto.precio ?? 0,
-      // Solo el admin decide si el evento nace con catering/estacionamiento habilitado.
-      tiene_catering: isAdmin(user) ? dto.tiene_catering : undefined,
-      tiene_estacionamiento: isAdmin(user) ? dto.tiene_estacionamiento : undefined,
+      // El organizador (y el admin) decide si el evento nace con catering/estacionamiento habilitado.
+      tiene_catering: (isAdmin(user) || user.rol === 'organizer') ? dto.tiene_catering : undefined,
+      tiene_estacionamiento: (isAdmin(user) || user.rol === 'organizer') ? dto.tiene_estacionamiento : undefined,
     });
   }
 
@@ -113,8 +113,8 @@ export class EventosService {
     if (dto.imagen_url !== undefined) updates.imagen_url = dto.imagen_url;
     if (dto.ticket_imagen_url !== undefined) updates.ticket_imagen_url = dto.ticket_imagen_url;
     if (dto.precio !== undefined) updates.precio = dto.precio;
-    // Solo el admin puede habilitar/deshabilitar catering o estacionamiento del evento.
-    if (isAdmin(user)) {
+    // El organizador (y el admin) puede habilitar/deshabilitar catering o estacionamiento del evento.
+    if (isAdmin(user) || user.rol === 'organizer') {
       if (dto.tiene_catering !== undefined) updates.tiene_catering = dto.tiene_catering;
       if (dto.tiene_estacionamiento !== undefined) {
         updates.tiene_estacionamiento = dto.tiene_estacionamiento;

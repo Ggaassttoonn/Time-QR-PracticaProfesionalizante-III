@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import useAuth from './hooks/useAuth'
+import { AUTH_EXPIRED_EVENT } from './api/client'
 import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
@@ -84,6 +85,22 @@ function App() {
   useEffect(() => {
     refreshSession()
   }, [refreshSession])
+
+  // El token del JWT vence (por defecto a la hora): si el backend responde
+  // 401, cerramos la sesion local y volvemos al login con un mensaje claro,
+  // en vez de dejar la app abierta pero sin poder operar (p. ej. pagar).
+  const { setUser, setFormError } = auth
+  useEffect(() => {
+    function onUnauthorized() {
+      setUser(null)
+      setFormError('Tu sesión expiró. Iniciá sesión de nuevo para continuar.')
+      window.history.pushState(null, '', '/login')
+      forceRender((n) => n + 1)
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onUnauthorized)
+    return () =>
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onUnauthorized)
+  }, [setUser, setFormError])
 
   // Atras/adelante del navegador: history.pushState no dispara eventos,
   // asi que sin este listener la vista quedaria desactualizada.

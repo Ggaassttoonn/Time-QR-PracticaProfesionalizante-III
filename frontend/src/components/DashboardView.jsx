@@ -4,10 +4,11 @@ import Lenis from 'lenis'
 import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
+import LocationPickerModal from './LocationPickerModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
-import { obtenerDireccionActual, eventoMapsQuery } from '../utils/maps'
+import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, updateEvento, deleteEvento, publicarEvento, createEntrada, crearPago } from '../api/client'
 import CheckoutModal from './CheckoutModal'
@@ -248,6 +249,7 @@ function CreateEventoModal({ user, onClose, onCreated }) {
   const [ox, setOx] = useState(0)
   const [oy, setOy] = useState(0)
   const [locating, setLocating] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
@@ -257,20 +259,6 @@ function CreateEventoModal({ user, onClose, onCreated }) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
-  async function handleUseCurrentLocation() {
-    setLocating(true)
-    setError('')
-    try {
-      const direccion = await obtenerDireccionActual()
-      setForm((prev) => ({ ...prev, direccion }))
-    } catch (err) {
-      if (err?.code === 1) setError('Permiso de ubicación denegado. Habilitalo en el navegador para usar esta función.')
-      else if (err?.code === 3) setError('No se pudo obtener la ubicación a tiempo. Probá de nuevo.')
-      else setError(err.message || 'No se pudo obtener la ubicación actual')
-    } finally {
-      setLocating(false)
-    }
-  }
 
   function onFileSelected(e) {
     const f = e.target.files?.[0]
@@ -300,12 +288,8 @@ function CreateEventoModal({ user, onClose, onCreated }) {
         fecha_hora: new Date(form.fecha_hora).toISOString(),
         entradas_disponibles: Number(form.entradas_disponibles),
         precio: form.precio ? Number(form.precio) : 0,
-        ...(isAdmin
-          ? {
-              tiene_catering: form.tiene_catering,
-              tiene_estacionamiento: form.tiene_estacionamiento,
-            }
-          : {}),
+        tiene_catering: form.tiene_catering,
+        tiene_estacionamiento: form.tiene_estacionamiento,
       })
       if (file) {
         try {
@@ -317,6 +301,14 @@ function CreateEventoModal({ user, onClose, onCreated }) {
           onCreated()
           return
         }
+      }
+      if (form.tiene_catering) {
+        window.location.assign(`/catering?evento=${encodeURIComponent(evento.id)}&volver=1`)
+        return
+      }
+      if (form.tiene_estacionamiento) {
+        window.location.assign(`/estacionamientos?evento=${encodeURIComponent(evento.id)}&volver=1`)
+        return
       }
       onCreated()
     } catch (err) {
@@ -358,34 +350,30 @@ function CreateEventoModal({ user, onClose, onCreated }) {
           <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={160} />
         </label>
         <label className="event-form-label">
-          Ubicación (dirección para Google Maps)
+          Nombre del lugar *
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               className="event-form-input"
-              value={form.direccion}
-              onChange={setField('direccion')}
-              maxLength={300}
-              placeholder="Ej: Av. Corrientes 1234, Buenos Aires"
+              value={form.lugar}
+              onChange={setField('lugar')}
+              maxLength={200}
+              placeholder="Ej: Estadio Monumental"
               style={{ flex: 1 }}
             />
             <button
               type="button"
               className="btn-glass"
-              onClick={handleUseCurrentLocation}
-              disabled={locating}
+              onClick={() => setPickerOpen(true)}
               style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
             >
-              {locating ? 'Buscando…' : '📍 Usar mi ubicación'}
+              🗺️ Elegir en el mapa
             </button>
           </div>
-        </label>
-        <label className="event-form-label">
-          Nombre del lugar *
-          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
           <small style={{ display: 'block', opacity: 0.6, marginTop: 4, fontWeight: 400 }}>
-            Es solo una etiqueta (no se usa para el mapa): cargá la dirección arriba para que el mapa ubique el evento.
+            El mapa define la ubicación real; este nombre es la etiqueta que verán los asistentes.
           </small>
         </label>
+
         <label className="event-form-label">
           Fecha y hora *
           <input className="event-form-input" type="datetime-local" value={form.fecha_hora} onChange={setField('fecha_hora')} />
@@ -399,18 +387,16 @@ function CreateEventoModal({ user, onClose, onCreated }) {
           <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} />
         </label>
 
-        {isAdmin && (
-          <div style={{ display: 'grid', gap: 6, margin: '0.5rem 0 1rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} />
-              Habilitar catering para este evento
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} />
-              Habilitar estacionamiento para este evento
-            </label>
-          </div>
-        )}
+        <div style={{ display: 'grid', gap: 10, margin: '0.75rem 0 1.25rem', padding: '12px 14px', background: '#1a1a1c', border: '2px solid #3a3a3f', borderRadius: 12 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, color: '#fff' }}>
+            <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} style={{ width: 20, height: 20 }} />
+            Habilitar catering para este evento
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, color: '#fff' }}>
+            <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} style={{ width: 20, height: 20 }} />
+            Habilitar estacionamiento para este evento
+          </label>
+        </div>
 
         <label className="event-edit-modal__file-label">
           Imagen
@@ -424,6 +410,12 @@ function CreateEventoModal({ user, onClose, onCreated }) {
           <button type="button" className="cancel-btn" onClick={onClose}>Cancelar</button>
         </div>
       </div>
+    <LocationPickerModal
+      open={pickerOpen}
+      initialQuery={form.direccion}
+      onClose={() => setPickerOpen(false)}
+      onConfirm={(value) => setForm((prev) => ({ ...prev, direccion: value }))}
+    />
     </div>
   )
 }
@@ -921,36 +913,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     setCheckoutQr(null)
     setCheckoutPago(null)
     setCheckoutError('')
-
-    const precio = Number(ev?.precio || 0)
-    if (id && precio > 0) {
-      return
-    }
-
-    setCheckoutBusy(true)
-    createEntrada(id)
-      .then(async ({ entrada }) => {
-        const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
-        setCheckoutQr({ entrada, url, qr: qrDataUrl })
-      })
-      .catch(async (err) => {
-        // Fallback: si no se puede emitir una entrada (evento no publicado,
-        // usuario staff, demo, etc.), generamos un QR local al evento para
-        // que el modal siempre muestre un codigo QR.
-        try {
-          const fallbackUrl = id
-            ? `${window.location.origin}/eventos/${id}`
-            : `${window.location.origin}/dashboard#eventos`
-          const { url, qrDataUrl } = await renderEntranceQr(fallbackUrl)
-          setCheckoutQr({ entrada: null, url, qr: qrDataUrl })
-          setCheckoutError('')
-        } catch {
-          setCheckoutError(err.message || 'No se pudo generar el código QR')
-        }
-      })
-      .finally(() => {
-        setCheckoutBusy(false)
-      })
   }
 
   const recognitionRef = useRef(null)
@@ -1047,19 +1009,29 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
 
   const allItems =
     eventos.length > 0
-      ? eventos.map((ev, i) => ({
-          key: ev.id,
-          id: ev.id,
-          ownerId: ev.organizador_id,
-          estado: ev.estado,
-          title: ev.nombre,
-          desc: ev.lugar || 'Lugar por confirmar',
-          direccion: ev.direccion || '',
-          description: ev.descripcion || 'Viví una experiencia única y asegurá tu lugar con acceso digital mediante código QR.',
-          entradas_disponibles: ev.entradas_disponibles ?? ev.aforo,
-          ...getEventDateParts(ev.fecha_hora),
-          img: ev.imagen_url || SHANE_IMAGES[i % SHANE_IMAGES.length],
-        }))
+      ? eventos.map((ev, i) => {
+          const precioEvento = Number(ev.precio || 0)
+          // Si el evento no tiene descripcion propia, mostrar si es gratis o de pago.
+          const descripcionEvento =
+            ev.descripcion ||
+            (precioEvento > 0 ? 'Evento de pago' : 'Evento gratuito')
+          return {
+            key: ev.id,
+            id: ev.id,
+            ownerId: ev.organizador_id,
+            estado: ev.estado,
+            title: ev.nombre,
+            desc: ev.lugar || 'Lugar por confirmar',
+            direccion: ev.direccion || '',
+            precio: precioEvento,
+            description: descripcionEvento,
+            // true cuando el texto es la etiqueta automatica de gratis/de pago
+            esEtiquetaPrecio: !ev.descripcion,
+            entradas_disponibles: ev.entradas_disponibles ?? ev.aforo,
+            ...getEventDateParts(ev.fecha_hora),
+            img: ev.imagen_url || SHANE_IMAGES[i % SHANE_IMAGES.length],
+          }
+        })
       : SHANE_ITEMS.map((item, i) => ({
           key: `demo-${i}`,
           id: null,
@@ -1228,7 +1200,6 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 <figcaption className="grid__item-caption event-ticket__content" id={`shane-cap-${i}`}>
                   <div className="event-ticket__header">
                     <div className="event-ticket__heading">
-                      <span className="event-ticket__brand">TIMEQR · ENTRADA DIGITAL</span>
                       <h3>{item.title}</h3>
                     </div>
                     <p className="event-ticket__location">
@@ -1242,7 +1213,16 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                       {item.desc}
                     </p>
                   </div>
-                  <p className="event-ticket__description" style={{ fontSize: 14 }}>{item.description}</p>
+                  <p
+                    className="event-ticket__description"
+                    style={
+                      item.esEtiquetaPrecio
+                        ? { fontSize: 19, fontWeight: 800, color: '#3d3b36', lineHeight: 1.25 }
+                        : { fontSize: 14 }
+                    }
+                  >
+                    {item.description}
+                  </p>
                   <div className="event-ticket__footer">
                     <div className="event-ticket__date">
                       <strong>{item.day}</strong>
@@ -1400,6 +1380,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               onTicket={() => handlePreviewPagarTicket(previewItem)}
               onCatering={() => handlePreviewCatering(previewItem)}
               onParking={() => handlePreviewEstacionamiento(previewItem)}
+              tieneCatering={Boolean(previewEventoFull?.tiene_catering)}
+              tieneEstacionamiento={Boolean(previewEventoFull?.tiene_estacionamiento)}
             />
 
             <div className="modal-footer">

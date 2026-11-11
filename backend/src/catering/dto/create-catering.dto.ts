@@ -24,4 +24,8 @@ export class CreateCateringDto {
   @IsOptional()
   @IsBoolean({ message: 'activo debe ser un booleano' })
   activo?: boolean;
+
+  @IsOptional()
+  @IsString({ message: 'imagen_url invalida' })
+  imagen_url?: string;
 }

@@ -26,7 +26,7 @@ export class PagosRepository {
       `INSERT INTO pagos (concepto, referencia_id, evento_id, usuario_id, monto)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [input.concepto, input.referencia_id, input.evento_id ?? input.referencia_id, input.usuario_id, input.monto],
+      [input.concepto, input.referencia_id, input.evento_id ?? null, input.usuario_id, input.monto],
     );
     return rows[0];
   }

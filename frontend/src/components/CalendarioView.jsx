@@ -1007,6 +1007,8 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
               onTicket={() => handlePreviewPagarTicket(previewItem)}
               onCatering={() => handlePreviewCatering(previewItem)}
               onParking={() => handlePreviewEstacionamiento(previewItem)}
+              tieneCatering={Boolean(previewItem?.raw?.tiene_catering)}
+              tieneEstacionamiento={Boolean(previewItem?.raw?.tiene_estacionamiento)}
             />
             <div className="modal-footer">
               <div className="footer-left">

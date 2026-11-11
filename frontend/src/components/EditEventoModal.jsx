@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { updateEvento, uploadEventoImagen, uploadEventoTicketImagen } from '../api/client'
 import { frameImageFile } from '../utils/frameImage'
-import { obtenerDireccionActual } from '../utils/maps'
+import LocationPickerModal from './LocationPickerModal'
 
 export default function EditEventoModal({ evento, user, onClose, onSaved }) {
-  const isAdmin = user?.rol === 'admin'
+  const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
   const [form, setForm] = useState({
     nombre: evento?.nombre || '',
     direccion: evento?.direccion || '',
@@ -26,6 +26,7 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
   const [ox, setOx] = useState(0)
   const [oy, setOy] = useState(0)
   const [locating, setLocating] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   function setField(name) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))
@@ -35,20 +36,6 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
-  async function handleUseCurrentLocation() {
-    setLocating(true)
-    setError('')
-    try {
-      const direccion = await obtenerDireccionActual()
-      setForm((prev) => ({ ...prev, direccion }))
-    } catch (err) {
-      if (err?.code === 1) setError('Permiso de ubicación denegado. Habilitalo en el navegador para usar esta función.')
-      else if (err?.code === 3) setError('No se pudo obtener la ubicación a tiempo. Probá de nuevo.')
-      else setError(err.message || 'No se pudo obtener la ubicación actual')
-    } finally {
-      setLocating(false)
-    }
-  }
 
   function onFileSelected(e) {
     const f = e.target.files?.[0]
@@ -119,6 +106,14 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           return
         }
       }
+      if (!evento?.tiene_catering && form.tiene_catering) {
+        window.location.assign(`/catering?evento=${encodeURIComponent(evento.id)}&volver=1`)
+        return
+      }
+      if (!evento?.tiene_estacionamiento && form.tiene_estacionamiento) {
+        window.location.assign(`/estacionamientos?evento=${encodeURIComponent(evento.id)}&volver=1`)
+        return
+      }
       onSaved()
     } catch (err) {
       setError(err.message || 'No se pudo guardar el evento')
@@ -159,45 +154,49 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           <input className="event-form-input" value={form.nombre} onChange={setField('nombre')} maxLength={160} />
         </label>
         <label className="event-form-label">
-          Ubicación (dirección para Google Maps)
+          Nombre del lugar *
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               className="event-form-input"
-              value={form.direccion}
-              onChange={setField('direccion')}
-              maxLength={300}
-              placeholder="Ej: Av. Corrientes 1234, Buenos Aires"
+              value={form.lugar}
+              onChange={setField('lugar')}
+              maxLength={200}
+              placeholder="Ej: Estadio Monumental"
               style={{ flex: 1 }}
             />
             <button
               type="button"
               className="btn-glass"
-              onClick={handleUseCurrentLocation}
-              disabled={locating}
+              onClick={() => setPickerOpen(true)}
               style={{ whiteSpace: 'nowrap', padding: '0 12px' }}
             >
-              {locating ? 'Buscando…' : '📍 Usar mi ubicación'}
+              🗺️ Elegir en el mapa
             </button>
           </div>
-        </label>
-        <label className="event-form-label">
-          Nombre del lugar *
-          <input className="event-form-input" value={form.lugar} onChange={setField('lugar')} maxLength={200} placeholder="Ej: Estadio Monumental" />
           <small style={{ display: 'block', opacity: 0.6, marginTop: 4, fontWeight: 400 }}>
-            Es solo una etiqueta (no se usa para el mapa): cargá la dirección arriba para que el mapa ubique el evento.
+            El mapa define la ubicación real; este nombre es la etiqueta que verán los asistentes.
           </small>
         </label>
+
         <label className="event-form-label">
           Fecha y hora
           <input className="event-form-input" type="datetime-local" value={form.fecha_hora} onChange={setField('fecha_hora')} />
         </label>
         <label className="event-form-label">
           Entradas disponibles
-          <input className="event-form-input" type="number" min="1" value={form.entradas_disponibles} onChange={setField('entradas_disponibles')} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="btn-glass" onClick={() => setForm((p) => ({ ...p, entradas_disponibles: Math.max(1, Number(p.entradas_disponibles || 0) - 1) }))} style={{ padding: '0 12px' }}>−</button>
+            <input className="event-form-input" type="number" min="1" value={form.entradas_disponibles} onChange={setField('entradas_disponibles')} style={{ flex: 1 }} />
+            <button type="button" className="btn-glass" onClick={() => setForm((p) => ({ ...p, entradas_disponibles: Number(p.entradas_disponibles || 0) + 1 }))} style={{ padding: '0 12px' }}>+</button>
+          </div>
         </label>
         <label className="event-form-label">
           Precio de la entrada (ARS)
-          <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="btn-glass" onClick={() => setForm((p) => ({ ...p, precio: Math.max(0, Number(p.precio || 0) - 1).toFixed(2) }))} style={{ padding: '0 12px' }}>−</button>
+            <input className="event-form-input" type="number" min="0" step="0.01" placeholder="0 = evento gratuito" value={form.precio} onChange={setField('precio')} style={{ flex: 1 }} />
+            <button type="button" className="btn-glass" onClick={() => setForm((p) => ({ ...p, precio: (Number(p.precio || 0) + 1).toFixed(2) }))} style={{ padding: '0 12px' }}>+</button>
+          </div>
         </label>
         <label className="event-form-label">
           Descripcion
@@ -205,13 +204,13 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         </label>
 
         {isAdmin ? (
-          <div style={{ display: 'grid', gap: 6, margin: '0.5rem 0 1rem' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} />
+          <div style={{ display: 'grid', gap: 10, margin: '0.75rem 0 1.25rem', padding: '12px 14px', background: '#1a1a1c', border: '2px solid #3a3a3f', borderRadius: 12 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, color: '#fff' }}>
+              <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} style={{ width: 20, height: 20 }} />
               Habilitar catering para este evento
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-              <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, color: '#fff' }}>
+              <input type="checkbox" checked={form.tiene_estacionamiento} onChange={setCheckboxField('tiene_estacionamiento')} style={{ width: 20, height: 20 }} />
               Habilitar estacionamiento para este evento
             </label>
           </div>
@@ -222,19 +221,11 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         )}
 
         <label className="event-edit-modal__file-label">
-          Imagen portada
+          Cambiar imagen de portada
           <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
         </label>
 
-        {ticketPreview ? (
-          <img className="event-edit-modal__preview" src={ticketPreview} alt="Ticket" />
-        ) : (
-          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen de ticket</div>
-        )}
-        <label className="event-edit-modal__file-label">
-          Imagen del ticket (azul)
-          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onTicketFileSelected} />
-        </label>
+
         {error && <p className="event-edit-modal__error">{error}</p>}
         <div className="event-edit-modal__actions">
           <button type="button" className="confirm-btn" onClick={handleSave} disabled={busy}>
@@ -243,6 +234,12 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           <button type="button" className="cancel-btn" onClick={onClose}>Cancelar</button>
         </div>
       </div>
+    <LocationPickerModal
+      open={pickerOpen}
+      initialQuery={form.direccion}
+      onClose={() => setPickerOpen(false)}
+      onConfirm={(value) => setForm((prev) => ({ ...prev, direccion: value }))}
+    />
     </div>
   )
 }

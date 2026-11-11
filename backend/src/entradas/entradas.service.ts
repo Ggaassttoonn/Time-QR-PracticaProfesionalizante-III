@@ -51,6 +51,15 @@ export class EntradasService {
           throw new NotFoundException('Evento no encontrado');
         }
       }
+      // Violacion del CHECK de aforo (p. ej. dos compras simultaneas por el
+      // ultimo lugar): responder 409 en vez de un 500 generico.
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { code?: string }).code === '23514'
+      ) {
+        throw new ConflictException('El evento alcanzo el aforo');
+      }
       throw error;
     }
   }

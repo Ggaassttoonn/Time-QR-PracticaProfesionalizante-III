@@ -22,11 +22,12 @@ export class CateringRepository {
       descripcion?: string | null;
       precio: number;
       activo?: boolean;
+      imagen_url?: string | null;
     },
   ): Promise<Catering> {
     const rows = await this.query<Catering>(
-      `INSERT INTO catering (evento_id, categoria, nombre, descripcion, precio, activo)
-       VALUES ($1, $2, $3, $4, $5, COALESCE($6, true))
+      `INSERT INTO catering (evento_id, categoria, nombre, descripcion, precio, activo, imagen_url)
+       VALUES ($1, $2, $3, $4, $5, COALESCE($6, true), $7)
        RETURNING *`,
       [
         evento_id,
@@ -35,6 +36,7 @@ export class CateringRepository {
         data.descripcion ?? null,
         data.precio,
         data.activo ?? null,
+        data.imagen_url ?? null,
       ],
     );
     return rows[0];
@@ -117,6 +119,7 @@ export class CateringRepository {
       descripcion?: string | null;
       precio?: number;
       activo?: boolean;
+      imagen_url?: string | null;
     },
   ): Promise<Catering> {
     const sets: string[] = [];
@@ -141,6 +144,10 @@ export class CateringRepository {
     if (data.activo !== undefined) {
       values.push(data.activo);
       sets.push(`activo = $${values.length}`);
+    }
+    if (data.imagen_url !== undefined) {
+      values.push(data.imagen_url);
+      sets.push(`imagen_url = $${values.length}`);
     }
 
     // Sin campos que actualizar no se arma un SET vacio (SQL invalido).

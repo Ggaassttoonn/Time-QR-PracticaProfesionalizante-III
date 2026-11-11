@@ -33,16 +33,31 @@ const cards = [
   },
 ]
 
-export default function EventServicesCards({ onTicket, onCatering, onParking }) {
+export default function EventServicesCards({
+  onTicket,
+  onCatering,
+  onParking,
+  hideTicket = false,
+  tieneCatering = true,
+  tieneEstacionamiento = true,
+}) {
   const handlers = { ticket: onTicket, catering: onCatering, parking: onParking }
+  const visibles = cards.filter((c) => {
+    if (c.key === 'ticket') return !hideTicket
+    if (c.key === 'catering') return tieneCatering
+    if (c.key === 'parking') return tieneEstacionamiento
+    return true
+  })
+  // Si el evento no tiene ninguno de los servicios, no mostramos la seccion.
+  if (visibles.length === 0) return null
   return (
     <div style={{ width: '100%', maxWidth: 576, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px', marginBottom: 8 }}>
         <h1 style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em', color: '#111' }}>Servicios del evento</h1>
-        <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: '0.08em', color: '#6b7280', userSelect: 'none' }}>01 — 03</span>
+        <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: '0.08em', color: '#6b7280', userSelect: 'none' }}>01 — 0{visibles.length}</span>
       </header>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} role="list">
-        {cards.map((c) => (
+        {visibles.map((c) => (
           <div
             key={c.key}
             role="listitem"

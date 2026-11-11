@@ -4,6 +4,7 @@ import useEntradaQr from '../hooks/useEntradaQr'
 import useQrLogin from '../hooks/useQrLogin'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
+import { register } from '../api/client'
 import './styles/login.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -187,10 +188,12 @@ export default function LoginView({
               if (regPassword.length < 8) { setRegError('La contrasena debe tener al menos 8 caracteres'); return }
               setRegBusy(true)
               try {
-                const data = await register(regEmail.trim(), regPassword, regNombre.trim())
-                auth?.acceptSession?.(data.token, data.user)
-                setRegMsg('Cuenta creada. Bienvenido!')
-                setShowRegister(false)
+                 await register(regEmail.trim(), regPassword, regNombre.trim())
+                 setEmail(regEmail.trim())
+                 setRegPassword("")
+                 setRegConfirm("")
+                 setRegMsg("Cuenta creada. Ahora iniciá sesión.")
+                 setShowRegister(false)
               } catch (err) {
                 setRegError(err.message || 'Error al registrarse')
               } finally {
@@ -224,7 +227,6 @@ export default function LoginView({
                 <span>Acepto los Terminos y Condiciones</span>
               </label>
               {regError && <p className="form-error">{regError}</p>}
-              {regMsg && <p className="form-success">{regMsg}</p>}
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button className="btn btn-primary" type="submit" disabled={regBusy}>{regBusy ? 'Creando...' : 'Crear cuenta'}</button>
                 <button type="button" className="btn btn-ghost" onClick={() => setShowRegister(false)}>Volver</button>
@@ -241,6 +243,7 @@ export default function LoginView({
                     disabled={submitting}
                     onClick={() => {
                       if (qrLogin.active) qrLogin.stop()
+                      setRegMsg('')
                     }}
                   >
                     <svg
@@ -545,7 +548,12 @@ export default function LoginView({
               )}
             </>
           ) : (
-            <>
+            regMsg ? (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontSize: 28, fontWeight: 800, textAlign: "center", padding: 24 }}>
+                {regMsg}
+              </div>
+            ) : (
+              <>
               <img
                 className="panel-image panel-img-a"
                 src={PANEL_IMAGE}
@@ -562,6 +570,7 @@ export default function LoginView({
                 alt="Diseño alternativo de pantalla de inicio de sesión"
               />
             </>
+            )
           )}
         </aside>
       </div>

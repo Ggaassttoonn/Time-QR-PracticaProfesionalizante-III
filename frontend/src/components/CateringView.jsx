@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
-import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering } from '../api/client'
+import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering, createCatering, updateCatering } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
 import ServiceEmptyState from './ServiceEmptyState'
@@ -134,7 +134,7 @@ function CateringQrModal({ item, canValidate, onClose, onValidated }) {
 export default function CateringView({ user, onLogout, theme, onOpenPalette, onNavigate }) {
   const pathname = window.location.pathname
   const paramsVolver = new URLSearchParams(window.location.search)
-  const eventoIdVolver = paramsVolver.get('evento') || ''
+  const eventoIdVolver = paramsVolver.get('evento') || (typeof localStorage !== 'undefined' ? (localStorage.getItem('timeqr_evento_sel') || '') : '')
   const mostrarVolver = paramsVolver.get('volver') === '1' || Boolean(eventoIdVolver)
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
@@ -145,6 +145,9 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const [items, setItems] = useState([])
   const [eventos, setEventos] = useState([])
   const [eventoId, setEventoId] = useState(eventoIdVolver)
+  useEffect(() => {
+    if (eventoId) try { localStorage.setItem('timeqr_evento_sel', eventoId) } catch {}
+  }, [eventoId])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedQrItem, setSelectedQrItem] = useState(null)
@@ -152,13 +155,25 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const [celebrate, setCelebrate] = useState(false)
 
   const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
+  const canManage = user?.rol === 'admin' || user?.rol === 'organizer'
+  const [showAdd, setShowAdd] = useState(false)
+  const fileInputRef = useRef(null)
+  const [editingCatering, setEditingCatering] = useState(null)
+  const [detailItem, setDetailItem] = useState(null)
+  const [addForm, setAddForm] = useState({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' })
+  const [addBusy, setAddBusy] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
     try {
       const [cateringRes, eventosRes] = await Promise.all([listCatering(), listEventos()])
       setItems(cateringRes.catering)
-      setEventos(eventosRes.eventos || [])
+      const evs = eventosRes.eventos || []
+      setEventos(
+        user?.rol === 'organizer'
+          ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
+          : evs,
+      )
     } catch (err) {
       setError(err.message || 'No se pudo cargar el catalogo')
     } finally {
@@ -176,10 +191,55 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
 
   const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
+
+  function openEditCatering(item) {
+    setEditingCatering(item)
+    setAddForm({
+      categoria: item.categoria || '',
+      nombre: item.nombre || '',
+      descripcion: item.descripcion || '',
+      precio: String(item.precio ?? ''),
+      imagen_url: item.imagen_url || '',
+    })
+    setShowAdd(true)
+  }
+
+  async function handleAddCatering(e) {
+    e.preventDefault()
+    if (!eventoId) {
+      alert('Seleccioná un evento primero')
+      return
+    }
+    if (!addForm.categoria.trim() || !addForm.nombre.trim()) return
+    setAddBusy(true)
+    try {
+      const payload = {
+        categoria: addForm.categoria.trim(),
+        nombre: addForm.nombre.trim(),
+        descripcion: addForm.descripcion.trim() || null,
+        precio: Number(addForm.precio || 0),
+        activo: true,
+        imagen_url: addForm.imagen_url.trim() || null,
+      }
+      if (editingCatering) {
+        await updateCatering(editingCatering.id, payload)
+      } else {
+        await createCatering(eventoId, payload)
+      }
+      setShowAdd(false)
+      setEditingCatering(null)
+      setAddForm({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' })
+      await load()
+    } catch (err) {
+      alert(err.message || 'No se pudo agregar')
+    } finally {
+      setAddBusy(false)
+    }
+  }
   const sinCateringHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_catering
   const itemsFiltrados = eventoId
     ? items.filter((item) => String(item.evento_id) === String(eventoId))
-    : items
+    : []
 
   const categorias = [...new Set(itemsFiltrados.map((item) => item.categoria))].sort()
   const eventosConCatering = new Set(itemsFiltrados.map((item) => item.evento_id)).size
@@ -205,20 +265,6 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
         invertLinks
         actions={
           <>
-            {mostrarVolver && (
-              <button
-                type="button"
-                className="btn-glass event-preview-back-btn"
-                style={{ color: theme?.isDark ? '#000' : '#fff', background: theme?.isDark ? '#fff' : '#000' }}
-                onClick={() => {
-                  const path = eventoIdVolver ? `/dashboard?evento=${encodeURIComponent(eventoIdVolver)}` : '/dashboard'
-                  if (onNavigate) onNavigate(path)
-                  else window.location.assign(path)
-                }}
-              >
-                ← Volver a eventos
-              </button>
-            )}
             {theme && (
               <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
                 {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
@@ -227,6 +273,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
             <button className="kbd-hint kbd-hint--inline" onClick={onOpenPalette} aria-label="Abrir paleta de comandos Ctrl+K" type="button">
               <span>⌘</span> <kbd>Ctrl+K</kbd>
             </button>
+
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>
@@ -234,23 +281,34 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
         }
       />
 
-      {!mostrarVolver && (
-        <>
-          <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1, overflow: 'hidden' }}>
-            <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: '147vh', width: 'auto', objectFit: 'contain' }} />
-          </div>
-          <div className="service-video-overlay">
-            <p className="service-video-overlay__code">404</p>
-            <p className="service-video-overlay__title">Elija un evento</p>
-          </div>
-        </>
-      )}
+            {!mostrarVolver && (
+              <>
+                <div style={{ position: "fixed", top: 80, left: 0, width: "100vw", height: "calc(100vh - 80px)", backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 0, overflow: "hidden", pointerEvents: "none" }}>
+                  <video src="/videos/disco-square.mp4" autoPlay loop muted playsInline style={{ height: "147vh", width: "auto", objectFit: "contain" }} />
+                </div>
+                <div className="service-video-overlay">
+                  <p className="service-video-overlay__code">404</p>
+                  <p className="service-video-overlay__title">Elija un evento</p>
+                </div>
+
+              </>
+            )}
+
+
       {mostrarVolver && (
-      <section className="catering catering--page" aria-label="Catalogo de catering">
+      <section className="catering catering--page" aria-label="Catalogo de catering" style={{ position: 'relative', zIndex: 2 }}>
         <div className="catering__head">
           <h2 className="catering__title">Catering</h2>
           <p className="catering__sub">Catalogo maestro — cada evento ofrece su propia seleccion y QR de consumo</p>
         </div>
+        {eventoId && eventoSeleccionado && (
+          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
+            Estás viendo el catering de: {eventoSeleccionado.nombre}
+            <button type="button" className="btn-glass" style={{ marginTop: 8, padding: '10px 24px', fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId('') }}>
+              Cambiar evento
+            </button>
+          </p>
+        )}
 
         <div className="catering__stats">
           {stats.map((stat) => (
@@ -263,7 +321,14 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
 
 
-        {!loading && eventos.length > 0 && (
+        {canManage && (
+          <div style={{ display: 'flex', justifyContent: 'center', margin: '1rem 0 1.5rem' }}>
+            <button className="btn-glass" onClick={() => setShowAdd(true)} style={{ padding: '10px 24px', fontSize: 16, fontWeight: 700 }}>
+              + Agregar catering
+            </button>
+          </div>
+        )}
+        {user?.rol === 'admin' && !loading && eventos.length > 0 && (
           <label className="event-form-label" style={{ maxWidth: 360, marginBottom: '1rem', display: 'block' }}>
             Filtrar por evento
             <select className="event-form-input" value={eventoId} onChange={(e) => setEventoId(e.target.value)}>
@@ -285,12 +350,12 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           />
         )}
 
-        {!loading && !error && !sinCateringHabilitado && itemsFiltrados.length === 0 && (
+        {mostrarVolver && !loading && !error && !sinCateringHabilitado && itemsFiltrados.length === 0 && (
           <ServiceEmptyState
             title="Todavía no hay catering cargado"
             message={eventoSeleccionado
               ? 'Este evento aún no tiene opciones de catering.'
-              : 'Cuando se carguen opciones de catering van a aparecer acá.'}
+              : 'Seleccioná un evento para ver su catering.'}
           />
         )}
 
@@ -300,10 +365,12 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
               <article
                 key={item.id}
                 className={`catering__card${item.activo ? '' : ' catering__card--inactive'}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => (canManage ? openEditCatering(item) : setDetailItem(item))}
               >
                 <div className="catering__card-media">
                   <img
-                    src={cateringImageFor(item.categoria)}
+                    src={item.imagen_url || cateringImageFor(item.categoria)}
                     alt={item.categoria || 'Catering'}
                     loading="lazy"
                   />
@@ -311,28 +378,10 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <span className="catering__tag">{item.categoria}</span>
                 <h3 className="catering__name">{item.nombre}</h3>
                 <p className="catering__desc">{item.descripcion || 'Sin descripcion'}</p>
-                {(() => {
-                  const ev = eventos.find((e) => String(e.id) === String(item.evento_id))
-                  return ev ? <p className="catering__event" style={{ fontSize: 12, color: 'var(--text-soft)', margin: '4px 0' }}>Evento: {ev.nombre}</p> : null
-                })()}
+
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
-                <div className="catering__actions">
-                  <button
-                    type="button"
-                    className="event-edit-btn"
-                    onClick={() => setSelectedQrItem(item)}
-                  >
-                    Ver QR
-                  </button>
-                  <button
-                    type="button"
-                    className="event-edit-btn"
-                    onClick={() => setCheckoutItem(item)}
-                  >
-                    Pagar
-                  </button>
-                </div>
+
               </article>
             ))}
           </div>
@@ -355,6 +404,74 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
           item={{ nombre: checkoutItem.nombre, precio: checkoutItem.precio }}
           onPay={() => crearPagoCatering(checkoutItem.id)}
         />
+      )}
+      {detailItem && (
+        <div className="event-edit-modal" role="dialog" aria-modal="true">
+          <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 420 }}>
+            <button type="button" className="event-edit-modal__close" onClick={() => setDetailItem(null)}>✕</button>
+            <img src={detailItem.imagen_url || cateringImageFor(detailItem.categoria)} alt={detailItem.nombre} style={{ width: '100%', borderRadius: 12, marginBottom: 12 }} />
+            <h3 className="event-edit-modal__title">{detailItem.nombre}</h3>
+            <p className="event-edit-modal__name">{formatPrecio(detailItem.precio)}</p>
+            <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
+              <button type="button" className="confirm-btn" onClick={() => { setCheckoutItem(detailItem); setDetailItem(null) }}>
+                Pagar
+              </button>
+              <button type="button" className="cancel-btn" onClick={() => setDetailItem(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showAdd && (
+        <div className="event-edit-modal" role="dialog" aria-modal="true">
+          <div className="event-edit-modal__card">
+            <button type="button" className="event-edit-modal__close" onClick={() => { setShowAdd(false); setEditingCatering(null); setAddForm({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' }) }}>✕</button>
+            <h3 className="event-edit-modal__title">{editingCatering ? 'Editar catering' : 'Agregar catering'}</h3>
+            <form onSubmit={handleAddCatering} style={{ display: 'grid', gap: 8 }}>
+              <label className="event-form-label">Categoría
+                <input className="event-form-input" value={addForm.categoria} onChange={(e) => setAddForm((p) => ({ ...p, categoria: e.target.value }))} />
+              </label>
+              <label className="event-form-label">Nombre
+                <input className="event-form-input" value={addForm.nombre} onChange={(e) => setAddForm((p) => ({ ...p, nombre: e.target.value }))} />
+              </label>
+              <label className="event-form-label">Descripción
+                <textarea className="event-form-input" value={addForm.descripcion} onChange={(e) => setAddForm((p) => ({ ...p, descripcion: e.target.value }))} />
+              </label>
+              <label className="event-form-label">Precio
+                <input className="event-form-input" type="number" value={addForm.precio} onChange={(e) => setAddForm((p) => ({ ...p, precio: e.target.value }))} />
+              </label>
+              <label className="event-form-label">URL de imagen (icono)
+                <input className="event-form-input" value={addForm.imagen_url} onChange={(e) => setAddForm((p) => ({ ...p, imagen_url: e.target.value }))} placeholder="https://..." />
+              </label>
+              <div className="event-form-label">
+                O subir imagen desde tu equipo
+                <div style={{ marginTop: 6 }}>
+                  <button type="button" className="btn-glass" onClick={() => fileInputRef.current?.click()}>
+                    Seleccionar imagen
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (!f) return
+                      const reader = new FileReader()
+                      reader.onload = () => setAddForm((p) => ({ ...p, imagen_url: String(reader.result || '') }))
+                      reader.readAsDataURL(f)
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="event-edit-modal__actions">
+                <button type="submit" className="confirm-btn" disabled={addBusy}>{addBusy ? 'Guardando…' : 'Guardar'}</button>
+                <button type="button" className="cancel-btn" onClick={() => setShowAdd(false)}>Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </main>
   )
