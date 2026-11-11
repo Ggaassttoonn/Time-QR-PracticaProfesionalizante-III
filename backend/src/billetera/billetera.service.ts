@@ -6,6 +6,7 @@ import { CateringRepository } from '../catering/catering.repository';
 import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { QrService } from '../qr/qr.service';
 import { Usuario } from '../common/domain.types';
+import { isUuid } from '../common/helpers/uuid.helper';
 
 export type TarjetaEntrada = {
   pagoId: string;
@@ -88,6 +89,9 @@ export class BilleteraService {
       }
 
       if (pago.concepto === 'catering' && pago.referencia_id) {
+        // referencia_id es texto y admite codigos propios: solo los pagos
+        // con referencia UUID se pueden resolver a un item de catering.
+        if (!isUuid(pago.referencia_id)) continue;
         const item = await this.cateringRepository.findById(
           pago.referencia_id,
         );
@@ -108,6 +112,9 @@ export class BilleteraService {
       }
 
       if (pago.concepto === 'estacionamiento' && pago.referencia_id) {
+        // Los lugares de estacionamiento se pagan con codigos propios (ej:
+        // "lugar-z9"): no son UUIDs y no se resuelven a una playa concreta.
+        if (!isUuid(pago.referencia_id)) continue;
         const item = await this.estacionamientosRepository.findById(
           pago.referencia_id,
         );
