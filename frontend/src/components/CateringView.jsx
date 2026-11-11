@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
-import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering, createCatering, updateCatering } from '../api/client'
+import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering, createCatering, updateCatering, deleteCatering } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
 import ServiceEmptyState from './ServiceEmptyState'
@@ -408,6 +408,16 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
 
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
+                {canManage && (
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    style={{ marginTop: 8, padding: '4px 10px', fontSize: 12 }}
+                    onClick={(e) => { e.stopPropagation(); if (confirm('Eliminar este producto?')) deleteCatering(item.id).then(() => load()) }}
+                  >
+                    Eliminar
+                  </button>
+                )}
 
               </article>
             ))}

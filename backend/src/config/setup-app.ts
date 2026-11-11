@@ -122,6 +122,8 @@ function uploadsAuth(req: Request, res: Response, next: NextFunction): void {
 }
 
 export function setupApp(app: NestExpressApplication) {
+  app.useBodyParser('json', { limit: '10mb' });
+  app.useBodyParser('urlencoded', { extended: true, limit: '10mb' });
   app.use(cookieParser());
   app.enableCors({
     origin: resolveCorsOrigin(),

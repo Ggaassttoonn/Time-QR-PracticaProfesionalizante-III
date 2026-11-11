@@ -207,9 +207,9 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     if (esGratuita) {
       setBusy(true);
       try {
-        const { entrada } = await createEntrada(evento.id);
-        const { url, qrDataUrl } = await renderEntranceQr(entrada.token);
-        setQr({ entrada, url, qr: qrDataUrl });
+        await createEntrada(evento.id);
+        window.location.assign('/billetera');
+        return;
       } catch (err) {
         setError(err.message || "No se pudo completar la operación");
       } finally {
@@ -386,10 +386,10 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
 
         {qr ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-            <p style={{ color: "#4ade80", fontSize: 14, fontWeight: 600, margin: 0 }}>¡Ya pagaste esta entrada!</p>
+            <p style={{ color: "#4ade80", fontSize: 14, fontWeight: 600, margin: 0 }}>¡Tu entrada ya está lista!</p>
             <img src={qr.qr} alt="QR" style={{ width: 160, height: 160, borderRadius: 12, background: "#fff", padding: 8 }} />
-            <button className="btn-pay" onClick={() => { const path = qr.entrada?.token ? `/entrada/${qr.entrada.token}` : qr.url; window.location.assign(path); }} style={{ width: "100%", background: "#fff", color: "#000", border: "none", borderRadius: 12, padding: 16, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-              Ver mi entrada
+            <button className="btn-pay" onClick={() => { window.location.assign('/billetera'); }} style={{ width: "100%", background: "#fff", color: "#000", border: "none", borderRadius: 12, padding: 16, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
+              Ver en mi billetera
             </button>
           </div>
         ) : payQr ? (

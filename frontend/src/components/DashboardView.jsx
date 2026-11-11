@@ -597,24 +597,13 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       const requestId = ++ticketRequestIdRef.current
 
       try {
-        const { entrada } = await createEntrada(eventoId)
-        const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
+        await createEntrada(eventoId)
         if (cancelled || ticketRequestIdRef.current !== requestId) return
-        if (qrImg) qrImg.src = qrDataUrl
-        if (qrStatus) qrStatus.textContent = `Entrada emitida · ${entrada.status}`
-        if (qrUrlEl) qrUrlEl.textContent = url
-        if (openBtn) {
-          openBtn.onclick = () => {
-            apiRef.current?.close()
-            const path = `/entrada/${entrada.token}`
-            const nav = latestRef.current.onNavigate
-            if (nav) nav(path)
-            else window.location.assign(path)
-          }
-        }
-        if (qrBlock) qrBlock.style.display = 'flex'
-        if (reservaEl) reservaEl.textContent = '★ ENTRADA EMITIDA ★'
-      } catch (err) {
+        apiRef.current?.close()
+        const nav = latestRef.current.onNavigate
+        if (nav) nav('/billetera')
+        else window.location.assign('/billetera')
+        return      } catch (err) {
         if (cancelled || ticketRequestIdRef.current !== requestId) return
         if (qrErrorEl) {
           qrErrorEl.textContent = err.message || 'No se pudo generar la entrada QR'

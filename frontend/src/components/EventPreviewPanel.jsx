@@ -161,9 +161,10 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
         setTicketError('No se pudo iniciar el pago con Mercado Pago')
         return
       }
-      const { entrada } = await createEntrada(evento.id)
-      const { url, qrDataUrl } = await renderEntranceQr(entrada.token)
-      setTicketQr({ entrada, url, qr: qrDataUrl })
+      await createEntrada(evento.id)
+      if (onNavigate) onNavigate('/billetera')
+      else window.location.assign('/billetera')
+      return
     } catch (err) {
       setTicketError(err.message || 'No se pudo generar la entrada QR')
     } finally {
@@ -554,11 +555,11 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                     style={{ padding: '5px 12px', fontSize: 11 }}
                     onClick={() => {
                       closeRef.current?.()
-                      if (onNavigate) onNavigate(`/entrada/${ticketQr.entrada.token}`)
-                      else window.location.assign(`/entrada/${ticketQr.entrada.token}`)
+                      if (onNavigate) onNavigate('/billetera')
+                      else window.location.assign('/billetera')
                     }}
                   >
-                    Abrir QR en puerta →
+                    Ver en mi billetera →
                   </button>
                 </div>
               </div>

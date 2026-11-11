@@ -110,11 +110,17 @@ describe('EntradasService', () => {
       expect(entrada.token).toBe('token-valido');
     });
 
-    it('no permite emitir entradas a un staff', async () => {
-      await expect(
-        service.create(buildUsuario('staff'), buildEvento().id),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(entradasRepo.create).not.toHaveBeenCalled();
+    it('permite emitir una entrada a un staff', async () => {
+      const usuario = buildUsuario('staff', 'dddddddd-0000-0000-0000-00000000000d');
+      entradasRepo.create.mockResolvedValue(buildEntrada({ titular_id: usuario.id }));
+
+      const entrada = await service.create(usuario, buildEvento().id);
+
+      expect(entradasRepo.create).toHaveBeenCalledWith(
+        buildEvento().id,
+        usuario.id,
+      );
+      expect(entrada.titular_id).toBe(usuario.id);
     });
 
     it('traduce AFORO_COMPLETO a ConflictException', async () => {

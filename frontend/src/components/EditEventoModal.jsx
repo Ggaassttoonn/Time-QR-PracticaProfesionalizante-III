@@ -4,7 +4,8 @@ import { frameImageFile } from '../utils/frameImage'
 import LocationPickerModal from './LocationPickerModal'
 
 export default function EditEventoModal({ evento, user, onClose, onSaved }) {
-  const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
+  const isAdmin = user?.rol === 'admin'
+  const canManageServicios = isAdmin || user?.rol === 'organizer'
   const [form, setForm] = useState({
     nombre: evento?.nombre || '',
     direccion: evento?.direccion || '',
@@ -63,7 +64,7 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         entradas_disponibles: form.entradas_disponibles ? Number(form.entradas_disponibles) : undefined,
         descripcion: form.descripcion.trim() || null,
         precio: form.precio !== '' ? Number(form.precio) : 0,
-        ...(isAdmin
+        ...(canManageServicios
           ? {
               tiene_catering: form.tiene_catering,
               tiene_estacionamiento: form.tiene_estacionamiento,
@@ -178,7 +179,7 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           <textarea className="event-form-input" value={form.descripcion} onChange={setField('descripcion')} rows={3} />
         </label>
 
-        {isAdmin ? (
+        {canManageServicios ? (
           <div style={{ display: 'grid', gap: 10, margin: '0.75rem 0 1.25rem', padding: '12px 14px', background: '#1a1a1c', border: '2px solid #3a3a3f', borderRadius: 12 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, color: '#fff' }}>
               <input type="checkbox" checked={form.tiene_catering} onChange={setCheckboxField('tiene_catering')} style={{ width: 20, height: 20 }} />

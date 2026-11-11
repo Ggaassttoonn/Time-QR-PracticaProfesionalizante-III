@@ -99,13 +99,26 @@ describe('Entradas (e2e)', () => {
         .expect(401);
     });
 
-    it('devuelve 403 al staff', async () => {
-      const response = await request(contexto.server)
-        .post(`/api/eventos/${eventoBorrador.id}/entradas`)
-        .set('Cookie', cookieDe(staff))
-        .expect(403);
+    it('permite al staff emitir una entrada gratuita', async () => {
+      const evento = await contexto.pool.crearEvento({
+        organizador_id: organizer.id,
+        nombre: 'Evento gratuito para staff',
+        aforo: 10,
+        estado: 'publicado',
+      });
 
-      expect(response.body.error).toBe('No autorizado');
+      const response = await request(contexto.server)
+        .post(`/api/eventos/${evento.id}/entradas`)
+        .set('Cookie', cookieDe(staff))
+        .expect(201);
+
+      expect(response.body.entrada).toEqual(
+        expect.objectContaining({
+          status: 'valida',
+          evento_id: evento.id,
+          titular_id: staff.id,
+        }),
+      );
     });
 
     it('devuelve 403 si el evento no esta publicado', async () => {

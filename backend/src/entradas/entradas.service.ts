@@ -24,9 +24,6 @@ export class EntradasService {
   ) {}
 
   async create(user: Usuario, eventoId: string) {
-    if (user.rol === 'staff') {
-      throw new ForbiddenException('No autorizado');
-    }
     const evento = await this.eventosRepository.findById(eventoId);
     if (
       evento &&

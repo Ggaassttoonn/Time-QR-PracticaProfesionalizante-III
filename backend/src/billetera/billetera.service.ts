@@ -58,6 +58,7 @@ export class BilleteraService {
     const entradas: TarjetaEntrada[] = [];
     const catering: TarjetaCatering[] = [];
     const estacionamiento: TarjetaEstacionamiento[] = [];
+    const entradasIncluidas = new Set<string>();
 
     for (const pago of pagos) {
       const monto = Number(pago.monto);
@@ -71,6 +72,7 @@ export class BilleteraService {
           entrada.token,
           origin,
         );
+        entradasIncluidas.add(entrada.id);
         entradas.push({
           pagoId: pago.id,
           referenciaId: entrada.id,
@@ -124,6 +126,31 @@ export class BilleteraService {
         });
       }
     }
+
+    // Incluye entradas gratuitas o emitidas sin pago asociado para que aparezcan en la billetera.
+    const entradasUsuario = await this.entradasRepository.list({
+      titular_id: user.id,
+    });
+    for (const entrada of entradasUsuario) {
+      if (entradasIncluidas.has(entrada.id)) continue;
+      if (entrada.status === 'cancelada') continue;
+      const data = await this.entradasService.generarQr(entrada.token, origin);
+      entradas.push({
+        pagoId: '',
+        referenciaId: entrada.id,
+        token: entrada.token,
+        nombre: data.eventName || 'Entrada',
+        monto: 0,
+        fecha: entrada.created_at,
+        status: entrada.status,
+        url: data.url,
+        qrDataUrl: data.qrDataUrl,
+      });
+    }
+
+    entradas.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
 
     const saldoTotal = pagos.reduce((acc, pago) => acc + Number(pago.monto), 0);
 
