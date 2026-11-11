@@ -7,6 +7,54 @@ el mismo proceso (ver `backend/src/config/setup-app.ts`), asi que todo el
 proyecto corre en **un solo contenedor** detras del puerto 8087, mas un
 contenedor de Postgres.
 
+## Deploy ACTUAL en produccion (systemd + Neon)
+
+El servidor corre hoy **sin Docker**: el backend Node como servicio de
+systemd y la base en Neon (Postgres cloud). URL publica:
+`http://149.34.224.89:8087`.
+
+Layout en el servidor (`riquelazula`):
+
+- `~/time-qr-app/backend` — `dist/` (compilado), `.env` (produccion, con
+  credenciales reales de Mercado Pago), `db/migrations/`, `uploads/`.
+- `~/time-qr-app/frontend` — `dist/` (build de Vite).
+- `~/time-qr-app/node_modules` — dependencias (compartidas del monorepo).
+- Servicio: `systemctl --user {status,restart} timeqr.service` (corre
+  `node dist/main.js` desde `~/time-qr-app/backend`, con linger activado).
+
+### Actualizar el deploy (desde la maquina local)
+
+1. Commitear y pushear (el build siempre se hace local).
+2. `npm run build` (frontend + backend).
+3. Subir el build:
+
+   ```bash
+   ssh timeqr-server 'mv ~/time-qr-app/backend/dist ~/time-qr-app/backend/dist.prev && mv ~/time-qr-app/frontend/dist ~/time-qr-app/frontend/dist.prev'
+   scp -r backend/dist timeqr-server:~/time-qr-app/backend/dist
+   scp -r frontend/dist timeqr-server:~/time-qr-app/frontend/dist
+   ```
+
+4. Si hay migraciones SQL nuevas: subirlas a
+   `~/time-qr-app/backend/db/migrations/` y aplicarlas a mano contra Neon
+   (son idempotentes; crear un script con `pg` como los usados en deploys
+   anteriores, tomando `DATABASE_URL` de `~/time-qr-app/backend/.env`).
+5. `ssh timeqr-server 'systemctl --user restart timeqr.service'`
+6. Verificar: `curl http://149.34.224.89:8087/api/time` y logs con
+   `journalctl --user -u timeqr.service -n 30`.
+
+Acceso SSH desde la maquina local: alias `timeqr-server` en `~/.ssh/config`
+(clave `id_ed25519_deploy`).
+
+Backups antes de cada update: tar de `~/time-qr-app` (sin node_modules) y
+las carpetas `dist.prev`.
+
+## Alternativa Docker (no es la que corre hoy)
+
+El backend Nest sirve la API (`/api`) y el build estatico del frontend desde
+el mismo proceso (ver `backend/src/config/setup-app.ts`), asi que todo el
+proyecto corre en **un solo contenedor** detras del puerto 8087, mas un
+contenedor de Postgres.
+
 ## 1. Subir el codigo al servidor
 
 ```bash
