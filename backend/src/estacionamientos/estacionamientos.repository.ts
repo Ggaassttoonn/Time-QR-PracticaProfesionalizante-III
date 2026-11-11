@@ -31,7 +31,7 @@ export class EstacionamientosRepository {
   }): Promise<Estacionamiento> {
     const rows = await this.query<Estacionamiento>(
       `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado)
-       VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7, 'disponible'))
+       VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'))
        RETURNING *`,
       [
         data.evento_id,
