@@ -1203,7 +1203,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                       <h3>{item.title}</h3>
                     </div>
                     <p className="event-ticket__location">
-                      <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.12)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
+                      <span className="pin-wrapper" aria-hidden="true" style={{ display: 'inline-block', width: 18, height: 22, transform: 'scale(0.18)', transformOrigin: 'left center', verticalAlign: 'middle', marginRight: 4, marginTop: -22 }}>
                         <span className="pin"><span className="inner-circle"></span></span>
                         <span className="base-shadow">
                           <span className="ring outer"></span>
