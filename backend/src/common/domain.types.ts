@@ -95,6 +95,7 @@ export type Pago = {
   mp_refund_id: string | null;
   reembolsado_at: Date | null;
   detalle: string | null;
+  usado_at: Date | null;
   created_at: Date;
   updated_at: Date;
 };

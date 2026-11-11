@@ -104,6 +104,20 @@ export class PagosRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * Marca un pago como "usado" (ej: un lugar de estacionamiento validado en
+   * puerta) para que deje de aparecer en la billetera del comprador.
+   */
+  async marcarUsado(id: string): Promise<Pago | null> {
+    const rows = await this.query<Pago>(
+      `UPDATE pagos SET usado_at = NOW()
+       WHERE id = $1 AND estado = 'aprobado' AND usado_at IS NULL
+       RETURNING *`,
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+
   async findLatestByUsuarioYReferencia(
     usuarioId: string,
     concepto: string,

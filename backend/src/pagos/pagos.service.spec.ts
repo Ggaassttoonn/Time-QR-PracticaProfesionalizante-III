@@ -23,6 +23,7 @@ function buildPago(overrides: Partial<Pago> = {}): Pago {
     mp_refund_id: null,
     reembolsado_at: null,
     detalle: null,
+    usado_at: null,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,

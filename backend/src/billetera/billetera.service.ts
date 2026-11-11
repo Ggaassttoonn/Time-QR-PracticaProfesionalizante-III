@@ -133,9 +133,11 @@ export class BilleteraService {
         }
 
         // Lugares individuales alquilados desde el mapa interactivo (ej:
-        // "lugar-z9"): no son un estacionamiento con id propio, se resuelven
-        // al lote real del evento asociado para poder armar un QR valido
-        // (el mismo que usa el staff para validar ingreso/egreso del lote).
+        // "lugar-z9"): no son un estacionamiento con id propio. El QR
+        // identifica el pago puntual (no el lote) para poder validarlo una
+        // sola vez; una vez escaneado por el staff (usado_at), deja de
+        // aparecer aca.
+        if (pago.usado_at) continue;
         const zona = pago.referencia_id.replace(/^lugar-/, '');
         const lote = pago.evento_id
           ? (
@@ -144,9 +146,9 @@ export class BilleteraService {
               })
             )[0]
           : null;
-        const url = this.qrService.buildEstacionamientoUrl(
+        const url = this.qrService.buildEstacionamientoLugarUrl(
           origin,
-          lote?.id ?? pago.referencia_id,
+          pago.id,
         );
         const qrDataUrl = await this.qrService.generateDataUrl(url);
         estacionamiento.push({

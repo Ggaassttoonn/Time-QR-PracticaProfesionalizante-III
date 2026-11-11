@@ -6,16 +6,19 @@ import {
   HttpCode,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { QrService } from './qr.service';
 import { ScanQrDto } from './dto/scan-qr.dto';
 import { GenerateQrDto } from './dto/generate-qr.dto';
 import { EntradasService } from '../entradas/entradas.service';
 import { EstacionamientosService } from '../estacionamientos/estacionamientos.service';
+import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { CateringService } from '../catering/catering.service';
 import { CateringRepository } from '../catering/catering.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
 import { QrLoginRepository } from '../qr-login/qr-login.repository';
+import { PagosRepository } from '../pagos/pagos.repository';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -28,11 +31,25 @@ export class QrController {
     private readonly qrService: QrService,
     private readonly entradasService: EntradasService,
     private readonly estacionamientosService: EstacionamientosService,
+    private readonly estacionamientosRepository: EstacionamientosRepository,
     private readonly cateringService: CateringService,
     private readonly cateringRepository: CateringRepository,
     private readonly eventosRepository: EventosRepository,
     private readonly qrLoginRepository: QrLoginRepository,
+    private readonly pagosRepository: PagosRepository,
   ) {}
+
+  /**
+   * Resuelve el lote real (estacionamientos) asociado al pago de un lugar
+   * individual, para poder sumar su ocupacion y mostrar su nombre/direccion.
+   */
+  private async resolverLoteDeLugar(eventoId: string | null) {
+    if (!eventoId) return null;
+    const lotes = await this.estacionamientosRepository.list({
+      evento_id: eventoId,
+    });
+    return lotes[0] ?? null;
+  }
 
   @Post('generar')
   @HttpCode(200)
@@ -85,6 +102,25 @@ export class QrController {
         valid: estacionamiento.estado === 'disponible' && libres > 0,
         estacionamiento,
         libres,
+      };
+    }
+
+    if (parsed.type === 'estacionamiento-lugar') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (
+        !pago ||
+        pago.concepto !== 'estacionamiento' ||
+        !pago.referencia_id?.startsWith('lugar-')
+      ) {
+        throw new NotFoundException('Pago de lugar no encontrado');
+      }
+      const lote = await this.resolverLoteDeLugar(pago.evento_id);
+      return {
+        type: 'estacionamiento-lugar' as const,
+        valid: pago.estado === 'aprobado' && !pago.usado_at,
+        usado: Boolean(pago.usado_at),
+        lugar: pago.referencia_id.replace(/^lugar-/, ''),
+        estacionamiento: lote,
       };
     }
 
@@ -143,6 +179,51 @@ export class QrController {
         type: 'estacionamiento' as const,
         valid: true,
         ...result,
+      };
+    }
+
+    if (parsed.type === 'estacionamiento-lugar') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (
+        !pago ||
+        pago.concepto !== 'estacionamiento' ||
+        !pago.referencia_id?.startsWith('lugar-')
+      ) {
+        throw new NotFoundException('Pago de lugar no encontrado');
+      }
+      if (pago.estado !== 'aprobado') {
+        throw new BadRequestException('Este lugar no tiene un pago aprobado');
+      }
+      if (pago.usado_at) {
+        throw new ConflictException('Este lugar ya fue validado');
+      }
+      const lote = await this.resolverLoteDeLugar(pago.evento_id);
+      // Mejor esfuerzo: si el lote existe, suma la ocupacion igual que el QR
+      // general del lote. Si falla (ej: ya esta lleno), no bloquea la
+      // validacion: el lugar ya estaba pagado, el conteo es solo informativo.
+      let libres: number | null = null;
+      if (lote) {
+        try {
+          const resultado = await this.estacionamientosService.validarQr(
+            user,
+            lote.id,
+            'ingreso',
+          );
+          libres = resultado.libres;
+        } catch {
+          // ignorar: la validacion del lugar sigue adelante
+        }
+      }
+      const actualizado = await this.pagosRepository.marcarUsado(pago.id);
+      if (!actualizado) {
+        throw new ConflictException('Este lugar ya fue validado');
+      }
+      return {
+        type: 'estacionamiento-lugar' as const,
+        valid: true,
+        lugar: pago.referencia_id.replace(/^lugar-/, ''),
+        estacionamiento: lote,
+        libres,
       };
     }
 

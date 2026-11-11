@@ -6,6 +6,7 @@ import { EstacionamientosModule } from '../estacionamientos/estacionamientos.mod
 import { CateringModule } from '../catering/catering.module';
 import { EventosModule } from '../eventos/eventos.module';
 import { QrLoginModule } from '../qr-login/qr-login.module';
+import { PagosModule } from '../pagos/pagos.module';
 
 @Global()
 @Module({
@@ -15,6 +16,7 @@ import { QrLoginModule } from '../qr-login/qr-login.module';
     CateringModule,
     EventosModule,
     QrLoginModule,
+    PagosModule,
   ],
   providers: [QrService],
   controllers: [QrController],

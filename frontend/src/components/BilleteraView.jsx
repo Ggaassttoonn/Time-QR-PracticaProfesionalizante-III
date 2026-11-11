@@ -198,6 +198,7 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
     entrada: 'Entrada',
     catering: 'Catering',
     estacionamiento: 'Estacionamiento',
+    'estacionamiento-lugar': 'Lugar de estacionamiento',
     'qr-login': 'Inicio de sesión (no es un QR de pago)',
   }[result.type] || result.type
 
@@ -244,6 +245,12 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
           <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>Libres: {result.libres}</p>
         </div>
       )}
+      {result.type === 'estacionamiento-lugar' && (
+        <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
+          <p style={{ margin: '2px 0' }}>Lugar {result.lugar}{result.estacionamiento?.nombre ? ` · ${result.estacionamiento.nombre}` : ''}</p>
+          {result.usado && <p style={{ margin: '2px 0', color: 'var(--danger, #e74c3c)' }}>Ya fue validado antes</p>}
+        </div>
+      )}
 
       {confirmMsg && <p style={{ color: 'var(--ok, #3be60b)', fontSize: 13, fontWeight: 600 }}>{confirmMsg}</p>}
 
@@ -266,6 +273,11 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
             {confirming ? '…' : 'Registrar egreso'}
           </button>
         </div>
+      )}
+      {valido && result.type === 'estacionamiento-lugar' && !confirmMsg && (
+        <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar()}>
+          {confirming ? '…' : 'Registrar ingreso'}
+        </button>
       )}
 
       <div style={{ marginTop: 14 }}>
@@ -454,6 +466,8 @@ function OrganizerScanner() {
         setConfirmMsg(msg)
       } else if (data.type === 'catering') {
         setConfirmMsg('Consumo de catering validado')
+      } else if (data.type === 'estacionamiento-lugar') {
+        setConfirmMsg(`Ingreso registrado · Lugar ${data.lugar}`)
       }
     } catch (err) {
       setError(err.message || 'No se pudo confirmar la validación')

@@ -15,6 +15,7 @@ export type QrRenderOptions = {
 export type ParsedQrCode =
   | { type: 'entrada'; token: string }
   | { type: 'estacionamiento'; id: string }
+  | { type: 'estacionamiento-lugar'; pagoId: string }
   | { type: 'catering'; id: string }
   | { type: 'qr-login'; id: string; token: string };
 
@@ -84,6 +85,15 @@ export class QrService {
     return `${origin.replace(/\/$/, '')}/estacionamientos/${id}`;
   }
 
+  /**
+   * QR de un lugar individual alquilado (mapa interactivo): identifica el
+   * pago puntual, no el lote, para poder validarlo una sola vez y que
+   * desaparezca de la billetera de ese comprador especifico.
+   */
+  buildEstacionamientoLugarUrl(origin: string, pagoId: string): string {
+    return `${origin.replace(/\/$/, '')}/estacionamientos/lugares/${pagoId}`;
+  }
+
   buildCateringUrl(origin: string, id: string): string {
     return `${origin.replace(/\/$/, '')}/catering/${id}`;
   }
@@ -140,6 +150,16 @@ export class QrService {
     );
     if (entradaUrlMatch && UUID_V4_REGEX.test(entradaUrlMatch[1])) {
       return { type: 'entrada', token: entradaUrlMatch[1].toLowerCase() };
+    }
+
+    const estLugarUrlMatch = clean.match(
+      /\/estacionamientos\/lugares\/([0-9a-f-]{36})(?:\/|\?|$)/i,
+    );
+    if (estLugarUrlMatch && UUID_V4_REGEX.test(estLugarUrlMatch[1])) {
+      return {
+        type: 'estacionamiento-lugar',
+        pagoId: estLugarUrlMatch[1].toLowerCase(),
+      };
     }
 
     const estUrlMatch = clean.match(
