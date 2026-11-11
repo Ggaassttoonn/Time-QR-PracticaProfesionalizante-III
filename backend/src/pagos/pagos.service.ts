@@ -172,9 +172,10 @@ export class PagosService {
       );
     }
 
-    const isPublicFrontend = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(
-      this.frontendUrl,
-    );
+    // Mercado Pago rechaza la preferencia entera (400 invalid_auto_return) si
+    // back_urls no son https, asi que auto_return solo puede mandarse cuando
+    // el frontend corre bajo https (en produccion sobre IP:puerto plano, no).
+    const canAutoReturn = /^https:\/\//i.test(this.frontendUrl);
     const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
 
     const preferenceBody = {
@@ -200,7 +201,7 @@ export class PagosService {
         failure: `${this.frontendUrl}/checkout/failure?pagoId=${pago.id}`,
         pending: `${this.frontendUrl}/checkout/pending?pagoId=${pago.id}`,
       },
-      ...(isPublicFrontend ? { auto_return: 'approved' } : {}),
+      ...(canAutoReturn ? { auto_return: 'approved' } : {}),
       ...(this.backendUrl
         ? { notification_url: `${this.backendUrl}/api/pagos/webhook` }
         : {}),
@@ -218,9 +219,15 @@ export class PagosService {
       });
       data = await res.json();
       if (!res.ok || !data.id) {
-        throw new Error('respuesta invalida de Mercado Pago');
+        throw new Error(
+          `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`,
+        );
       }
-    } catch {
+    } catch (error) {
+      console.error(
+        '[pagos] error creando preferencia en Mercado Pago:',
+        error instanceof Error ? error.message : error,
+      );
       throw new BadRequestException(
         'No se pudo iniciar el pago con Mercado Pago',
       );
@@ -316,9 +323,7 @@ export class PagosService {
       );
     }
 
-    const isPublicFrontend = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(
-      this.frontendUrl,
-    );
+    const canAutoReturn = /^https:\/\//i.test(this.frontendUrl);
     const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
 
     const preferenceBody = {
@@ -332,7 +337,7 @@ export class PagosService {
         failure: `${this.frontendUrl}/checkout/failure?pagoId=${pago.id}`,
         pending: `${this.frontendUrl}/checkout/pending?pagoId=${pago.id}`,
       },
-      ...(isPublicFrontend ? { auto_return: 'approved' } : {}),
+      ...(canAutoReturn ? { auto_return: 'approved' } : {}),
       ...(this.backendUrl
         ? { notification_url: `${this.backendUrl}/api/pagos/webhook` }
         : {}),
@@ -349,8 +354,16 @@ export class PagosService {
         body: JSON.stringify(preferenceBody),
       });
       data = await res.json();
-      if (!res.ok || !data.id) throw new Error('respuesta invalida de Mercado Pago');
-    } catch {
+      if (!res.ok || !data.id) {
+        throw new Error(
+          `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`,
+        );
+      }
+    } catch (error) {
+      console.error(
+        '[pagos] error creando preferencia en Mercado Pago:',
+        error instanceof Error ? error.message : error,
+      );
       throw new BadRequestException('No se pudo iniciar el pago con Mercado Pago');
     }
 
