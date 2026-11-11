@@ -86,6 +86,14 @@ function App() {
     refreshSession()
   }, [refreshSession])
 
+  // Si se vuelve al login (p. ej. flecha "atras"), cerramos la sesion
+  // para mostrar el login limpio en vez de la pantalla de codigo QR.
+  useEffect(() => {
+    if (route.name === 'login' && auth.user) {
+      auth.logout()
+    }
+  }, []) // solo al montar
+
   // El token del JWT vence (por defecto a la hora): si el backend responde
   // 401, cerramos la sesion local y volvemos al login con un mensaje claro,
   // en vez de dejar la app abierta pero sin poder operar (p. ej. pagar).
@@ -107,10 +115,14 @@ function App() {
   useEffect(() => {
     function onPopState() {
       forceRender((n) => n + 1)
+      const newRoute = getRoute()
+      if (newRoute.name === 'login' && auth.user) {
+        auth.logout()
+      }
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [])
+  }, [auth.user])
 
   // Ctrl+K / Cmd+K global
   useEffect(() => {
@@ -265,7 +277,7 @@ function App() {
   } else {
     view = (
       <LoginView
-        mode={auth.user ? 'entrada' : 'login'}
+        mode="login"
         user={auth.user}
         auth={auth}
         onSubmit={handleFormSubmit}

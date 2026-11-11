@@ -1370,19 +1370,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
               <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
             </div>
 
-            {previewPrecio > 0 && (
-              <p className="event-edit-modal__name" style={{ margin: '0 0 1rem' }}>
-                Precio de la entrada: {formatPrecioEvento(previewPrecio)}
-              </p>
-            )}
 
-            <EventServicesCards
-              onTicket={() => handlePreviewPagarTicket(previewItem)}
-              onCatering={() => handlePreviewCatering(previewItem)}
-              onParking={() => handlePreviewEstacionamiento(previewItem)}
-              tieneCatering={Boolean(previewEventoFull?.tiene_catering)}
-              tieneEstacionamiento={Boolean(previewEventoFull?.tiene_estacionamiento)}
-            />
 
             <div className="modal-footer">
               <div className="footer-left">

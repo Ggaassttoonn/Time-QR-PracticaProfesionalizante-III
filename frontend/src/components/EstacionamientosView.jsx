@@ -605,6 +605,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
                 </div>
                 <div className="service-video-overlay">
                   <p className="service-video-overlay__code">404</p>
+
                   <p className="service-video-overlay__title">Elija un evento</p>
                 </div>
               </>
@@ -613,19 +614,23 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
 
       {mostrarVolver && (
       <section className="catering catering--page" aria-label="Estacionamientos" style={{ position: 'relative', zIndex: 2 }}>
+
+         {eventoId && eventoSeleccionado && (
+           <div style={{ position: "fixed", top: 80, left: 0, right: 0, textAlign: "center", zIndex: 2, margin: "12px 0" }}>
+             <button type="button" className="btn-glass" style={{ padding: "10px 24px", fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId(''); if (onNavigate) onNavigate('/dashboard'); else window.location.assign('/dashboard') }}>
+               Cambiar evento
+             </button>
+           </div>
+         )}
+
         <div className="catering__head">
           <h2 className="catering__title">Estacionamientos</h2>
           <p className="catering__sub">Gestión de playas, cupos por evento y control de ingreso/egreso por QR</p>
         </div>
 
-         {eventoId && eventoSeleccionado && (
-           <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
-             Estás viendo el estacionamiento de: {eventoSeleccionado.nombre}
-             <button type="button" className="btn-glass" style={{ marginTop: 8, padding: '10px 24px', fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId('') }}>
-               Cambiar evento
-             </button>
-           </p>
-         )}
+
+
+
 
 
         {user?.rol === 'admin' && eventos.length > 0 && (
@@ -640,7 +645,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onOpenPale
           </label>
         )}
         {user?.rol === 'admin' && eventoId && eventoSeleccionado && (
-          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
+          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center", position: "fixed", top: 80, left: 0, right: 0, zIndex: 2, margin: 0, padding: "12px 0" }}>
             Evento seleccionado: {eventoSeleccionado.nombre}
           </p>
         )}

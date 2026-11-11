@@ -245,9 +245,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
   const eventosConCatering = new Set(itemsFiltrados.map((item) => item.evento_id)).size
 
   const stats = [
-    { label: 'Items', value: String(itemsFiltrados.length) },
-    { label: 'Categorias', value: String(categorias.length) },
-    { label: 'Eventos', value: String(eventosConCatering) },
+    { label: 'Productos', value: String(itemsFiltrados.length) },
   ]
 
   return (
@@ -289,6 +287,7 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
                 <div className="service-video-overlay">
                   <p className="service-video-overlay__code">404</p>
                   <p className="service-video-overlay__title">Elija un evento</p>
+
                 </div>
 
               </>
@@ -297,18 +296,23 @@ export default function CateringView({ user, onLogout, theme, onOpenPalette, onN
 
       {mostrarVolver && (
       <section className="catering catering--page" aria-label="Catalogo de catering" style={{ position: 'relative', zIndex: 2 }}>
+
+         {eventoId && eventoSeleccionado && (
+           <div style={{ position: "fixed", top: 80, left: 0, right: 0, textAlign: "center", zIndex: 2, margin: "12px 0" }}>
+             <button type="button" className="btn-glass" style={{ padding: "10px 24px", fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId(''); if (onNavigate) onNavigate('/dashboard'); else window.location.assign('/dashboard') }}>
+               Cambiar evento
+             </button>
+           </div>
+         )}
+
         <div className="catering__head">
           <h2 className="catering__title">Catering</h2>
+          {eventoSeleccionado && <p className="catering__sub" style={{ fontWeight: 800, textTransform: 'uppercase', fontSize: 28 }}>{eventoSeleccionado.nombre}</p>}
           <p className="catering__sub">Catalogo maestro — cada evento ofrece su propia seleccion y QR de consumo</p>
         </div>
-        {eventoId && eventoSeleccionado && (
-          <p className="catering__note" style={{ fontWeight: 600, textAlign: "center" }}>
-            Estás viendo el catering de: {eventoSeleccionado.nombre}
-            <button type="button" className="btn-glass" style={{ marginTop: 8, padding: '10px 24px', fontSize: 16, fontWeight: 700 }} onClick={() => { try { localStorage.removeItem('timeqr_evento_sel') } catch {}; setEventoId('') }}>
-              Cambiar evento
-            </button>
-          </p>
-        )}
+
+
+
 
         <div className="catering__stats">
           {stats.map((stat) => (

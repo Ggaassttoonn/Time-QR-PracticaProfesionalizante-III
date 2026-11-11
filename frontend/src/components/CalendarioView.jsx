@@ -998,18 +998,7 @@ export default function CalendarioView({ user, onLogout, onOpenPalette, onNaviga
             <div className="modal-image-wrapper">
               <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
             </div>
-            {previewPrecio > 0 && (
-              <p className="event-edit-modal__name" style={{ margin: '0 0 1rem' }}>
-                Precio de la entrada: ${previewPrecio.toLocaleString('es-AR')}
-              </p>
-            )}
-            <EventServicesCards
-              onTicket={() => handlePreviewPagarTicket(previewItem)}
-              onCatering={() => handlePreviewCatering(previewItem)}
-              onParking={() => handlePreviewEstacionamiento(previewItem)}
-              tieneCatering={Boolean(previewItem?.raw?.tiene_catering)}
-              tieneEstacionamiento={Boolean(previewItem?.raw?.tiene_estacionamiento)}
-            />
+
             <div className="modal-footer">
               <div className="footer-left">
                 <h3 className="modal-footer-title">
