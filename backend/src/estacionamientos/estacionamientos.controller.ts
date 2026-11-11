@@ -138,9 +138,19 @@ export class EstacionamientosController {
   async iniciarPagoLugar(
     @CurrentUser() user: Usuario,
     @Param('id') id: string,
-    @Body() body: { precio?: number },
+    @Body() body: { precio?: number; estacionamientoId?: string },
   ) {
-    const precio = Number(body?.precio ?? 0);
+    // Si viene el id de la entidad real, el precio se toma del backend (no
+    // del cliente): evita que un navegador con un precio viejo cacheado -o
+    // uno manipulado a mano- cobre un monto distinto al que fijo el
+    // organizador/admin.
+    let precio = Number(body?.precio ?? 0);
+    if (body?.estacionamientoId) {
+      const estacionamiento = await this.estacionamientosService.getById(
+        body.estacionamientoId,
+      );
+      precio = Number(estacionamiento.precio ?? 0);
+    }
     return this.pagosService.iniciarPago(
       user,
       'estacionamiento',

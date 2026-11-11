@@ -9,6 +9,7 @@ import {
   listEstacionamientosByEvento,
   listEventos,
   createEstacionamiento,
+  updateEstacionamiento,
   fetchEstacionamientoQr,
   validarEstacionamientoQr,
   crearPagoLugarEstacionamiento,
@@ -267,12 +268,13 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   const [didDrag, setDidDrag] = useState(false)
   const [selectedSpot, setSelectedSpot] = useState(null)
   const [rentSpot, setRentSpot] = useState(null)
-  const [rentPrice, setRentPrice] = useState(() => {
-    try { return Number(localStorage.getItem('estacionamiento_rent_price') || 2500) } catch { return 2500 }
-  })
-  const [rentPriceInput, setRentPriceInput] = useState(() => {
-    try { return String(localStorage.getItem('estacionamiento_rent_price') || 2500) } catch { return '2500' }
-  })
+  // El precio por lugar vive en el backend (entidad `estacionamientos`), no en
+  // localStorage: asi todos los usuarios ven el mismo precio que fijo el
+  // organizador/admin, sin quedar cada navegador con su propio valor viejo.
+  const [estacionamientoActual, setEstacionamientoActual] = useState(null)
+  const [rentPriceInput, setRentPriceInput] = useState('2500')
+  const [precioSaving, setPrecioSaving] = useState(false)
+  const rentPrice = Number(estacionamientoActual?.precio ?? rentPriceInput ?? 0) || 0
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [refundMsg, setRefundMsg] = useState('')
   const heroRef = useRef(null)
@@ -283,9 +285,6 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   useEffect(() => {
     try { localStorage.setItem('estacionamiento_zonas', JSON.stringify(zonas)) } catch { /* ignore */ }
   }, [zonas])
-  useEffect(() => {
-    try { localStorage.setItem('estacionamiento_rent_price', String(rentPrice)) } catch { /* ignore */ }
-  }, [rentPrice])
 
   function handleImageChange(e) {
     const file = e.target.files?.[0]
@@ -386,6 +385,11 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       const data = res?.estacionamientos ?? res
       if (Array.isArray(data) && data.length > 0) {
         setItems(data)
+        const real = data.find((it) => UUID_REGEX.test(String(it.id)))
+        if (real) {
+          setEstacionamientoActual(real)
+          setRentPriceInput(String(real.precio ?? ''))
+        }
       }
     } catch {
       // mantiene el estado local
@@ -447,6 +451,35 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       alert(err.message || 'No se pudo agregar')
     } finally {
       setAddEstBusy(false)
+    }
+  }
+
+  async function handleGuardarPrecio() {
+    const n = Number(rentPriceInput)
+    if (Number.isNaN(n) || n < 0) return
+    if (estacionamientoActual && n === Number(estacionamientoActual.precio)) return
+    setPrecioSaving(true)
+    try {
+      if (estacionamientoActual) {
+        const { estacionamiento } = await updateEstacionamiento(estacionamientoActual.id, { precio: n })
+        setEstacionamientoActual(estacionamiento)
+        setItems((prev) => prev.map((it) => (it.id === estacionamiento.id ? estacionamiento : it)))
+      } else if (eventoId) {
+        const { estacionamiento } = await createEstacionamiento({
+          nombre: eventoSeleccionado ? `Estacionamiento ${eventoSeleccionado.nombre}` : 'Estacionamiento',
+          lugar: eventoSeleccionado?.lugar || eventoSeleccionado?.direccion || 'Evento',
+          capacidad: Math.max(zonas.length, 1),
+          precio: n,
+          estado: 'disponible',
+          evento_id: eventoId,
+        })
+        setEstacionamientoActual(estacionamiento)
+        setItems((prev) => [estacionamiento, ...prev])
+      }
+    } catch (err) {
+      alert(err.message || 'No se pudo guardar el precio')
+    } finally {
+      setPrecioSaving(false)
     }
   }
 
@@ -610,13 +643,12 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             <input
               type="number"
               value={rentPriceInput}
-              onChange={(e) => {
-                setRentPriceInput(e.target.value)
-                const n = Number(e.target.value)
-                if (!Number.isNaN(n)) setRentPrice(n || 0)
-              }}
+              onChange={(e) => setRentPriceInput(e.target.value)}
+              onBlur={handleGuardarPrecio}
+              disabled={precioSaving}
               style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid var(--border, #ccc)', width: 120, color: '#000', background: '#fff' }}
             />
+            {precioSaving && <span style={{ fontSize: 12, color: 'var(--text-soft)' }}>Guardando…</span>}
           </div>
         )}
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -667,7 +699,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             item={{ nombre: `Lugar ${rentSpot}`, precio: rentPrice }}
             onPay={async () => {
               if (!rentSpot) return {}
-              return await crearPagoLugarEstacionamiento(rentSpot, rentPrice)
+              return await crearPagoLugarEstacionamiento(rentSpot, rentPrice, estacionamientoActual?.id)
             }}
           />
         )}
