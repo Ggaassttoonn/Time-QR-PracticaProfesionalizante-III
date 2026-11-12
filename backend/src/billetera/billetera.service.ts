@@ -189,7 +189,12 @@ export class BilleteraService {
       (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
     );
 
-    const saldoTotal = pagos.reduce((acc, pago) => acc + Number(pago.monto), 0);
+    // El saldo solo cuenta los QR vigentes que se muestran en las tarjetas:
+    // los pagos ya usados (o de entradas usadas/canceladas) se ignoran.
+    const saldoTotal = [...entradas, ...catering, ...estacionamiento].reduce(
+      (acc, item) => acc + item.monto,
+      0,
+    );
 
     return {
       saldoTotal,
