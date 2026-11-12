@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
 import { crearPago, createEntrada, obtenerPago, readSession } from "../api/client";
-import { renderEntranceQr } from "../hooks/useEntradaQr";
 
 function formatPrecio(precio) {
   const n = Number(precio ?? 0);
@@ -51,7 +50,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [qr, setQr] = useState(null);
   const [payQr, setPayQr] = useState(null);
   const [qrBusy, setQrBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -80,7 +78,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     if (!open) {
       setBusy(false);
       setError("");
-      setQr(null);
       setPayQr(null);
       setQrBusy(false);
       setCopied(false);
@@ -98,7 +95,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   const startPago = async () => {
     if (pagoAbiertoRef.current) return pagoAbiertoRef.current;
     const data = onPay ? await onPay() : await crearPago(evento.id);
-    if (data?.yaPagado) return data;
     if (data?.pagoId) {
       pagoAbiertoRef.current = data;
       if (data.initPoint) setPagoInitPoint(data.initPoint);
@@ -106,35 +102,13 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     return data;
   };
 
-  // Si es un item pago, verificar al abrir el modal si el usuario ya lo pago
-  // (o si acaba de aprobar el pago en Mercado Pago) para mostrar su entrada QR directamente.
-  useEffect(() => {
-    if (!open || !evento?.id || esGratuita || onPay || compraBloqueada) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await startPago();
-        if (cancelled) return;
-        if (data?.yaPagado && data?.entrada?.token) {
-          const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
-          if (!cancelled) {
-            setQr({ entrada: data.entrada, url, qr: qrDataUrl });
-            showToast("¡Pago confirmado! Aquí tenés tu entrada QR.");
-          }
-        }
-      } catch {
-        // Si falla la comprobación previa, dejamos que el usuario toque el botón normalmente.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, evento?.id, esGratuita, onPay, compraBloqueada]);
+  // Este modal es siempre el de pago: haber pagado antes no muestra la
+  // entrada/QR ya comprado (eso vive en la billetera), se puede volver a pagar.
 
   // Mientras hay un pago abierto en otra pestaña, hacer polling contra el backend
-  // (que consulta Mercado Pago) para detectar apenas se apruebe y mostrar el QR.
+  // (que consulta Mercado Pago) para detectar apenas se apruebe y avisar.
   useEffect(() => {
-    if (!open || !waitingPaymentId || qr) return;
+    if (!open || !waitingPaymentId) return;
     let cancelled = false;
     const interval = setInterval(async () => {
       try {
@@ -146,18 +120,10 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           setMostrarEspera(false);
           setPayQr(null);
           setPagoInitPoint(null);
-          // Limpiar el pago memoizado: ya se concreto, cualquier accion
-          // posterior debe volver a consultar al backend (devuelve yaPagado).
+          // Limpiar el pago memoizado: ya se concreto, una accion posterior
+          // inicia un pago nuevo. El modal vuelve a los medios de pago.
           pagoAbiertoRef.current = null;
-          if (data?.entrada?.token) {
-            const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
-            if (!cancelled) {
-              setQr({ entrada: data.entrada, url, qr: qrDataUrl });
-              showToast("¡Pago aprobado en Mercado Pago! Entrada generada.");
-            }
-          } else {
-            showToast("¡Pago aprobado en Mercado Pago!");
-          }
+          showToast("¡Pago aprobado en Mercado Pago! Ya lo tenés en tu billetera.");
         } else if (data?.pago?.estado === "rechazado") {
           clearInterval(interval);
           setWaitingPaymentId(null);
@@ -175,24 +141,9 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       cancelled = true;
       clearInterval(interval);
     };
-  }, [open, waitingPaymentId, qr]);
+  }, [open, waitingPaymentId]);
 
   if (!open) return null;
-
-  const handleYaPagado = async (data) => {
-    setPayQr(null);
-    setMostrarEspera(false);
-    setWaitingPaymentId(null);
-    if (data?.entrada?.token) {
-      const { url, qrDataUrl } = await renderEntranceQr(data.entrada.token);
-      setQr({ entrada: data.entrada, url, qr: qrDataUrl });
-      showToast("¡Tu pago ya fue aprobado! Acá tenés tu entrada QR.");
-      return;
-    }
-    if (data?.initPoint) {
-      window.location.assign(data.initPoint);
-    }
-  };
 
   // Pago con dinero real: abre el checkout oficial de Mercado Pago en una
   // pestaña aparte (tarjeta, dinero en cuenta, transferencia o efectivo) y
@@ -221,10 +172,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     setError("");
     try {
       const data = await startPago();
-      if (data?.yaPagado) {
-        await handleYaPagado(data);
-        return;
-      }
       if (data?.initPoint && data?.preferenceId !== "sandbox") {
         if (data.pagoId) setWaitingPaymentId(data.pagoId);
         setMostrarEspera(true);
@@ -268,10 +215,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     setError("");
     try {
       const data = await startPago();
-      if (data?.yaPagado) {
-        await handleYaPagado(data);
-        return;
-      }
       // Algunos medios no exponen un checkout hospedado (por ejemplo un pago
       // local): en ese caso no tiene sentido un QR y seguimos con el flujo
       // normal, sin dejar al usuario con un error sin salida.
@@ -280,7 +223,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
         if (data?.pagoId) setWaitingPaymentId(data.pagoId);
         showToast(
           data?.pagoId
-            ? "Pago iniciado. Cuando se apruebe, tu entrada QR aparece acá."
+            ? "Pago iniciado. Cuando se apruebe, lo vas a ver en tu billetera."
             : "Pago iniciado. Seguí las instrucciones para completarlo.",
         );
         return;
@@ -327,7 +270,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     }
   };
 
-  const esperandoPago = Boolean(waitingPaymentId) && !qr && mostrarEspera;
+  const esperandoPago = Boolean(waitingPaymentId) && mostrarEspera;
 
   // Vuelve a la pantalla de medios de pago. No corta el polling del pago que
   // pudo haber quedado abierto en Mercado Pago: si igual se aprueba, la
@@ -384,15 +327,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           )}
         </div>
 
-        {qr ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-            <p style={{ color: "#4ade80", fontSize: 14, fontWeight: 600, margin: 0 }}>¡Tu entrada ya está lista!</p>
-            <img src={qr.qr} alt="QR" style={{ width: 160, height: 160, borderRadius: 12, background: "#fff", padding: 8 }} />
-            <button className="btn-pay" onClick={() => { window.location.assign('/billetera'); }} style={{ width: "100%", background: "#fff", color: "#000", border: "none", borderRadius: 12, padding: 16, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
-              Ver en mi billetera
-            </button>
-          </div>
-        ) : payQr ? (
+        {payQr ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
             <button
               onClick={volverAMetodosDePago}
@@ -438,7 +373,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
             <MpSpinner />
             <p style={{ fontSize: 14, fontWeight: 600, color: "#e5e5e5", margin: 0, textAlign: "center" }}>Esperando la confirmación de Mercado Pago…</p>
             <p style={{ fontSize: 12.5, color: "#a3a3a3", textAlign: "center", margin: 0 }}>
-              Completá el pago en la pestaña abierta. Cuando se apruebe, tu entrada QR aparece acá automáticamente.
+              Completá el pago en la pestaña abierta. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera.
             </p>
             {pagoInitPoint && (
               <button

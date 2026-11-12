@@ -104,42 +104,7 @@ export class PagosService {
       );
     }
 
-    // Si ya tiene un pago aprobado o pendiente (que acabe de aprobarse en MP) para este evento,
-    // reutilizarlo en vez de cobrar de nuevo.
-    const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
-      user.id,
-      'evento',
-      evento.id,
-    );
-    if (existente) {
-      if (existente.estado === 'pendiente' && !this.sandboxMode && this.accessToken) {
-        const mpPayment = await this.buscarPagoEnMp(existente.id);
-        if (mpPayment && mpPayment.status === 'approved') {
-          const finalizado = await this.finalizar(existente, mpPayment);
-          const entrada = finalizado.entrada_id
-            ? await this.entradasRepository.findById(finalizado.entrada_id)
-            : null;
-          return {
-            pagoId: finalizado.id,
-            yaPagado: true,
-            estado: finalizado.estado,
-            entrada: entrada ? { token: entrada.token, status: entrada.status } : null,
-            initPoint: `${this.frontendUrl}/checkout/success?pagoId=${finalizado.id}`,
-          };
-        }
-      } else if (existente.estado === 'aprobado') {
-        const entrada = existente.entrada_id
-          ? await this.entradasRepository.findById(existente.entrada_id)
-          : null;
-        return {
-          pagoId: existente.id,
-          yaPagado: true,
-          estado: existente.estado,
-          entrada: entrada ? { token: entrada.token, status: entrada.status } : null,
-          initPoint: `${this.frontendUrl}/checkout/success?pagoId=${existente.id}`,
-        };
-      }
-    }
+    await this.confirmarPendienteAnterior(user.id, 'evento', evento.id);
 
     const pago = await this.pagosRepository.create({
       concepto: 'evento',
@@ -257,6 +222,30 @@ export class PagosService {
     return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
   }
 
+  /**
+   * Haber pagado antes no bloquea una compra nueva: cada inicio de pago crea
+   * un pago propio (lo ya comprado se ve en la billetera). Lo unico que se
+   * hace con el pago anterior es confirmarlo si quedo pendiente pero Mercado
+   * Pago ya lo aprobo, para que esa compra no se pierda.
+   */
+  private async confirmarPendienteAnterior(
+    usuarioId: string,
+    concepto: string,
+    referenciaId: string,
+  ): Promise<void> {
+    if (this.sandboxMode || !this.accessToken) return;
+    const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
+      usuarioId,
+      concepto,
+      referenciaId,
+    );
+    if (existente?.estado !== 'pendiente') return;
+    const mpPayment = await this.buscarPagoEnMp(existente.id);
+    if (mpPayment?.status === 'approved') {
+      await this.finalizar(existente, mpPayment);
+    }
+  }
+
   private async iniciarGenerico(
     user: Usuario,
     concepto: string,
@@ -265,32 +254,7 @@ export class PagosService {
     precio: number,
     eventoId?: string | null,
   ) {
-    const existente = await this.pagosRepository.findLatestByUsuarioYReferencia(
-      user.id,
-      concepto,
-      referenciaId,
-    );
-    if (existente) {
-      if (existente.estado === 'pendiente' && !this.sandboxMode && this.accessToken) {
-        const mpPayment = await this.buscarPagoEnMp(existente.id);
-        if (mpPayment && mpPayment.status === 'approved') {
-          const finalizado = await this.finalizar(existente, mpPayment);
-          return {
-            pagoId: finalizado.id,
-            yaPagado: true,
-            estado: finalizado.estado,
-            initPoint: `${this.frontendUrl}/checkout/success?pagoId=${finalizado.id}`,
-          };
-        }
-      } else if (existente.estado === 'aprobado') {
-        return {
-          pagoId: existente.id,
-          yaPagado: true,
-          estado: existente.estado,
-          initPoint: `${this.frontendUrl}/checkout/success?pagoId=${existente.id}`,
-        };
-      }
-    }
+    await this.confirmarPendienteAnterior(user.id, concepto, referenciaId);
 
     const pago = await this.pagosRepository.create({
       concepto,
