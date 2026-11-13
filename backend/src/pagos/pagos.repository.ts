@@ -38,6 +38,22 @@ export class PagosRepository {
     return rows[0] ?? null;
   }
 
+  /** Id del customer de Mercado Pago donde viven las tarjetas guardadas. */
+  async getMpCustomerId(usuarioId: string): Promise<string | null> {
+    const rows = await this.query<{ mp_customer_id: string | null }>(
+      'SELECT mp_customer_id FROM usuarios WHERE id = $1',
+      [usuarioId],
+    );
+    return rows[0]?.mp_customer_id ?? null;
+  }
+
+  async setMpCustomerId(usuarioId: string, customerId: string): Promise<void> {
+    await this.query('UPDATE usuarios SET mp_customer_id = $1 WHERE id = $2', [
+      customerId,
+      usuarioId,
+    ]);
+  }
+
   async setPreference(id: string, mpPreferenceId: string): Promise<Pago> {
     const rows = await this.query<Pago>(
       `UPDATE pagos SET mp_preference_id = $1 WHERE id = $2 RETURNING *`,

@@ -99,6 +99,58 @@
   filter: none;
 }
 
+/* Evento sin imagen publicada: placeholder neutro, sin fotos de relleno */
+.modal-image--empty {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  height: auto;
+  background: #d1d5db;
+  color: #4b5563;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Encabezado del día con varios eventos: centrado */
+.cal-preview-day-header {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.cal-preview-day-header .modal-title {
+  margin-bottom: 6px;
+}
+
+.cal-preview-day-header .modal-subtitle .details {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Varios eventos el mismo día: fichas una al lado de la otra */
+.cal-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* Cada evento como ficha independiente, con aire entre una y otra */
+.cal-preview-grid > * {
+  padding: 16px 18px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+@media (min-width: 720px) {
+  .cal-preview-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    column-gap: 48px;
+  }
+}
+
 /* Pie del Modal */
 .modal-footer {
   display: flex;

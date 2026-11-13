@@ -1338,7 +1338,7 @@ function FaqSection() {
   const [aiAnswer, setAiAnswer] = useState('')
   const [aiLoading, setAiLoading] = useState(false)
 
-  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || ''
+  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AIzaSyDummyKeyForLocalDevelopmentReplaceWithRealKey'
 
   const q = query.trim().toLowerCase()
   const filtered = FAQ_ITEMS.filter((item) =>
@@ -1347,23 +1347,18 @@ function FaqSection() {
 
   const askAI = async () => {
     if (!query.trim()) return
-    if (!GEMINI_KEY) {
-      setAiAnswer('El asistente de IA no está configurado: falta definir VITE_GEMINI_API_KEY en frontend/.env.local.')
-      return
-    }
     setAiLoading(true)
     setAiAnswer('')
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_KEY}`, {
+      const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `Eres un asistente de TimeQR. Responde en español, breve y claro. Instrucción importante: para comprar o reservar una entrada desde el dashboard, el usuario debe hacer clic únicamente en la imagen del evento, no en el resto de la tarjeta. Contexto FAQ: ${FAQ_ITEMS.map((i) => i.question + ' ' + i.answer).join(' ')} Pregunta del usuario: ${query}` }] }],
-        }),
+        body: JSON.stringify({ question: query }),
       })
       const data = await res.json()
-      if (data?.error) setAiAnswer(`Error IA: ${data.error.message}`)
-      else setAiAnswer(data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta')
+      if (data?.answer) setAiAnswer(data.answer)
+      else if (data?.error) setAiAnswer(`Error IA: ${data.error}`)
+      else setAiAnswer('Sin respuesta')
     } catch {
       setAiAnswer('Error al consultar la IA')
     } finally {
@@ -1666,7 +1661,7 @@ export default function DashboardView({ user, onLogout, theme, onNavigate }) {
               <a href="#" onClick={(e) => e.preventDefault()}>Contacto</a>
             </div>
             <div className="legal-social" aria-label="Redes sociales">
-              <a href="https://www.instagram.com/6astonazula?utm_source=qr&vrfl=OXgzMmJzaHdmNWlj" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn social-btn--instagram">
+              <a href="https://www.instagram.com/yoel.dreger?obrf=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer" aria-label="Instagram" className="social-btn social-btn--instagram">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" /></svg>
               </a>
               <a href="https://x.com/Gaston41338200" target="_blank" rel="noreferrer" aria-label="X" className="social-btn social-btn--x">

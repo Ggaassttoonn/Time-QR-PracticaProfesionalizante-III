@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
-import { crearPago, createEntrada, obtenerPago, readSession } from "../api/client";
+import { crearCheckoutDineroEnCuenta, crearPago, createEntrada, eliminarTarjeta, listarTarjetas, obtenerPago, procesarPagoTarjeta, readSession } from "../api/client";
 
 function formatPrecio(precio) {
   const n = Number(precio ?? 0);
@@ -12,6 +12,27 @@ const MP_BLUE = "#009ee3";
 // Mensaje unico cuando el backend rechaza la operacion por token vencido.
 const SESION_EXPIRADA =
   "Tu sesión expiró. Volvé a iniciar sesión para poder pagar.";
+
+const CARD_BRICK_CONTAINER = "timeqr-card-brick";
+const CVV_CONTAINER = "timeqr-saved-card-cvv";
+
+// Motivos de rechazo mas comunes que devuelve Mercado Pago (status_detail).
+const RECHAZOS = {
+  cc_rejected_insufficient_amount: "La tarjeta no tiene fondos suficientes.",
+  cc_rejected_bad_filled_security_code: "El código de seguridad es incorrecto.",
+  cc_rejected_bad_filled_date: "La fecha de vencimiento es incorrecta.",
+  cc_rejected_bad_filled_card_number: "El número de tarjeta es incorrecto.",
+  cc_rejected_bad_filled_other: "Revisá los datos de la tarjeta.",
+  cc_rejected_call_for_authorize: "Tenés que autorizar el pago con el banco emisor de la tarjeta.",
+  cc_rejected_card_disabled: "La tarjeta está inhabilitada. Comunicate con tu banco.",
+  cc_rejected_duplicated_payment: "Ya hiciste un pago por este importe. Si necesitás pagar de nuevo, usá otra tarjeta.",
+  cc_rejected_high_risk: "El pago fue rechazado. Probá con otro medio de pago.",
+  cc_rejected_max_attempts: "Llegaste al límite de intentos. Probá con otra tarjeta.",
+};
+
+function mensajeRechazo(detail) {
+  return RECHAZOS[detail] || "El pago fue rechazado. Probá con otra tarjeta.";
+}
 
 function CardIcon() {
   return (
@@ -60,9 +81,25 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   // Es independiente de waitingPaymentId para poder volver a los medios de
   // pago sin frenar el polling del pago que quedo abierto.
   const [mostrarEspera, setMostrarEspera] = useState(false);
-  // Link del checkout de Mercado Pago del pago en curso (para reabrirlo si el
-  // comprador cerro la pestaña mientras espera la confirmacion).
-  const [pagoInitPoint, setPagoInitPoint] = useState(null);
+  // Formulario de tarjeta embebido (Card Payment Brick de Mercado Pago): el
+  // pago se completa aca mismo, sin abrir la web ni la app de Mercado Pago.
+  const [cardForm, setCardForm] = useState(null);
+  const [cardReady, setCardReady] = useState(false);
+  const submitCardRef = useRef(null);
+  // Tarjetas guardadas: los datos viven en Mercado Pago; aca solo llegan la
+  // marca y los ultimos 4 digitos. Para pagar se pide igual el codigo de
+  // seguridad, en un campo aislado de Mercado Pago (iframe).
+  const [tarjetas, setTarjetas] = useState([]);
+  const [tarjetaId, setTarjetaId] = useState(null);
+  const [pagandoGuardada, setPagandoGuardada] = useState(false);
+  const [guardar, setGuardar] = useState(true);
+  const guardarRef = useRef(true);
+  guardarRef.current = guardar;
+  const mpGuardadaRef = useRef(null);
+  // Pago con dinero en cuenta: link del checkout de Mercado Pago abierto en
+  // otra pestaña (se guarda para poder reabrirlo mientras se espera).
+  const [cuentaUrl, setCuentaUrl] = useState(null);
+  const [cuentaBusy, setCuentaBusy] = useState(false);
   // Un solo pago/preferencia por sesion del modal: lo comparten el boton de
   // Mercado Pago, el de QR y la comprobacion inicial de "ya pagado", para no
   // crear pagos/preferencias duplicadas en Mercado Pago.
@@ -85,7 +122,14 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       setToastVisible(false);
       setWaitingPaymentId(null);
       setMostrarEspera(false);
-      setPagoInitPoint(null);
+      setCardForm(null);
+      setCardReady(false);
+      setTarjetas([]);
+      setTarjetaId(null);
+      setPagandoGuardada(false);
+      setGuardar(true);
+      setCuentaUrl(null);
+      setCuentaBusy(false);
       pagoAbiertoRef.current = null;
     }
   }, [open]);
@@ -95,17 +139,14 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   const startPago = async () => {
     if (pagoAbiertoRef.current) return pagoAbiertoRef.current;
     const data = onPay ? await onPay() : await crearPago(evento.id);
-    if (data?.pagoId) {
-      pagoAbiertoRef.current = data;
-      if (data.initPoint) setPagoInitPoint(data.initPoint);
-    }
+    if (data?.pagoId) pagoAbiertoRef.current = data;
     return data;
   };
 
   // Este modal es siempre el de pago: haber pagado antes no muestra la
   // entrada/QR ya comprado (eso vive en la billetera), se puede volver a pagar.
 
-  // Mientras hay un pago abierto en otra pestaña, hacer polling contra el backend
+  // Mientras hay un pago sin confirmar (QR o tarjeta en revision), hacer polling contra el backend
   // (que consulta Mercado Pago) para detectar apenas se apruebe y avisar.
   useEffect(() => {
     if (!open || !waitingPaymentId) return;
@@ -119,7 +160,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           setWaitingPaymentId(null);
           setMostrarEspera(false);
           setPayQr(null);
-          setPagoInitPoint(null);
+          setCuentaUrl(null);
           // Limpiar el pago memoizado: ya se concreto, una accion posterior
           // inicia un pago nuevo. El modal vuelve a los medios de pago.
           pagoAbiertoRef.current = null;
@@ -129,7 +170,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           setWaitingPaymentId(null);
           setMostrarEspera(false);
           setPayQr(null);
-          setPagoInitPoint(null);
+          setCuentaUrl(null);
           pagoAbiertoRef.current = null;
           setError(data?.pago?.detalle || "El pago fue rechazado por Mercado Pago");
         }
@@ -143,12 +184,115 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     };
   }, [open, waitingPaymentId]);
 
+  // Cobra con la tarjeta que tokenizo el formulario embebido. Nunca rechaza
+  // la promesa: ante cualquier resultado se desmonta el formulario (el token
+  // de la tarjeta es de un solo uso) y se muestra el estado en el modal.
+  submitCardRef.current = async (formData) => {
+    const pagoId = cardForm?.pagoId;
+    if (!pagoId) return;
+    setError("");
+    try {
+      const res = await procesarPagoTarjeta(pagoId, formData);
+      const estado = res?.pago?.estado;
+      if (estado === "aprobado") {
+        window.location.assign(`/checkout/success?pagoId=${pagoId}`);
+        return;
+      }
+      setCardForm(null);
+      if (estado === "rechazado") {
+        // Ese pago quedo cerrado: el proximo intento crea uno nuevo.
+        pagoAbiertoRef.current = null;
+        setError(
+          res?.mpStatusDetail
+            ? mensajeRechazo(res.mpStatusDetail)
+            : res?.pago?.detalle || mensajeRechazo(),
+        );
+        return;
+      }
+      // Pago en revision: se espera la confirmacion sin salir del sitio.
+      setWaitingPaymentId(pagoId);
+      setMostrarEspera(true);
+    } catch (err) {
+      setCardForm(null);
+      setError(
+        err?.status === 401
+          ? SESION_EXPIRADA
+          : err.message || "No se pudo procesar el pago con la tarjeta",
+      );
+    }
+  };
+
+  // Monta el campo del codigo de seguridad para pagar con una tarjeta guardada.
+  useEffect(() => {
+    if (!open || !cardForm || cardForm.modo !== "guardada") return;
+    let field = null;
+    try {
+      const mp = new window.MercadoPago(cardForm.publicKey, { locale: "es-AR" });
+      field = mp.fields.create("securityCode", { placeholder: "CVV" });
+      field.mount(CVV_CONTAINER);
+      mpGuardadaRef.current = mp;
+    } catch (err) {
+      console.error("[checkout] no se pudo montar el campo de codigo de seguridad:", err);
+      setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev));
+    }
+    return () => {
+      mpGuardadaRef.current = null;
+      try {
+        field?.unmount?.();
+      } catch {
+        // el campo ya no estaba montado
+      }
+    };
+  }, [open, cardForm]);
+
+  // Monta el formulario de tarjeta de Mercado Pago dentro del modal.
+  useEffect(() => {
+    if (!open || !cardForm || cardForm.modo !== "nueva") return;
+    let cancelled = false;
+    let controller = null;
+    setCardReady(false);
+    (async () => {
+      try {
+        const mp = new window.MercadoPago(cardForm.publicKey, { locale: "es-AR" });
+        const created = await mp.bricks().create("cardPayment", CARD_BRICK_CONTAINER, {
+          initialization: { amount: cardForm.monto },
+          customization: { visual: { style: { theme: "dark" } } },
+          callbacks: {
+            onReady: () => {
+              if (!cancelled) setCardReady(true);
+            },
+            onSubmit: (formData) =>
+              submitCardRef.current?.({ ...formData, guardar: guardarRef.current }),
+            onError: (brickError) => {
+              console.error("[checkout] error del formulario de Mercado Pago:", brickError);
+            },
+          },
+        });
+        if (cancelled) created?.unmount?.();
+        else controller = created;
+      } catch (err) {
+        console.error("[checkout] no se pudo montar el formulario de tarjeta:", err);
+        if (!cancelled) {
+          setCardForm(null);
+          setError("No se pudo cargar el formulario de pago. Recargá la página e intentá de nuevo.");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      try {
+        controller?.unmount?.();
+      } catch {
+        // el formulario ya no estaba montado
+      }
+    };
+  }, [open, cardForm]);
+
   if (!open) return null;
 
-  // Pago con dinero real: abre el checkout oficial de Mercado Pago en una
-  // pestaña aparte (tarjeta, dinero en cuenta, transferencia o efectivo) y
-  // este modal queda escuchando para mostrar el QR de la entrada cuando el
-  // pago se aprueba.
+  // Pago con dinero real: muestra el formulario de tarjeta de Mercado Pago
+  // dentro de este mismo modal. No redirige a la web ni a la app de Mercado
+  // Pago: el cobro se hace contra nuestro backend.
   const handlePayWithCard = async () => {
     if (busy) return;
     if (compraBloqueada) {
@@ -172,19 +316,29 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     setError("");
     try {
       const data = await startPago();
-      if (data?.initPoint && data?.preferenceId !== "sandbox") {
-        if (data.pagoId) setWaitingPaymentId(data.pagoId);
-        setMostrarEspera(true);
-        // Sin "noopener": asi window.open devuelve la referencia (con noopener
-        // siempre devuelve null y terminabamos navegando fuera de la app),
-        // el popup abre bien desde el click y este modal sigue escuchando.
-        const popup = window.open(data.initPoint, "_blank");
-        if (!popup) {
-          // Popup bloqueado: como ultima recurso se navega, y al volver el
-          // modal de nuevo detecta el pago ya realizado.
-          window.location.assign(data.initPoint);
+      if (data?.pagoId && data?.preferenceId !== "sandbox") {
+        const publicKey = data.publicKey || import.meta.env.VITE_MP_PUBLIC_KEY || "";
+        if (!publicKey) {
+          setError("Los pagos con tarjeta no están disponibles: falta configurar la clave pública de Mercado Pago (MP_PUBLIC_KEY).");
+        } else if (typeof window.MercadoPago !== "function") {
+          setError("No se pudo cargar Mercado Pago. Revisá tu conexión y recargá la página.");
         } else {
-          showToast("Completá el pago en la pestaña de Mercado Pago. Esta ventana se actualiza sola.");
+          // Si el usuario ya guardo tarjetas, se ofrecen primero.
+          let guardadas = [];
+          try {
+            guardadas = (await listarTarjetas())?.tarjetas || [];
+          } catch {
+            // sin tarjetas guardadas: se muestra el formulario completo
+          }
+          setPayQr(null);
+          setTarjetas(guardadas);
+          setTarjetaId(guardadas[0]?.id ?? null);
+          setCardForm({
+            pagoId: data.pagoId,
+            monto: Number(data.monto ?? precio),
+            publicKey,
+            modo: guardadas.length ? "guardada" : "nueva",
+          });
         }
       } else if (data?.initPoint) {
         // Modo sandbox: el backend ya aprobo el pago, ir a la pantalla de exito.
@@ -200,6 +354,57 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Pago con el dinero disponible en la cuenta de Mercado Pago, sin tarjeta:
+  // abre en otra pestaña un checkout limitado a "dinero en cuenta" y este
+  // modal queda esperando la confirmacion.
+  const handlePayWithAccount = async () => {
+    if (cuentaBusy || esGratuita) return;
+    if (compraBloqueada) {
+      setError("Los organizadores no pueden comprar entradas");
+      return;
+    }
+    setCuentaBusy(true);
+    setError("");
+    // La pestaña se abre ya mismo, dentro del click, para que el navegador no
+    // la bloquee como popup; despues se la manda al checkout.
+    const popup = window.open("", "_blank");
+    try {
+      const data = await startPago();
+      if (data?.preferenceId === "sandbox" && data?.initPoint) {
+        // Modo sandbox: el backend ya aprobo el pago, ir a la pantalla de exito.
+        popup?.close();
+        window.location.assign(data.initPoint);
+        return;
+      }
+      if (!data?.pagoId) {
+        popup?.close();
+        setError("No se pudo iniciar el pago con dinero en cuenta");
+        return;
+      }
+      const checkout = await crearCheckoutDineroEnCuenta(data.pagoId);
+      if (!checkout?.initPoint) {
+        popup?.close();
+        setError("No se pudo iniciar el pago con dinero en cuenta");
+        return;
+      }
+      if (popup) popup.location.href = checkout.initPoint;
+      else window.location.assign(checkout.initPoint);
+      setPayQr(null);
+      setCuentaUrl(checkout.initPoint);
+      setWaitingPaymentId(data.pagoId);
+      setMostrarEspera(true);
+    } catch (err) {
+      popup?.close();
+      setError(
+        err?.status === 401
+          ? SESION_EXPIRADA
+          : err.message || "No se pudo iniciar el pago con dinero en cuenta",
+      );
+    } finally {
+      setCuentaBusy(false);
     }
   };
 
@@ -270,6 +475,47 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     }
   };
 
+  // Paga con la tarjeta guardada elegida: Mercado Pago tokeniza el codigo de
+  // seguridad en su iframe y nuestro backend cobra con ese token.
+  const handlePayWithSavedCard = async () => {
+    if (pagandoGuardada || !tarjetaId || !mpGuardadaRef.current) return;
+    setPagandoGuardada(true);
+    setError("");
+    try {
+      let token = null;
+      try {
+        token = await mpGuardadaRef.current.fields.createCardToken({ cardId: tarjetaId });
+      } catch {
+        token = null;
+      }
+      if (!token?.id) {
+        setError("Revisá el código de seguridad de la tarjeta.");
+        return;
+      }
+      await submitCardRef.current?.({ token: token.id, card_id: tarjetaId, installments: 1 });
+    } finally {
+      setPagandoGuardada(false);
+    }
+  };
+
+  const handleEliminarTarjeta = async (id) => {
+    if (!window.confirm("¿Eliminar esta tarjeta guardada?")) return;
+    setError("");
+    try {
+      await eliminarTarjeta(id);
+      const restantes = tarjetas.filter((t) => t.id !== id);
+      setTarjetas(restantes);
+      if (!restantes.length) {
+        setTarjetaId(null);
+        setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev));
+      } else if (tarjetaId === id) {
+        setTarjetaId(restantes[0].id);
+      }
+    } catch (err) {
+      setError(err.message || "No se pudo eliminar la tarjeta");
+    }
+  };
+
   const esperandoPago = Boolean(waitingPaymentId) && mostrarEspera;
 
   // Vuelve a la pantalla de medios de pago. No corta el polling del pago que
@@ -279,19 +525,23 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   const volverAMetodosDePago = () => {
     setPayQr(null);
     setMostrarEspera(false);
+    setCardForm(null);
+    setCuentaUrl(null);
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
-      style={{ backgroundColor: "rgba(0,0,0,0.7)" }}
+      style={{ backgroundColor: "rgba(0,0,0,0.7)", zIndex: 2000 }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
           maxWidth: 420,
+          maxHeight: "92vh",
+          overflowY: "auto",
           background: "#121212",
           border: "1px solid #222224",
           borderRadius: 32,
@@ -327,17 +577,104 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           )}
         </div>
 
-        {payQr ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        {cardForm?.modo === "guardada" ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <p style={{ fontSize: 13, color: "#a3a3a3", margin: 0 }}>Tus tarjetas guardadas</p>
+            {tarjetas.map((t) => {
+              const activa = t.id === tarjetaId;
+              return (
+                <div
+                  key={t.id}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 14, background: "#1a1a1c", border: `1px solid ${activa ? MP_BLUE : "#333339"}` }}
+                >
+                  <label style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0, cursor: "pointer" }}>
+                    <input
+                      type="radio"
+                      name="timeqr-tarjeta-guardada"
+                      checked={activa}
+                      onChange={() => setTarjetaId(t.id)}
+                    />
+                    {t.logo ? <img src={t.logo} alt="" style={{ height: 20 }} /> : <CardIcon />}
+                    <span style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {t.marca} •••• {t.ultimos4}
+                    </span>
+                    {t.vencimiento && <span style={{ fontSize: 12, color: "#a3a3a3" }}>{t.vencimiento}</span>}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => handleEliminarTarjeta(t.id)}
+                    aria-label={`Eliminar la tarjeta terminada en ${t.ultimos4}`}
+                    title="Eliminar tarjeta"
+                    style={{ background: "none", border: "none", color: "#a3a3a3", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: 4 }}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+            <label htmlFor={CVV_CONTAINER} style={{ fontSize: 13, color: "#a3a3a3" }}>Código de seguridad</label>
+            <div
+              id={CVV_CONTAINER}
+              style={{ height: 46, padding: "0 12px", borderRadius: 12, background: "#fff", border: "1px solid #333339", overflow: "hidden" }}
+            />
             <button
-              onClick={volverAMetodosDePago}
-              onMouseEnter={(e) => { e.currentTarget.style.background = "#009ee3"; e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderColor = "#009ee3"; }}
-               onMouseLeave={(e) => { e.currentTarget.style.background = "#1a1a1c"; e.currentTarget.style.color = "#a3a3a3"; e.currentTarget.style.borderColor = "#333339"; }}
-               style={{ alignSelf: "flex-start", background: "#1a1a1c", border: "1px solid #333339", color: "#a3a3a3", cursor: "pointer", fontSize: 32, fontWeight: 900, padding: "4px 10px", borderRadius: 12, lineHeight: 1, transition: "all 0.2s" }}
-              aria-label="Volver"
+              type="button"
+              onClick={handlePayWithSavedCard}
+              disabled={pagandoGuardada}
+              style={{ width: "100%", padding: "16px 20px", background: MP_BLUE, color: "#fff", fontWeight: 700, fontSize: 15, borderRadius: 16, border: "none", cursor: pagandoGuardada ? "default" : "pointer", opacity: pagandoGuardada ? 0.6 : 1 }}
             >
-              ←
+              {pagandoGuardada ? "Procesando..." : `Pagar ${formatPrecio(precio)}`}
             </button>
+            <button
+              type="button"
+              onClick={() => setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev))}
+              style={{ width: "100%", padding: "12px 16px", background: "#1a1a1c", color: "#fff", fontWeight: 500, fontSize: 13, borderRadius: 14, border: "1px solid #333339", cursor: "pointer" }}
+            >
+              Usar otra tarjeta
+            </button>
+            <button
+              type="button"
+              onClick={volverAMetodosDePago}
+              style={{ width: "100%", padding: "12px 16px", background: "transparent", color: "#fff", fontWeight: 500, fontSize: 13, borderRadius: 14, border: "1px solid #333339", cursor: "pointer" }}
+            >
+              Cancelar y elegir otro medio
+            </button>
+          </div>
+        ) : cardForm ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {!cardReady && (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "12px 0" }}>
+                <MpSpinner />
+                <p style={{ fontSize: 12.5, color: "#a3a3a3", margin: 0 }}>Cargando el formulario de pago…</p>
+              </div>
+            )}
+            <div id={CARD_BRICK_CONTAINER} />
+            {cardReady && (
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, color: "#d4d4d4", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={guardar}
+                  onChange={(e) => setGuardar(e.target.checked)}
+                  style={{ marginTop: 2 }}
+                />
+                <span>
+                  Guardar esta tarjeta para mis próximas compras.
+                  <span style={{ display: "block", color: "#a3a3a3", fontSize: 11.5 }}>
+                    Los datos quedan protegidos en Mercado Pago, no en este sitio. Siempre te vamos a pedir el código de seguridad.
+                  </span>
+                </span>
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={volverAMetodosDePago}
+              style={{ width: "100%", padding: "12px 16px", background: "transparent", color: "#fff", fontWeight: 500, fontSize: 13, borderRadius: 14, border: "1px solid #333339", cursor: "pointer" }}
+            >
+              Cancelar y elegir otro medio
+            </button>
+          </div>
+        ) : payQr ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
             {payQr.qrDataUrl ? (
               <img src={payQr.qrDataUrl} alt="QR para pagar" style={{ width: 220, height: 220, borderRadius: 12, background: "#fff", padding: 8 }} />
             ) : null}
@@ -373,12 +710,14 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
             <MpSpinner />
             <p style={{ fontSize: 14, fontWeight: 600, color: "#e5e5e5", margin: 0, textAlign: "center" }}>Esperando la confirmación de Mercado Pago…</p>
             <p style={{ fontSize: 12.5, color: "#a3a3a3", textAlign: "center", margin: 0 }}>
-              Completá el pago en la pestaña abierta. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera.
+              {cuentaUrl
+                ? "Iniciá sesión en la pestaña de Mercado Pago y pagá con el dinero disponible en tu cuenta. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera."
+                : "Tu pago está en revisión. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera."}
             </p>
-            {pagoInitPoint && (
+            {cuentaUrl && (
               <button
                 type="button"
-                onClick={() => window.open(pagoInitPoint, "_blank")}
+                onClick={() => window.open(cuentaUrl, "_blank")}
                 style={{ background: "transparent", border: "1px solid #333339", color: "#fff", borderRadius: 14, padding: "10px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer" }}
               >
                 Volver a abrir Mercado Pago ↗
@@ -389,6 +728,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
               onClick={() => {
                 setWaitingPaymentId(null);
                 setMostrarEspera(false);
+                setCuentaUrl(null);
               }}
               style={{
                 width: "100%",
@@ -448,11 +788,26 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
               }}
             >
               <CardIcon />
-              {busy ? "Procesando..." : esGratuita ? "Obtener entrada gratuita" : "Pagar con Mercado Pago"}
+              {busy ? "Procesando..." : esGratuita ? "Obtener entrada gratuita" : "Pagar con tarjeta"}
             </button>
 
             {!esGratuita && (
               <>
+                {/* Dinero disponible en la cuenta de Mercado Pago, sin tarjeta */}
+                <button
+                  type="button"
+                  onClick={handlePayWithAccount}
+                  disabled={cuentaBusy}
+                  style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "14px 20px", background: "#1a1a1c", color: "#fff", fontWeight: 600, fontSize: 14, borderRadius: 16, border: `1px solid ${MP_BLUE}`, cursor: cuentaBusy ? "default" : "pointer", opacity: cuentaBusy ? 0.6 : 1 }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="18" height="18" aria-hidden="true">
+                    <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h11.5v3" />
+                    <path d="M3.5 7.5v9A2.5 2.5 0 0 0 6 19h14.5V8H6a2.5 2.5 0 0 1-2.5-.5z" />
+                    <circle cx="16.5" cy="13.5" r="1.2" fill="currentColor" stroke="none" />
+                  </svg>
+                  {cuentaBusy ? "Abriendo Mercado Pago..." : "Pagar con dinero en cuenta"}
+                </button>
+
                 {/* Divider */}
                 <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", margin: "2px 0" }}>
                   <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center" }}>

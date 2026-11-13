@@ -1,4 +1,4 @@
-import {
+﻿import {
   Controller,
   Get,
   Post,
@@ -14,6 +14,7 @@ import {
   HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { CateringService } from './catering.service';
 import { PagosService } from '../pagos/pagos.service';
 import { CreateCateringDto } from './dto/create-catering.dto';
@@ -71,7 +72,7 @@ export class CateringController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = getPublicOrigin(req);
     if (format === 'png') {
       const buffer = await this.cateringService.getQrBuffer(user, id, origin);
       res.setHeader('Content-Type', 'image/png');
@@ -134,3 +135,4 @@ export class CateringController {
     return result;
   }
 }
+

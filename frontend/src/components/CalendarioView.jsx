@@ -31,18 +31,52 @@ function parseLocal(fechaHora) {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-// ── Imágenes por día ──
-// Persistencia local por navegador. Si se quiere compartida entre
-// usuarios hay que llevarlo al backend (ej. tabla calendario_dia).
-const DAY_IMG_KEY = 'timeqr_cal_day_images_v1'
+function parseCreatedAt(value) {
+  if (!value) return null
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
 
-function loadDayImages() {
-  try {
-    const raw = localStorage.getItem(DAY_IMG_KEY)
-    const parsed = raw ? JSON.parse(raw) : {}
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
+function firstUploadedEvent(evs) {
+  if (!Array.isArray(evs) || evs.length === 0) return null
+  let best = evs[0]
+  let bestCreated = parseCreatedAt(best?.created_at)
+  for (let i = 1; i < evs.length; i += 1) {
+    const created = parseCreatedAt(evs[i]?.created_at)
+    if (created && (!bestCreated || created < bestCreated)) {
+      best = evs[i]
+      bestCreated = created
+    }
+  }
+  return best
+}
+
+// Para la miniatura del día elegimos, si hay varios eventos, el primero que
+// tenga imagen publicada; si ninguno la tiene, el más antiguo.
+function dayThumbEvent(evs) {
+  if (!Array.isArray(evs) || evs.length === 0) return null
+  const withImage = evs.find((ev) => ev?.imagen_url)
+  return withImage || firstUploadedEvent(evs)
+}
+
+// El calendario muestra SIEMPRE la imagen con la que se publicó el evento
+// (imagen_url). Si el evento no tiene imagen propia, no se inventa una foto:
+// se muestra un placeholder neutro.
+function toPreviewItem(ev) {
+  const d = parseLocal(ev?.fecha_hora)
+  return {
+    id: ev?.id,
+    title: ev?.nombre,
+    img: ev?.imagen_url || null,
+    day: d ? d.getDate() : '—',
+    month: d ? d.toLocaleDateString('es-AR', { month: 'long' }) : '',
+    year: d ? d.getFullYear() : '',
+    time: d ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '',
+    desc: ev?.lugar || 'Lugar por confirmar',
+    direccion: ev?.direccion || '',
+    description: ev?.descripcion || '',
+    precio: Number(ev?.precio || 0),
+    raw: ev,
   }
 }
 
@@ -112,39 +146,44 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
   const [eventos, setEventos] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(todayKey())
-  const [dayImages] = useState(loadDayImages)
-  // Vista previa de un evento (modal nuevo, igual que en Eventos).
-  const [previewItem, setPreviewItem] = useState(null)
+  // Vista previa de evento(s) del día.
+  const [preview, setPreview] = useState(null)
   const [checkoutEv, setCheckoutEv] = useState(null)
 
+  // Limpieza: versiones viejas guardaban imágenes por día en localStorage y
+  // podían tapar la imagen publicada del evento.
   useEffect(() => {
-    if (!previewItem && !checkoutEv) return
+    try {
+      localStorage.removeItem('timeqr_cal_day_images_v1')
+    } catch {
+      // sin acceso a localStorage: nada que limpiar
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!preview && !checkoutEv) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = prev
     }
-  }, [previewItem, checkoutEv])
+  }, [preview, checkoutEv])
 
   function openPreview(ev) {
     if (!ev) return
-    const d = parseLocal(ev.fecha_hora)
-    setPreviewItem({
-      id: ev.id,
-      title: ev.nombre,
-      img: ev.imagen_url || SHANE_IMAGES[(Number(ev.id) || 0) % SHANE_IMAGES.length],
-      day: d ? d.getDate() : '—',
-      month: d ? d.toLocaleDateString('es-AR', { month: 'long' }) : '',
-      year: d ? d.getFullYear() : '',
-      desc: ev.lugar || 'Lugar por confirmar',
-      direccion: ev.direccion || '',
-      description: ev.descripcion || '',
-      precio: Number(ev.precio || 0),
-      raw: ev,
+    const evs = Array.isArray(ev) ? ev.filter(Boolean) : [ev]
+    if (!evs.length) return
+    const items = evs.map(toPreviewItem)
+    const ref = parseLocal(evs[0]?.fecha_hora) || new Date()
+    setPreview({
+      items,
+      day: ref.getDate(),
+      month: ref.toLocaleDateString('es-AR', { month: 'long' }),
+      year: ref.getFullYear(),
     })
   }
   function closePreview() {
-    setPreviewItem(null)
+    setPreview(null)
   }
   function closeCheckout() {
     setCheckoutEv(null)
@@ -165,14 +204,6 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
     if (onNavigate) onNavigate(path)
     else window.location.assign(path)
   }
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DAY_IMG_KEY, JSON.stringify(dayImages))
-    } catch {
-      // cuota llena: se sigue mostrando en memoria
-    }
-  }, [dayImages])
 
   useEffect(() => {
     let alive = true
@@ -267,10 +298,7 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
       if (usedIds.has(entry.ev.id)) continue
       usedIds.add(entry.ev.id)
       const i = items.length
-      const cover =
-        dayImages[entry.key] ||
-        entry.ev.imagen_url ||
-        SHANE_IMAGES[(Number(entry.ev.id) || i) % SHANE_IMAGES.length]
+      const cover = entry.ev.imagen_url || null
       items.push({
         id: String(entry.ev.id),
         indexLabel: pad(i + 1),
@@ -303,7 +331,11 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
       const [hh, mm] = tpl.hour.split(':').map(Number)
       d.setHours(hh || 20, mm || 0, 0, 0)
       const k = dayKey(d)
-      const img = dayImages[k] || SHANE_IMAGES[(i + cursor.month) % SHANE_IMAGES.length]
+      // Evitar reutilizar una imagen ya mostrada por una tarjeta real.
+      const usedImages = new Set(items.map((it) => it.imagen))
+      const demoPool = SHANE_IMAGES.filter((src) => !usedImages.has(src))
+      const pool = demoPool.length ? demoPool : SHANE_IMAGES
+      const img = pool[i % pool.length]
       const syntheticEv = {
         id: `demo-cal-${cursor.year}-${cursor.month}-${i + 1}`,
         nombre: tpl.nombre,
@@ -331,7 +363,7 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
     }
 
     return items
-  }, [cells, byDay, dayImages, cursor.year, cursor.month])
+  }, [cells, byDay, cursor.year, cursor.month])
 
   // ── Estado interactivo del Acordeón Visual / Hero Slider ──
   const [activeCardIdx, setActiveCardIdx] = useState(0)
@@ -346,6 +378,7 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
   const accordionRef = useRef(null)
 
   const safeActiveIdx = stackedCards.length > 0 ? Math.min(activeCardIdx, stackedCards.length - 1) : 0
+  const previewHasMultiple = Boolean(preview && preview.items.length > 1)
 
   // ── Interacción con rueda del ratón sobre el Acordeón Visual (sin clic necesario) ──
   useEffect(() => {
@@ -733,16 +766,15 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
             {cells.map((cell) => {
               const evs = byDay.get(cell.key) ?? []
               const hasEvent = evs.length > 0
-              const img =
-                dayImages[cell.key] ||
-                (hasEvent ? evs[0]?.imagen_url : null)
+              const thumbEv = hasEvent ? dayThumbEvent(evs) : null
+              const img = hasEvent ? thumbEv?.imagen_url || null : null
               return (
                 <button
                   key={cell.key}
                   type="button"
-                  onClick={(e) => {
+                  onClick={() => {
                     setSelected(cell.key)
-                    if (evs[0]) openPreview(evs[0], e.currentTarget)
+                    if (evs.length) openPreview(evs)
                   }}
                   style={{
                     minHeight: 72,
@@ -880,9 +912,23 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
 
       </section>
 
-      {previewItem && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Vista previa de ${previewItem.title}`} onClick={closePreview}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ overflow: 'visible' }}>
+      {preview && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            preview.items.length > 1
+              ? `Eventos del ${preview.day} de ${preview.month} de ${preview.year}`
+              : `Vista previa de ${preview.items[0]?.title || 'evento'}`
+          }
+          onClick={closePreview}
+        >
+          <div
+            className="modal-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ overflow: 'visible', maxWidth: previewHasMultiple ? 'min(940px, 96vw)' : undefined }}
+          >
             <span className="modal-clip" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#c7c7c7" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
@@ -890,38 +936,56 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
             </span>
             <button className="modal-close" aria-label="Cerrar modal" onClick={closePreview}>&times;</button>
             <div style={{ maxHeight: '85vh', overflowY: 'auto', paddingRight: '0.25rem', overscrollBehavior: 'contain' }}>
-            <div className="modal-header">
-              <h2 className="modal-title">{previewItem.title}</h2>
-              <div className="modal-subtitle">
-                <p className="tagline">NOT A CLUB. A FREQUENCY.</p>
-                <p className="details">
-                  {previewItem.day !== '—' ? `${previewItem.day} de ${previewItem.month} de ${previewItem.year} · ` : ''}
-                  {previewItem.desc && previewItem.desc !== 'Lugar por confirmar' ? (
-                    <button
-                      type="button"
-                      onClick={() => openMapModal(eventoMapsQuery({ lugar: previewItem.desc, direccion: previewItem.direccion }), previewItem.desc)}
-                      style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
-                      title="Ver mapa"
-                    >
-                      📍 {previewItem.desc}
-                    </button>
-                  ) : (
-                    previewItem.desc
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="modal-image-wrapper">
-              <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
-            </div>
-            <EventServicesCards
-              onTicket={() => handlePreviewPagarTicket(previewItem)}
-              onCatering={() => handlePreviewCatering(previewItem)}
-              onParking={() => handlePreviewEstacionamiento(previewItem)}
-              tieneCatering={Boolean(previewItem?.raw?.tiene_catering)}
-              tieneEstacionamiento={Boolean(previewItem?.raw?.tiene_estacionamiento)}
-            />
+              {preview.items.length > 1 && (
+                <div className="modal-header cal-preview-day-header">
+                  <h2 className="modal-title">Eventos del {preview.day} de {preview.month}</h2>
+                  <div className="modal-subtitle">
+                    <p className="details">{preview.items.length} eventos este día</p>
+                  </div>
+                </div>
+              )}
 
+              <div className={previewHasMultiple ? 'cal-preview-grid' : undefined}>
+                {preview.items.map((item, idx) => (
+                  <div key={item.id ?? `${item.title}-${idx}`}>
+                    <div className="modal-header">
+                    <h2 className="modal-title">{item.title}</h2>
+                    <div className="modal-subtitle">
+                      <p className="tagline">NOT A CLUB. A FREQUENCY.</p>
+                      <p className="details">
+                        {item.day !== '—' ? `${item.day} de ${item.month} de ${item.year}${item.time ? ` · ${item.time} hs` : ''} · ` : ''}
+                        {item.desc && item.desc !== 'Lugar por confirmar' ? (
+                          <button
+                            type="button"
+                            onClick={() => openMapModal(eventoMapsQuery({ lugar: item.desc, direccion: item.direccion }), item.desc)}
+                            style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer' }}
+                            title="Ver mapa"
+                          >
+                            📍 {item.desc}
+                          </button>
+                        ) : (
+                          item.desc
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="modal-image-wrapper">
+                    {item.img ? (
+                      <img src={item.img} alt={item.title} className="modal-image" />
+                    ) : (
+                      <div className="modal-image modal-image--empty">Sin imagen publicada</div>
+                    )}
+                  </div>
+                  <EventServicesCards
+                    onTicket={() => handlePreviewPagarTicket(item)}
+                    onCatering={() => handlePreviewCatering(item)}
+                    onParking={() => handlePreviewEstacionamiento(item)}
+                    tieneCatering={Boolean(item?.raw?.tiene_catering)}
+                    tieneEstacionamiento={Boolean(item?.raw?.tiene_estacionamiento)}
+                  />
+                </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>

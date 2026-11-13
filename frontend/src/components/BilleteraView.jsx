@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
 import AdminNav from './AdminNav'
-import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada } from '../api/client'
+import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada, cancelarPago } from '../api/client'
 import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
 import './styles/premium.css'
@@ -56,14 +56,21 @@ function TarjetaDetalleModal({ brand, category, items, onClose, onCancelled }) {
   const [cancelError, setCancelError] = useState('')
 
   async function handleCancelar(item) {
-    setCancelingId(item.pagoId)
+    const key = item.pagoId || item.token
+    setCancelingId(key)
     setCancelError('')
     try {
-      await cancelarEntrada(item.token)
+      if (item.pagoId) {
+        await cancelarPago(item.pagoId)
+      } else if (item.token) {
+        await cancelarEntrada(item.token)
+      } else {
+        throw new Error('No se encontró el pago para cancelar')
+      }
       setConfirmingId(null)
       onCancelled?.()
     } catch (err) {
-      setCancelError(err.message || 'No se pudo cancelar la entrada')
+      setCancelError(err.message || 'No se pudo cancelar el pago')
     } finally {
       setCancelingId(null)
     }
@@ -132,22 +139,22 @@ function TarjetaDetalleModal({ brand, category, items, onClose, onCancelled }) {
                   </p>
                   <p style={{ margin: 0, fontSize: 11, color: 'var(--text-soft)' }}>{formatFecha(item.fecha)}</p>
 
-                  {category === 'entradas' && item.status === 'valida' && (
-                    confirmingId === item.pagoId ? (
+                  {((category === 'entradas' && item.status === 'valida') || category === 'catering' || category === 'estacionamiento') && (
+                    confirmingId === (item.pagoId || item.token) ? (
                       <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                         <button
                           type="button"
                           className="confirm-btn"
-                          disabled={cancelingId === item.pagoId}
+                          disabled={cancelingId === (item.pagoId || item.token)}
                           onClick={() => handleCancelar(item)}
                           style={{ fontSize: 11, padding: '6px 10px' }}
                         >
-                          {cancelingId === item.pagoId ? 'Cancelando…' : 'Confirmar cancelación'}
+                          {cancelingId === (item.pagoId || item.token) ? 'Cancelando…' : 'Confirmar cancelación'}
                         </button>
                         <button
                           type="button"
                           className="cancel-btn"
-                          disabled={cancelingId === item.pagoId}
+                          disabled={cancelingId === (item.pagoId || item.token)}
                           onClick={() => setConfirmingId(null)}
                           style={{ fontSize: 11, padding: '6px 10px' }}
                         >
@@ -158,7 +165,7 @@ function TarjetaDetalleModal({ brand, category, items, onClose, onCancelled }) {
                       <button
                         type="button"
                         className="cancel-btn"
-                        onClick={() => setConfirmingId(item.pagoId)}
+                        onClick={() => setConfirmingId(item.pagoId || item.token)}
                         style={{ fontSize: 11, padding: '6px 10px', marginTop: 8 }}
                       >
                         Cancelar y pedir reembolso
@@ -197,10 +204,32 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
   const tipoLabel = {
     entrada: 'Entrada',
     catering: 'Catering',
+    'catering-consumo': 'Catering (compra)',
     estacionamiento: 'Estacionamiento',
     'estacionamiento-lugar': 'Lugar de estacionamiento',
+    'estacionamiento-consumo': 'Estacionamiento (compra)',
     'qr-login': 'Inicio de sesión (no es un QR de pago)',
   }[result.type] || result.type
+
+  const motivoNoValido = (() => {
+    if (valido) return ''
+    if (result.type === 'entrada') return `Estado: ${result.status || 'no válido'}`
+    if (result.type === 'estacionamiento' || result.type === 'estacionamiento-consumo') {
+      if (result.usado) return 'Este QR ya fue validado antes'
+      if (result.estacionamiento?.estado === 'cerrado') return 'El estacionamiento está cerrado'
+      if (result.type === 'estacionamiento' && (result.libres ?? 0) <= 0) return 'No hay lugares disponibles'
+      return 'El estacionamiento no está disponible para validar'
+    }
+    if (result.type === 'estacionamiento-lugar') {
+      if (result.usado) return 'Este lugar ya fue validado antes'
+      return 'El lugar no está disponible para validar'
+    }
+    if (result.type === 'catering' || result.type === 'catering-consumo') {
+      if (result.usado) return 'Este QR ya fue validado antes'
+      return 'El catering no está disponible para validar'
+    }
+    return ''
+  })()
 
   return (
     <div
@@ -224,8 +253,14 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
       >
         {valido ? '✓' : '!'}
       </span>
-      <h3 style={{ margin: '0 0 4px' }}>{valido ? 'QR válido' : 'QR inválido'}</h3>
+      <h3 style={{ margin: '0 0 4px' }}>{valido ? 'QR válido' : 'QR no disponible'}</h3>
       <p style={{ fontSize: 12, color: 'var(--text-soft)', marginBottom: 10 }}>{tipoLabel}</p>
+
+      {motivoNoValido && (
+        <p style={{ fontSize: 13, color: 'var(--danger, #e74c3c)', marginBottom: 10, fontWeight: 600 }}>
+          {motivoNoValido}
+        </p>
+      )}
 
       {result.type === 'entrada' && (
         <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
@@ -233,16 +268,18 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
           <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>Estado: {result.status}</p>
         </div>
       )}
-      {result.type === 'catering' && (
+      {(result.type === 'catering' || result.type === 'catering-consumo') && (
         <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
           <p style={{ margin: '2px 0' }}>{result.catering?.nombre} · {result.catering?.categoria}</p>
           <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>{result.eventName}</p>
         </div>
       )}
-      {result.type === 'estacionamiento' && (
+      {(result.type === 'estacionamiento' || result.type === 'estacionamiento-consumo') && (
         <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
           <p style={{ margin: '2px 0' }}>{result.estacionamiento?.nombre}</p>
-          <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>Libres: {result.libres}</p>
+          <p style={{ margin: '2px 0', color: 'var(--text-soft)' }}>
+            Estado: {result.estacionamiento?.estado} · Libres: {result.libres}
+          </p>
         </div>
       )}
       {result.type === 'estacionamiento-lugar' && (
@@ -259,7 +296,7 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
           {confirming ? 'Confirmando…' : 'Marcar como usada'}
         </button>
       )}
-      {valido && result.type === 'catering' && !confirmMsg && (
+      {valido && (result.type === 'catering' || result.type === 'catering-consumo') && !confirmMsg && (
         <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar()}>
           {confirming ? 'Validando…' : 'Validar consumo'}
         </button>
@@ -274,9 +311,9 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
           </button>
         </div>
       )}
-      {valido && result.type === 'estacionamiento-lugar' && !confirmMsg && (
+      {valido && (result.type === 'estacionamiento-lugar' || result.type === 'estacionamiento-consumo') && !confirmMsg && (
         <button type="button" className="confirm-btn" disabled={confirming} onClick={() => onConfirmar()}>
-          {confirming ? '…' : 'Registrar ingreso'}
+          {confirming ? '…' : 'Validar y registrar'}
         </button>
       )}
 
@@ -456,6 +493,9 @@ function OrganizerScanner() {
       if (data.type === 'estacionamiento') {
         setResult((prev) => ({ ...prev, estacionamiento: data.estacionamiento, libres: data.libres }))
         setConfirmMsg(`Registrado: ${data.accion} · Libres: ${data.libres}`)
+      } else if (data.type === 'estacionamiento-consumo') {
+        setResult((prev) => ({ ...prev, valid: false, usado: true }))
+        setConfirmMsg('Estacionamiento validado. El QR ya no aparecerá en la billetera del usuario.')
       } else if (data.type === 'entrada') {
         setResult((prev) => ({ ...prev, valid: data.valid, status: data.status, entrada: data.entrada }))
         const msg = {
@@ -466,8 +506,12 @@ function OrganizerScanner() {
         setConfirmMsg(msg)
       } else if (data.type === 'catering') {
         setConfirmMsg('Consumo de catering validado')
+      } else if (data.type === 'catering-consumo') {
+        setResult((prev) => ({ ...prev, valid: false, usado: true }))
+        setConfirmMsg('Catering validado. El QR ya no aparecerá en la billetera del usuario.')
       } else if (data.type === 'estacionamiento-lugar') {
-        setConfirmMsg(`Ingreso registrado · Lugar ${data.lugar}`)
+        setResult((prev) => ({ ...prev, valid: false, usado: true }))
+        setConfirmMsg(`Ingreso registrado · Lugar ${data.lugar}. El QR ya no aparecerá en la billetera.`)
       }
     } catch (err) {
       setError(err.message || 'No se pudo confirmar la validación')

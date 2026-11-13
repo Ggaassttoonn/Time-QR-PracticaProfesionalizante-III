@@ -14,6 +14,7 @@ import { StatsModule } from './stats/stats.module';
 import { PagosModule } from './pagos/pagos.module';
 import { BilleteraModule } from './billetera/billetera.module';
 import { GeoModule } from './geo/geo.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { GeoModule } from './geo/geo.module';
     PagosModule,
     BilleteraModule,
     GeoModule,
+    AiModule,
   ],
 })
 export class AppModule {}

@@ -148,6 +148,31 @@ export async function crearPagoEstacionamiento(estacionamientoId) {
   return apiRequest(`/estacionamientos/${estacionamientoId}/pagos`, { method: 'POST' })
 }
 
+// Cobra un pago pendiente con la tarjeta tokenizada por el formulario
+// embebido de Mercado Pago (sin salir del sitio).
+export async function procesarPagoTarjeta(pagoId, formData) {
+  return apiRequest(`/pagos/${pagoId}/procesar`, {
+    method: 'POST',
+    body: JSON.stringify(formData),
+  })
+}
+
+// Link del checkout de Mercado Pago limitado al dinero disponible en la
+// cuenta del comprador (sin tarjeta).
+export async function crearCheckoutDineroEnCuenta(pagoId) {
+  return apiRequest(`/pagos/${pagoId}/checkout-cuenta`, { method: 'POST' })
+}
+
+// Tarjetas guardadas del usuario (solo marca y ultimos 4 digitos: los datos
+// sensibles viven en Mercado Pago, nunca en nuestro backend).
+export async function listarTarjetas() {
+  return apiRequest('/pagos/tarjetas')
+}
+
+export async function eliminarTarjeta(cardId) {
+  return apiRequest(`/pagos/tarjetas/${encodeURIComponent(cardId)}`, { method: 'DELETE' })
+}
+
 export async function obtenerPago(pagoId) {
   return apiRequest(`/pagos/${pagoId}`)
 }
@@ -178,6 +203,10 @@ export async function expirarEntrada(token) {
 
 export async function cancelarEntrada(token) {
   return apiRequest(`/entrada/${token}/cancelar`, { method: 'POST' })
+}
+
+export async function cancelarPago(pagoId) {
+  return apiRequest(`/pagos/${pagoId}/cancelar`, { method: 'POST' })
 }
 
 export async function createQrLoginSession() {

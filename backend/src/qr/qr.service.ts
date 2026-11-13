@@ -16,7 +16,9 @@ export type ParsedQrCode =
   | { type: 'entrada'; token: string }
   | { type: 'estacionamiento'; id: string }
   | { type: 'estacionamiento-lugar'; pagoId: string }
+  | { type: 'estacionamiento-consumo'; pagoId: string }
   | { type: 'catering'; id: string }
+  | { type: 'catering-consumo'; pagoId: string }
   | { type: 'qr-login'; id: string; token: string };
 
 const UUID_V4_REGEX =
@@ -98,6 +100,16 @@ export class QrService {
     return `${origin.replace(/\/$/, '')}/catering/${id}`;
   }
 
+  /** QR de una compra de catering (pago puntual) para validarla y ocultarla de la billetera. */
+  buildCateringConsumoUrl(origin: string, pagoId: string): string {
+    return `${origin.replace(/\/$/, '')}/catering/pagos/${pagoId}`;
+  }
+
+  /** QR de una compra de estacionamiento (pago puntual) para validarla y ocultarla de la billetera. */
+  buildEstacionamientoConsumoUrl(origin: string, pagoId: string): string {
+    return `${origin.replace(/\/$/, '')}/estacionamientos/pagos/${pagoId}`;
+  }
+
   /**
    * Extrae el tipo y el identificador de cualquier codigo QR escaneado:
    * - UUID directo -> entrada
@@ -162,11 +174,31 @@ export class QrService {
       };
     }
 
+    const estConsumoUrlMatch = clean.match(
+      /\/estacionamientos\/pagos\/([0-9a-f-]{36})(?:\/|\?|$)/i,
+    );
+    if (estConsumoUrlMatch && UUID_V4_REGEX.test(estConsumoUrlMatch[1])) {
+      return {
+        type: 'estacionamiento-consumo',
+        pagoId: estConsumoUrlMatch[1].toLowerCase(),
+      };
+    }
+
     const estUrlMatch = clean.match(
       /\/estacionamientos?\/([0-9a-f-]{36})(?:\/|\?|$)/i,
     );
     if (estUrlMatch && UUID_V4_REGEX.test(estUrlMatch[1])) {
       return { type: 'estacionamiento', id: estUrlMatch[1].toLowerCase() };
+    }
+
+    const catConsumoUrlMatch = clean.match(
+      /\/catering\/pagos\/([0-9a-f-]{36})(?:\/|\?|$)/i,
+    );
+    if (catConsumoUrlMatch && UUID_V4_REGEX.test(catConsumoUrlMatch[1])) {
+      return {
+        type: 'catering-consumo',
+        pagoId: catConsumoUrlMatch[1].toLowerCase(),
+      };
     }
 
     const catUrlMatch = clean.match(/\/catering\/([0-9a-f-]{36})(?:\/|\?|$)/i);
