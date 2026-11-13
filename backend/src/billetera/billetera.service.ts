@@ -68,7 +68,7 @@ export class BilleteraService {
         const entrada = await this.entradasRepository.findById(
           pago.entrada_id,
         );
-        if (!entrada || entrada.status === 'cancelada' || entrada.status === 'usada') continue;
+        if (!entrada || entrada.status === 'cancelada' || entrada.status === 'usada' || entrada.status === 'expirada') continue;
         const data = await this.entradasService.generarQr(
           entrada.token,
           origin,
@@ -92,11 +92,14 @@ export class BilleteraService {
         // referencia_id es texto y admite codigos propios: solo los pagos
         // con referencia UUID se pueden resolver a un item de catering.
         if (!isUuid(pago.referencia_id)) continue;
+        if (pago.usado_at) continue;
         const item = await this.cateringRepository.findById(
           pago.referencia_id,
         );
         if (!item) continue;
-        const url = this.qrService.buildCateringUrl(origin, item.id);
+        // QR ligado al pago puntual: al escanearlo el admin/organizador del
+        // evento lo marca como usado y desaparece de la billetera.
+        const url = this.qrService.buildCateringConsumoUrl(origin, pago.id);
         const qrDataUrl = await this.qrService.generateDataUrl(url);
         catering.push({
           pagoId: pago.id,
@@ -113,11 +116,14 @@ export class BilleteraService {
 
       if (pago.concepto === 'estacionamiento' && pago.referencia_id) {
         if (isUuid(pago.referencia_id)) {
+          if (pago.usado_at) continue;
           const item = await this.estacionamientosRepository.findById(
             pago.referencia_id,
           );
           if (!item) continue;
-          const url = this.qrService.buildEstacionamientoUrl(origin, item.id);
+          // QR ligado al pago puntual: al escanearlo el admin/organizador del
+          // evento lo marca como usado y desaparece de la billetera.
+          const url = this.qrService.buildEstacionamientoConsumoUrl(origin, pago.id);
           const qrDataUrl = await this.qrService.generateDataUrl(url);
           estacionamiento.push({
             pagoId: pago.id,
@@ -170,7 +176,7 @@ export class BilleteraService {
     });
     for (const entrada of entradasUsuario) {
       if (entradasIncluidas.has(entrada.id)) continue;
-      if (entrada.status === 'cancelada' || entrada.status === 'usada') continue;
+      if (entrada.status === 'cancelada' || entrada.status === 'usada' || entrada.status === 'expirada') continue;
       const data = await this.entradasService.generarQr(entrada.token, origin);
       entradas.push({
         pagoId: '',

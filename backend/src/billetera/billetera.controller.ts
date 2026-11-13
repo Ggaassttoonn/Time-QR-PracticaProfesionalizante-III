@@ -1,5 +1,6 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+﻿import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
+import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { BilleteraService } from './billetera.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -12,7 +13,8 @@ export class BilleteraController {
 
   @Get()
   async obtener(@CurrentUser() user: Usuario, @Req() req: Request) {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = getPublicOrigin(req);
     return this.billeteraService.obtener(user, origin);
   }
 }
+

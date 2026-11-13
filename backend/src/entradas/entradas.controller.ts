@@ -1,4 +1,4 @@
-import {
+﻿import {
   Controller,
   Get,
   Post,
@@ -11,6 +11,7 @@ import {
   HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { EntradasService } from './entradas.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -72,7 +73,7 @@ export class EntradasController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = getPublicOrigin(req);
     if (format === 'png') {
       const buffer = await this.entradasService.generarQrBuffer(token, origin);
       res.setHeader('Content-Type', 'image/png');
@@ -110,3 +111,4 @@ export class EntradasController {
     return this.entradasService.expirar(user, token);
   }
 }
+

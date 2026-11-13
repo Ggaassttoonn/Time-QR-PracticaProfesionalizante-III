@@ -1,4 +1,4 @@
-import {
+﻿import {
   Controller,
   Get,
   Post,
@@ -11,6 +11,7 @@ import {
   HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { QrLoginService } from './qr-login.service';
 
 const SUCCESS_HTML = `<!doctype html>
@@ -54,7 +55,7 @@ export class QrLoginController {
 
   @Post()
   async create(@Req() req: Request) {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = getPublicOrigin(req);
     return this.qrLoginService.create(origin);
   }
 
@@ -74,7 +75,7 @@ export class QrLoginController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const origin = getPublicOrigin(req);
     const qrToken = token ?? '';
     if (format === 'png') {
       const buffer = await this.qrLoginService.getQrBuffer(id, qrToken, origin);
@@ -118,3 +119,4 @@ export class QrLoginController {
     return this.qrLoginService.approveJson(id, token, authToken);
   }
 }
+

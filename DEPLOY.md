@@ -1,99 +1,51 @@
-# Deploy en el servidor Linux (Docker)
+# Deploy en el servidor Linux (Docker Rootless - Sprint 6)
 
-Puerto asignado para este proyecto: **8087** (el 8080 es del profesor).
-
-El backend Nest sirve la API (`/api`) y el build estatico del frontend desde
-el mismo proceso (ver `backend/src/config/setup-app.ts`), asi que todo el
-proyecto corre en **un solo contenedor** detras del puerto 8087, mas un
-contenedor de Postgres.
-
-## Deploy ACTUAL en produccion (systemd + Neon)
-
-El servidor corre hoy **sin Docker**: el backend Node como servicio de
-systemd y la base en Neon (Postgres cloud). URL publica:
-`http://149.34.224.89:8087`.
-
-Layout en el servidor (`riquelazula`):
-
-- `~/time-qr-app/backend` — `dist/` (compilado), `.env` (produccion, con
-  credenciales reales de Mercado Pago), `db/migrations/`, `uploads/`.
-- `~/time-qr-app/frontend` — `dist/` (build de Vite).
-- `~/time-qr-app/node_modules` — dependencias (compartidas del monorepo).
-- Servicio: `systemctl --user {status,restart} timeqr.service` (corre
-  `node dist/main.js` desde `~/time-qr-app/backend`, con linger activado).
-
-### Actualizar el deploy (desde la maquina local)
-
-1. Commitear y pushear (el build siempre se hace local).
-2. `npm run build` (frontend + backend).
-3. Subir el build:
-
-   ```bash
-   ssh timeqr-server 'mv ~/time-qr-app/backend/dist ~/time-qr-app/backend/dist.prev && mv ~/time-qr-app/frontend/dist ~/time-qr-app/frontend/dist.prev'
-   scp -r backend/dist timeqr-server:~/time-qr-app/backend/dist
-   scp -r frontend/dist timeqr-server:~/time-qr-app/frontend/dist
-   ```
-
-4. Si hay migraciones SQL nuevas: subirlas a
-   `~/time-qr-app/backend/db/migrations/` y aplicarlas a mano contra Neon
-   (son idempotentes; crear un script con `pg` como los usados en deploys
-   anteriores, tomando `DATABASE_URL` de `~/time-qr-app/backend/.env`).
-5. `ssh timeqr-server 'systemctl --user restart timeqr.service'`
-6. Verificar: `curl http://149.34.224.89:8087/api/time` y logs con
-   `journalctl --user -u timeqr.service -n 30`.
-
-Acceso SSH desde la maquina local: alias `timeqr-server` en `~/.ssh/config`
-(clave `id_ed25519_deploy`).
-
-Backups antes de cada update: tar de `~/time-qr-app` (sin node_modules) y
-las carpetas `dist.prev`.
-
-## Alternativa Docker (no es la que corre hoy)
+Puerto asignado para este proyecto: **8087**.
 
 El backend Nest sirve la API (`/api`) y el build estatico del frontend desde
-el mismo proceso (ver `backend/src/config/setup-app.ts`), asi que todo el
-proyecto corre en **un solo contenedor** detras del puerto 8087, mas un
-contenedor de Postgres.
+el mismo proceso (ver `backend/src/config/setup-app.ts`), por lo que la
+aplicacion corre en **un contenedor** publicado en el puerto `8087` (HTTP,
+detras del Nginx compartido del servidor que gestiona TLS/HTTPS) junto con su
+contenedor `db` (PostgreSQL 16) y politica de reinicio `unless-stopped`.
 
-## 1. Subir el codigo al servidor
+## 1. Clonar el repositorio en el cupo de disco asignado
+
+Conectarse al servidor por SSH y posicionarse dentro del directorio del cupo
+de disco asignado para la materia (no en el home general):
 
 ```bash
 ssh usuario@IP_DEL_SERVIDOR
-git clone <url-del-repo>.git time-qr
+cd /ruta/al/cupo
+git clone https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III.git time-qr
 cd time-qr
 ```
 
-Si el repo ya esta clonado, simplemente:
+Si el repositorio ya esta clonado, actualizar siempre mediante `git pull`
+despues de mergear el Pull Request correspondiente en `main`:
 
 ```bash
-cd time-qr
-git pull
+cd /ruta/al/cupo/time-qr
+git pull origin main
 ```
 
-## 2. Crear el `.env` de produccion
+## 2. Crear el `.env` en el servidor
 
-Docker Compose lee automaticamente un archivo `.env` en la raiz del repo
-para resolver las variables `${...}` de `docker-compose.yml`. Copiar el
-ejemplo y completar los valores reales (nunca commitear este archivo):
+Docker Compose lee automaticamente el archivo `.env` en la raiz del repositorio
+para resolver las variables de `docker-compose.yml`. Copiar la plantilla y
+ajustar los valores (nunca commitear `.env`):
 
 ```bash
 cp .env.example .env
 nano .env
 ```
 
-Variables clave a revisar/completar en el servidor:
+Variables principales:
 
-- `APP_PORT=8087`
-- `POSTGRES_PASSWORD` / `JWT_SECRET`: poner valores propios, no los de desarrollo.
-- `FRONTEND_URL` y `BACKEND_URL`: la URL publica del servidor con el puerto
-  asignado, por ejemplo `http://IP_DEL_SERVIDOR:8087` (las dos iguales, ya
-  que frontend y backend viven en el mismo origen/puerto).
-- `MP_MODE`, `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `VITE_MP_PUBLIC_KEY`,
-  `MP_WEBHOOK_SECRET`: credenciales de Mercado Pago si se van a probar pagos
-  reales; dejar `MP_MODE=sandbox` y el resto vacio si no.
-- `VITE_MP_PUBLIC_KEY` y `VITE_GEMINI_API_KEY` se usan en **build time** del
-  frontend (Vite las incrusta en el bundle), por eso van tambien como
-  `args` del build en `docker-compose.yml` ya configurado.
+- `APP_PORT=8087` (puerto asignado en el servidor).
+- `POSTGRES_PASSWORD` / `JWT_SECRET`: definir secretos propios para el entorno.
+- `MP_MODE=sandbox`: mantener en modo `sandbox` para pruebas sin procesar pagos reales.
+- `FRONTEND_URL` / `BACKEND_URL`: URL publica asignada en el Nginx compartido del servidor.
+
 
 ## 3. Build y levantar los contenedores
 

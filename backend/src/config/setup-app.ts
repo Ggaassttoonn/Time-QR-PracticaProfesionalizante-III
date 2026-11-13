@@ -122,6 +122,7 @@ function uploadsAuth(req: Request, res: Response, next: NextFunction): void {
 }
 
 export function setupApp(app: NestExpressApplication) {
+  app.set('trust proxy', 1);
   app.useBodyParser('json', { limit: '10mb' });
   app.useBodyParser('urlencoded', { extended: true, limit: '10mb' });
   app.use(cookieParser());

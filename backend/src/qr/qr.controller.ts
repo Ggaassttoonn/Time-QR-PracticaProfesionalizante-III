@@ -7,6 +7,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { QrService } from './qr.service';
 import { ScanQrDto } from './dto/scan-qr.dto';
@@ -24,6 +25,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario } from '../common/domain.types';
+import { canManageEvent, hasRole } from '../common/helpers/roles.helper';
 
 @Controller('qr')
 export class QrController {
@@ -121,6 +123,53 @@ export class QrController {
         usado: Boolean(pago.usado_at),
         lugar: pago.referencia_id.replace(/^lugar-/, ''),
         estacionamiento: lote,
+      };
+    }
+
+    if (parsed.type === 'estacionamiento-consumo') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (
+        !pago ||
+        pago.concepto !== 'estacionamiento' ||
+        !pago.referencia_id ||
+        pago.referencia_id.startsWith('lugar-')
+      ) {
+        throw new NotFoundException('Pago de estacionamiento no encontrado');
+      }
+      const estacionamiento = await this.estacionamientosRepository.findById(
+        pago.referencia_id,
+      );
+      if (!estacionamiento) {
+        throw new NotFoundException('Estacionamiento no encontrado');
+      }
+      const capacidad = Number(estacionamiento.capacidad);
+      const ocupados = Number(estacionamiento.ocupados);
+      const libres = Math.max(capacidad - ocupados, 0);
+      return {
+        type: 'estacionamiento-consumo' as const,
+        valid: pago.estado === 'aprobado' && !pago.usado_at,
+        usado: Boolean(pago.usado_at),
+        estacionamiento,
+        libres,
+      };
+    }
+
+    if (parsed.type === 'catering-consumo') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (!pago || pago.concepto !== 'catering' || !pago.referencia_id) {
+        throw new NotFoundException('Pago de catering no encontrado');
+      }
+      const catering = await this.cateringRepository.findById(pago.referencia_id);
+      if (!catering) {
+        throw new NotFoundException('Catering no encontrado');
+      }
+      const evento = await this.eventosRepository.findById(catering.evento_id);
+      return {
+        type: 'catering-consumo' as const,
+        valid: pago.estado === 'aprobado' && !pago.usado_at,
+        usado: Boolean(pago.usado_at),
+        catering,
+        eventName: evento?.nombre ?? '',
       };
     }
 
@@ -224,6 +273,88 @@ export class QrController {
         lugar: pago.referencia_id.replace(/^lugar-/, ''),
         estacionamiento: lote,
         libres,
+      };
+    }
+
+    if (parsed.type === 'estacionamiento-consumo') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (
+        !pago ||
+        pago.concepto !== 'estacionamiento' ||
+        !pago.referencia_id ||
+        pago.referencia_id.startsWith('lugar-')
+      ) {
+        throw new NotFoundException('Pago de estacionamiento no encontrado');
+      }
+      const estacionamiento = await this.estacionamientosRepository.findById(
+        pago.referencia_id,
+      );
+      if (!estacionamiento) {
+        throw new NotFoundException('Estacionamiento no encontrado');
+      }
+      if (!estacionamiento.evento_id) {
+        throw new NotFoundException('Evento no encontrado');
+      }
+      const evento = await this.eventosRepository.findById(
+        estacionamiento.evento_id,
+      );
+      if (!evento) {
+        throw new NotFoundException('Evento no encontrado');
+      }
+      if (!hasRole(user, 'admin') && !canManageEvent(user, evento.organizador_id)) {
+        throw new ForbiddenException('No autorizado');
+      }
+      if (pago.estado !== 'aprobado') {
+        throw new BadRequestException('Este estacionamiento no tiene un pago aprobado');
+      }
+      if (pago.usado_at) {
+        throw new ConflictException('Este QR ya fue validado');
+      }
+      const actualizado = await this.pagosRepository.marcarUsado(pago.id);
+      if (!actualizado) {
+        throw new ConflictException('Este QR ya fue validado');
+      }
+      const capacidad = Number(estacionamiento.capacidad);
+      const ocupados = Number(estacionamiento.ocupados);
+      return {
+        type: 'estacionamiento-consumo' as const,
+        valid: true,
+        estacionamiento,
+        libres: Math.max(capacidad - ocupados, 0),
+      };
+    }
+
+    if (parsed.type === 'catering-consumo') {
+      const pago = await this.pagosRepository.findById(parsed.pagoId);
+      if (!pago || pago.concepto !== 'catering' || !pago.referencia_id) {
+        throw new NotFoundException('Pago de catering no encontrado');
+      }
+      const catering = await this.cateringRepository.findById(pago.referencia_id);
+      if (!catering) {
+        throw new NotFoundException('Catering no encontrado');
+      }
+      const evento = await this.eventosRepository.findById(catering.evento_id);
+      if (!evento) {
+        throw new NotFoundException('Evento no encontrado');
+      }
+      if (!hasRole(user, 'admin') && !canManageEvent(user, evento.organizador_id)) {
+        throw new ForbiddenException('No autorizado');
+      }
+      if (pago.estado !== 'aprobado') {
+        throw new BadRequestException('Este catering no tiene un pago aprobado');
+      }
+      if (pago.usado_at) {
+        throw new ConflictException('Este QR ya fue validado');
+      }
+      const actualizado = await this.pagosRepository.marcarUsado(pago.id);
+      if (!actualizado) {
+        throw new ConflictException('Este QR ya fue validado');
+      }
+      return {
+        type: 'catering-consumo' as const,
+        valid: true,
+        catering,
+        eventName: evento.nombre,
       };
     }
 

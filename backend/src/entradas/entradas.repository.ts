@@ -204,6 +204,18 @@ export class EntradasRepository {
       );
       const updated = updateRes.rows[0];
 
+      // Al validar la entrada del titular en el evento, se marcan como usados
+      // todos sus consumos/compras aprobados de ese mismo evento (catering,
+      // estacionamiento, etc.) para que sus QR desaparezcan de la billetera.
+      await client.query(
+        `UPDATE pagos SET usado_at = NOW()
+         WHERE usuario_id = $1
+           AND evento_id = $2
+           AND estado = 'aprobado'
+           AND usado_at IS NULL`,
+        [updated.titular_id, updated.evento_id],
+      );
+
       await client.query(
         `INSERT INTO accesos (entrada_id, evento_id, operador_id, resultado, detalle)
          VALUES ($1, $2, $3, 'aceptada', 'Acceso aceptado')`,

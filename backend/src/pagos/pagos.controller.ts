@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -28,6 +29,21 @@ export class PagosController {
     return this.pagosService.iniciar(user, eventoId);
   }
 
+  @Get('pagos/tarjetas')
+  @UseGuards(JwtAuthGuard)
+  async listarTarjetas(@CurrentUser() user: Usuario) {
+    return this.pagosService.listarTarjetas(user);
+  }
+
+  @Delete('pagos/tarjetas/:cardId')
+  @UseGuards(JwtAuthGuard)
+  async eliminarTarjeta(
+    @CurrentUser() user: Usuario,
+    @Param('cardId') cardId: string,
+  ) {
+    return this.pagosService.eliminarTarjeta(user, cardId);
+  }
+
   @Get('pagos/:id')
   @UseGuards(JwtAuthGuard)
   async obtenerEstado(
@@ -35,6 +51,27 @@ export class PagosController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ) {
     return this.pagosService.obtenerEstado(user, id);
+  }
+
+  @Post('pagos/:id/procesar')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async procesarTarjeta(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() body: any,
+  ) {
+    return this.pagosService.procesarTarjeta(user, id, body);
+  }
+
+  @Post('pagos/:id/checkout-cuenta')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async checkoutDineroEnCuenta(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    return this.pagosService.checkoutDineroEnCuenta(user, id);
   }
 
   @Post('entrada/:token/cancelar')
@@ -45,6 +82,16 @@ export class PagosController {
     @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,
   ) {
     return this.pagosService.cancelarEntrada(user, token);
+  }
+
+  @Post('pagos/:id/cancelar')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async cancelarPago(
+    @CurrentUser() user: Usuario,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ) {
+    return this.pagosService.cancelarPago(user, id);
   }
 
   @Post('pagos/webhook')
