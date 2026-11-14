@@ -931,7 +931,17 @@ export class PagosService {
     });
   }
 
+  private static readonly SAFE_MP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+  private isValidMpId(id: unknown): id is string | number {
+    if (typeof id !== 'string' && typeof id !== 'number') return false;
+    return PagosService.SAFE_MP_ID_RE.test(String(id));
+  }
+
   private async reembolsarEnMp(paymentId: string): Promise<string | null> {
+    if (!this.isValidMpId(paymentId)) {
+      return null;
+    }
     try {
       // Clave estable por payment para que reintentos (timeouts/red) no dupliquen el reembolso.
       const idempotencyKey = createHash('sha256')
@@ -939,7 +949,7 @@ export class PagosService {
         .digest('hex')
         .slice(0, 48);
       const res = await fetch(
-        `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
+        `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
         {
           method: 'POST',
           headers: {
@@ -954,8 +964,7 @@ export class PagosService {
         | null;
       if (!res.ok) {
         console.error(
-          `[pagos] error reembolsando en Mercado Pago (payment ${paymentId}, status ${res.status}):`,
-          JSON.stringify(data),
+          `[pagos] error reembolsando en Mercado Pago (payment ${paymentId}, status ${res.status})`,
         );
         return null;
       }
@@ -974,28 +983,33 @@ export class PagosService {
     headers: Record<string, string | string[] | undefined> = {},
     query: Record<string, string | string[] | undefined> = {},
   ) {
-    const paymentId =
-      body?.data?.id ??
-      body?.id ??
-      (typeof body?.resource === 'string'
-        ? body.resource.split('/').pop()
-        : undefined);
-    const tipo = body?.type ?? body?.topic ?? body?.action;
-
-    // Registrar la notificacion para no perderla, antes de procesar.
-    await this.webhookNotificacionesRepository.registrar({
-      tipo,
-      paymentId: paymentId != null ? String(paymentId) : undefined,
-      payload: body,
-    });
-
-    // Validacion estricta de firma si hay secreto configurado.
+    // Validacion estricta de firma ANTES de tocar la base de datos para
+    // evitar que peticiones falsas inunden webhook_notificaciones.
     if (this.webhookSecret) {
       const valido = this.validarFirma(headers, query);
       if (!valido) {
         throw new UnauthorizedException('Firma de webhook invalida');
       }
     }
+
+    const rawPaymentId =
+      body?.data?.id ??
+      body?.id ??
+      (typeof body?.resource === 'string'
+        ? body.resource.split('/').pop()
+        : undefined);
+    const paymentId = this.isValidMpId(rawPaymentId) ? String(rawPaymentId) : undefined;
+    const tipo =
+      typeof (body?.type ?? body?.topic ?? body?.action) === 'string'
+        ? String(body?.type ?? body?.topic ?? body?.action).slice(0, 64)
+        : undefined;
+
+    // Registrar la notificacion para auditoria antes de procesar.
+    await this.webhookNotificacionesRepository.registrar({
+      tipo,
+      paymentId,
+      payload: body,
+    });
 
     // Responder rapido: procesar de forma sincrona pero sin bloquear mas de 22s.
     try {
@@ -1004,7 +1018,7 @@ export class PagosService {
       console.error('[webhook] error procesando notificacion:', err);
     }
     if (paymentId != null) {
-      await this.webhookNotificacionesRepository.marcarProcesada(String(paymentId));
+      await this.webhookNotificacionesRepository.marcarProcesada(paymentId);
     }
     return { ok: true };
   }
@@ -1015,13 +1029,11 @@ export class PagosService {
     paymentId?: string | number,
     tipo?: string,
   ) {
-    console.log('[webhook] notificacion recibida:', JSON.stringify(body));
-
     if (this.sandboxMode) {
       return;
     }
 
-    if (!paymentId) {
+    if (!paymentId || !this.isValidMpId(paymentId)) {
       return;
     }
 
@@ -1044,13 +1056,13 @@ export class PagosService {
       return;
     }
 
-    // Verificar importe y moneda.
+    // Verificar importe, moneda y referencia de forma estricta.
     const montoOk =
-      mpPayment.transaction_amount == null ||
+      mpPayment.transaction_amount != null &&
       Number(mpPayment.transaction_amount) === Number(pago.monto);
-    const monedaOk =
-      mpPayment.currency_id == null || mpPayment.currency_id === 'ARS';
-    if (!montoOk || !monedaOk) {
+    const monedaOk = mpPayment.currency_id === 'ARS';
+    const refOk = mpPayment.external_reference === pago.id;
+    if (!montoOk || !monedaOk || !refOk) {
       await this.pagosRepository.marcarRechazado(
         pago.id,
         String(mpPayment.id),
@@ -1122,9 +1134,10 @@ export class PagosService {
   }
 
   private async obtenerPagoMp(paymentId: string): Promise<MpPayment | null> {
+    if (!this.isValidMpId(paymentId)) return null;
     try {
       const res = await fetch(
-        `https://api.mercadopago.com/v1/payments/${paymentId}`,
+        `https://api.mercadopago.com/v1/payments/${encodeURIComponent(paymentId)}`,
         { headers: { Authorization: `Bearer ${this.accessToken}` } },
       );
       if (!res.ok) return null;
@@ -1135,9 +1148,10 @@ export class PagosService {
   }
 
   private async buscarPagoEnMp(pagoId: string): Promise<MpPayment | null> {
+    if (!this.isValidMpId(pagoId)) return null;
     try {
       const res = await fetch(
-        `https://api.mercadopago.com/v1/payments/search?external_reference=${pagoId}&sort=date_created&criteria=desc`,
+        `https://api.mercadopago.com/v1/payments/search?external_reference=${encodeURIComponent(pagoId)}&sort=date_created&criteria=desc`,
         { headers: { Authorization: `Bearer ${this.accessToken}` } },
       );
       if (!res.ok) return null;
@@ -1165,6 +1179,22 @@ export class PagosService {
       }
 
       if (mpPayment.status === 'approved') {
+        const montoValido =
+          mpPayment.transaction_amount != null &&
+          Number(mpPayment.transaction_amount) === Number(actual.monto);
+        const monedaValida = mpPayment.currency_id === 'ARS';
+        const refValida =
+          !mpPayment.external_reference ||
+          mpPayment.external_reference === actual.id;
+        if (!montoValido || !monedaValida || !refValida) {
+          const rechazado = await this.pagosRepository.marcarRechazadoConClient(
+            client,
+            actual.id,
+            String(mpPayment.id),
+            'Importe, moneda o referencia no coinciden con el pago registrado',
+          );
+          return rechazado ?? actual;
+        }
         try {
           let entradaId: string | null = null;
           if (actual.concepto === 'evento' && actual.evento_id) {
