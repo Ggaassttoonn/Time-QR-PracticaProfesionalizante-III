@@ -22,6 +22,14 @@ export class UsersRepository {
     return rows[0] ?? null;
   }
 
+  async findByEmailIncludingInactive(email: string): Promise<Usuario | null> {
+    const rows = await this.query<Usuario>(
+      'SELECT * FROM usuarios WHERE email = $1',
+      [email.toLowerCase()],
+    );
+    return rows[0] ?? null;
+  }
+
   async findById(id: string): Promise<Usuario | null> {
     const rows = await this.query<Usuario>(
       'SELECT * FROM usuarios WHERE id = $1 AND activo = true',

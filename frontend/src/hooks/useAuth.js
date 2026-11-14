@@ -4,6 +4,7 @@ import {
   saveSession,
   clearSession,
   login as loginBackend,
+  loginWithGoogle as loginWithGoogleBackend,
   fetchMe,
   logoutBackend,
 } from '../api/client'
@@ -68,6 +69,22 @@ export default function useAuth() {
     }
   }
 
+  async function loginWithGoogle(payload) {
+    setSubmitting(true)
+    setFormError('')
+    try {
+      const data = await loginWithGoogleBackend(payload)
+      saveSession(data.token, data.user)
+      setUser(data.user)
+      return data.user
+    } catch (err) {
+      setFormError(err.message || 'Error al iniciar sesión con Google')
+      return null
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   async function logout() {
     try {
       await logoutBackend()
@@ -103,6 +120,7 @@ export default function useAuth() {
     submitting,
     loadingSession,
     login,
+    loginWithGoogle,
     logout,
     refreshSession,
     acceptSession,

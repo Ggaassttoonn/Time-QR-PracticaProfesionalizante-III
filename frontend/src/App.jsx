@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import useAuth from './hooks/useAuth'
-import { AUTH_EXPIRED_EVENT } from './api/client'
+import { AUTH_EXPIRED_EVENT, fetchMe, saveSession } from './api/client'
 import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
@@ -78,17 +78,43 @@ function App() {
     navigate('/')
   }
 
-  // Restaurar sesion al montar
-  const { refreshSession } = auth
+  // Restaurar sesion al montar o procesar retorno de OAuth de Google
+  const { refreshSession, acceptSession, setFormError } = auth
   useEffect(() => {
-    refreshSession()
-  }, [refreshSession])
+    const params = new URLSearchParams(window.location.search)
+    const googleToken = params.get('google_token')
+    const googleError = params.get('google_error')
 
+    if (googleError) {
+      setFormError(googleError)
+      window.history.replaceState(null, '', window.location.pathname)
+      refreshSession()
+      return
+    }
+
+    if (googleToken) {
+      saveSession(googleToken, null)
+      fetchMe()
+        .then((data) => {
+          acceptSession(googleToken, data.user)
+          window.history.replaceState(null, '', '/dashboard')
+          forceRender((n) => n + 1)
+        })
+        .catch(() => {
+          setFormError('No se pudo completar el inicio de sesión con Google.')
+          window.history.replaceState(null, '', '/')
+          forceRender((n) => n + 1)
+        })
+      return
+    }
+
+    refreshSession()
+  }, [refreshSession, acceptSession, setFormError])
 
   // El token del JWT vence (por defecto a la hora): si el backend responde
   // 401, cerramos la sesion local y volvemos al login con un mensaje claro,
   // en vez de dejar la app abierta pero sin poder operar (p. ej. pagar).
-  const { setUser, setFormError } = auth
+  const { setUser } = auth
   useEffect(() => {
     function onUnauthorized() {
       setUser(null)

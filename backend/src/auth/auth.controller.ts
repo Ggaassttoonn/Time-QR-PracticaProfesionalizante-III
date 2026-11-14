@@ -3,21 +3,25 @@ import {
   Post,
   Get,
   Body,
+  Query,
+  Req,
   Res,
   UseGuards,
   HttpCode,
   Ip,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario } from '../common/domain.types';
 import { toPublicUser } from '../common/helpers/user.helper';
+import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -86,5 +90,81 @@ export class AuthController {
   @HttpCode(200)
   async resetPassword(@Body() dto: ResetPasswordDto, @Ip() ip: string) {
     return this.authService.resetPassword(dto.token, dto.password, ip);
+  }
+
+  @Get('google/config')
+  googleConfig() {
+    return this.authService.getGoogleConfig();
+  }
+
+  @Post('google')
+  @HttpCode(200)
+  async loginWithGoogle(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, user } = await this.authService.loginWithGoogleToken({
+      credential: dto.credential,
+      accessToken: dto.accessToken,
+    });
+    res.cookie('token', token, COOKIE_OPTIONS);
+    return { token, user };
+  }
+
+  @Get('google')
+  googleRedirect(@Req() req: Request, @Res() res: Response) {
+    const origin = getPublicOrigin(req);
+    const redirectUri =
+      (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
+      `${origin}/api/auth/google/callback`;
+    try {
+      const url = this.authService.buildGoogleAuthUrl(redirectUri);
+      res.redirect(url);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Inicio de sesion con Google no disponible';
+      res.redirect(`${origin || ''}/?google_error=${encodeURIComponent(msg)}`);
+    }
+  }
+
+  @Get('google/callback')
+  async googleCallback(
+    @Query('code') code: string | undefined,
+    @Query('error') googleError: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const origin = getPublicOrigin(req);
+    const redirectUri =
+      (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
+      `${origin}/api/auth/google/callback`;
+
+    if (googleError || !code) {
+      const msg =
+        googleError === 'access_denied'
+          ? 'Inicio de sesion con Google cancelado'
+          : 'No se recibio autorizacion de Google';
+      res.redirect(`${origin || ''}/?google_error=${encodeURIComponent(msg)}`);
+      return;
+    }
+
+    try {
+      const { token } = await this.authService.loginWithGoogleCode(
+        code,
+        redirectUri,
+      );
+      res.cookie('token', token, COOKIE_OPTIONS);
+      res.redirect(
+        `${origin || ''}/?google_token=${encodeURIComponent(token)}`,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Error al iniciar sesion con Google';
+      res.redirect(`${origin || ''}/?google_error=${encodeURIComponent(msg)}`);
+    }
   }
 }

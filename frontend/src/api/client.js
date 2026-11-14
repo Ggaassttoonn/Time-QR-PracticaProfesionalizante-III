@@ -73,7 +73,7 @@ export async function apiRequest(path, options = {}) {
     // Token vencido o invalido: limpiar la sesion y avisar a la app para que
     // vuelva al login. Se excluye /auth/login para no borrar la sesion cuando
     // el usuario simplemente se equivoca de contrasena.
-    const esLogin = path.startsWith('/auth/login')
+    const esLogin = path.startsWith('/auth/login') || path.startsWith('/auth/google')
     if (res.status === 401 && token && !esLogin) {
       clearSession()
       try {
@@ -94,6 +94,17 @@ export async function login(email, password) {
   return apiRequest('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+  })
+}
+
+export async function fetchGoogleAuthConfig() {
+  return apiRequest('/auth/google/config')
+}
+
+export async function loginWithGoogle({ credential, accessToken }) {
+  return apiRequest('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential, accessToken }),
   })
 }
 

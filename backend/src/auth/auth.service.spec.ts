@@ -369,4 +369,61 @@ describe('AuthService', () => {
       expect(usersRepository.updatePassword).not.toHaveBeenCalled();
     });
   });
+
+  describe('loginOrCreateGoogleUser', () => {
+    it('inicia sesion para un usuario existente y activo', async () => {
+      const usuario = buildUsuario({ email: 'google@example.com' });
+      usersRepository.findByEmail.mockResolvedValue(usuario);
+
+      const result = await service.loginOrCreateGoogleUser({
+        email: 'Google@Example.com',
+        name: 'Google User',
+      });
+
+      expect(result.token).toEqual(expect.any(String));
+      expect(result.user.email).toBe('google@example.com');
+      expect(usersRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('crea un usuario participant si no existe previamente', async () => {
+      usersRepository.findByEmail.mockResolvedValue(null);
+      usersRepository.create.mockImplementation(
+        async (email: string, passwordHash: string, nombre: string, rol: string) =>
+          buildUsuario({
+            email,
+            password_hash: passwordHash,
+            nombre,
+            rol: rol as Usuario['rol'],
+          }),
+      );
+
+      const result = await service.loginOrCreateGoogleUser({
+        email: 'nuevo.google@example.com',
+        name: 'Nuevo Google',
+      });
+
+      expect(usersRepository.create).toHaveBeenCalledWith(
+        'nuevo.google@example.com',
+        expect.any(String),
+        'Nuevo Google',
+        'participant',
+      );
+      expect(result.user.email).toBe('nuevo.google@example.com');
+      expect(result.user.name).toBe('Nuevo Google');
+      expect(result.user.rol).toBe('participant');
+    });
+
+    it('rechaza iniciar sesion con Google si la cuenta esta desactivada', async () => {
+      usersRepository.findByEmail.mockResolvedValue(
+        buildUsuario({ email: 'inactivo@example.com', activo: false }),
+      );
+
+      await expect(
+        service.loginOrCreateGoogleUser({
+          email: 'inactivo@example.com',
+          name: 'Inactivo',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
 });

@@ -181,4 +181,211 @@ export class AuthService {
     this.intentosRecupero.delete(clave);
     return { ok: true };
   }
+
+  getGoogleConfig() {
+    const clientId = (
+      this.configService.get<string>('GOOGLE_CLIENT_ID') ||
+      this.configService.get<string>('VITE_GOOGLE_CLIENT_ID') ||
+      ''
+    ).trim();
+    const clientSecret = (
+      this.configService.get<string>('GOOGLE_CLIENT_SECRET') || ''
+    ).trim();
+
+    return {
+      enabled: Boolean(clientId),
+      clientId: clientId || null,
+      redirectEnabled: Boolean(clientId && clientSecret),
+    };
+  }
+
+  buildGoogleAuthUrl(redirectUri: string): string {
+    const { clientId } = this.getGoogleConfig();
+    if (!clientId) {
+      throw new BadRequestException(
+        'Inicio de sesion con Google no configurado (falta GOOGLE_CLIENT_ID)',
+      );
+    }
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: 'code',
+      scope: 'openid email profile',
+      access_type: 'online',
+      prompt: 'select_account',
+    });
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  async loginWithGoogleCode(code: string, redirectUri: string) {
+    const { clientId } = this.getGoogleConfig();
+    const clientSecret = (
+      this.configService.get<string>('GOOGLE_CLIENT_SECRET') || ''
+    ).trim();
+
+    if (!clientId || !clientSecret) {
+      throw new BadRequestException(
+        'Falta configurar GOOGLE_CLIENT_ID o GOOGLE_CLIENT_SECRET en el servidor',
+      );
+    }
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }).toString(),
+    });
+
+    if (!tokenRes.ok) {
+      throw new UnauthorizedException(
+        'No se pudo validar el codigo de autorizacion con Google',
+      );
+    }
+
+    const tokenData = (await tokenRes.json()) as {
+      id_token?: string;
+      access_token?: string;
+    };
+
+    return this.loginWithGoogleToken({
+      credential: tokenData.id_token,
+      accessToken: tokenData.access_token,
+    });
+  }
+
+  async loginWithGoogleToken(params: {
+    credential?: string;
+    accessToken?: string;
+  }) {
+    const credential = params.credential?.trim();
+    const accessToken = params.accessToken?.trim();
+
+    if (!credential && !accessToken) {
+      throw new BadRequestException(
+        'Se requiere credential o accessToken de Google',
+      );
+    }
+
+    const { clientId } = this.getGoogleConfig();
+    let email = '';
+    let name = '';
+
+    if (credential) {
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+      );
+      if (!res.ok) {
+        throw new UnauthorizedException('Token de Google invalido o expirado');
+      }
+      const payload = (await res.json()) as {
+        aud?: string;
+        email?: string;
+        email_verified?: string | boolean;
+        name?: string;
+        given_name?: string;
+      };
+      if (clientId && payload.aud !== clientId) {
+        throw new UnauthorizedException(
+          'El token de Google no corresponde a esta aplicacion',
+        );
+      }
+      if (
+        !payload.email ||
+        (payload.email_verified !== true && payload.email_verified !== 'true')
+      ) {
+        throw new UnauthorizedException(
+          'La cuenta de Google no tiene un email verificado',
+        );
+      }
+      email = payload.email.trim().toLowerCase();
+      name = (payload.name || payload.given_name || '').trim();
+    } else if (accessToken) {
+      if (clientId) {
+        const tokenInfoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+        );
+        if (!tokenInfoRes.ok) {
+          throw new UnauthorizedException(
+            'Access token de Google invalido o expirado',
+          );
+        }
+        const tokenInfo = (await tokenInfoRes.json()) as {
+          aud?: string;
+          azp?: string;
+        };
+        if (
+          tokenInfo.aud &&
+          tokenInfo.aud !== clientId &&
+          tokenInfo.azp !== clientId
+        ) {
+          throw new UnauthorizedException(
+            'El token de Google no corresponde a esta aplicacion',
+          );
+        }
+      }
+
+      const userInfoRes = await fetch(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+      if (!userInfoRes.ok) {
+        throw new UnauthorizedException(
+          'No se pudo obtener el perfil de Google',
+        );
+      }
+      const profile = (await userInfoRes.json()) as {
+        email?: string;
+        email_verified?: boolean | string;
+        name?: string;
+        given_name?: string;
+      };
+      if (
+        !profile.email ||
+        (profile.email_verified !== true && profile.email_verified !== 'true')
+      ) {
+        throw new UnauthorizedException(
+          'La cuenta de Google no tiene un email verificado',
+        );
+      }
+      email = profile.email.trim().toLowerCase();
+      name = (profile.name || profile.given_name || '').trim();
+    }
+
+    return this.loginOrCreateGoogleUser({ email, name });
+  }
+
+  async loginOrCreateGoogleUser(profile: { email: string; name?: string }) {
+    const email = profile.email.trim().toLowerCase();
+    const existing = this.usersRepository.findByEmailIncludingInactive
+      ? await this.usersRepository.findByEmailIncludingInactive(email)
+      : await this.usersRepository.findByEmail(email);
+
+    if (existing) {
+      if (existing.activo === false) {
+        throw new UnauthorizedException('La cuenta se encuentra desactivada');
+      }
+      const token = this.signToken(existing);
+      return { token, user: toPublicUser(existing) };
+    }
+
+    const randomPasswordHash = await this.hashPassword(
+      randomBytes(32).toString('hex'),
+    );
+    const displayName = profile.name?.trim() || email.split('@')[0];
+    const created = await this.usersRepository.create(
+      email,
+      randomPasswordHash,
+      displayName,
+      'participant',
+    );
+    const token = this.signToken(created);
+    return { token, user: toPublicUser(created) };
+  }
 }
