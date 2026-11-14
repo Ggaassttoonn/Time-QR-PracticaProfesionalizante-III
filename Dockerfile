@@ -16,11 +16,13 @@ COPY package.json package-lock.json ./
 COPY backend/ ./backend/
 COPY frontend/ ./frontend/
 
-RUN npm ci --no-audit --no-fund --cache /tmp/npm-cache && \
+RUN --mount=type=tmpfs,target=/root/.npm \
+    --mount=type=tmpfs,target=/tmp \
+    npm ci --no-audit --no-fund && \
     npm run build -w frontend && \
     npm run build -w backend && \
     npm prune --omit=dev --workspace=backend --include-workspace-root && \
-    rm -rf /tmp/npm-cache /root/.npm frontend/src frontend/public backend/src backend/test
+    rm -rf frontend/src frontend/public backend/src backend/test
 
 ENV NODE_ENV=production
 WORKDIR /app/backend
