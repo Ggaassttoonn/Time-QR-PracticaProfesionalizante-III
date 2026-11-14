@@ -11,6 +11,7 @@ import { isUuid } from '../common/helpers/uuid.helper';
 export type TarjetaEntrada = {
   pagoId: string;
   referenciaId: string;
+  eventoId: string;
   token: string;
   nombre: string;
   monto: number;
@@ -77,6 +78,7 @@ export class BilleteraService {
         entradas.push({
           pagoId: pago.id,
           referenciaId: entrada.id,
+          eventoId: entrada.evento_id,
           token: entrada.token,
           nombre: data.eventName || 'Entrada',
           monto,
@@ -181,6 +183,7 @@ export class BilleteraService {
       entradas.push({
         pagoId: '',
         referenciaId: entrada.id,
+        eventoId: entrada.evento_id,
         token: entrada.token,
         nombre: data.eventName || 'Entrada',
         monto: 0,
@@ -190,6 +193,14 @@ export class BilleteraService {
         qrDataUrl: data.qrDataUrl,
       });
     }
+
+    const eventosConTicket = Array.from(
+      new Set(
+        entradasUsuario
+          .filter((e) => e.status === 'valida' || e.status === 'usada')
+          .map((e) => e.evento_id),
+      ),
+    );
 
     entradas.sort(
       (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
@@ -204,6 +215,7 @@ export class BilleteraService {
 
     return {
       saldoTotal,
+      eventosConTicket,
       tarjetas: { entradas, catering, estacionamiento },
     };
   }

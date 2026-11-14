@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'
 import Confetti from './Confetti'
-import { listCatering, listEventos, fetchCateringQr, validarCateringQr, crearPagoCatering, createCatering, updateCatering, deleteCatering } from '../api/client'
+import { listCatering, listEventos, fetchBilletera, fetchCateringQr, validarCateringQr, crearPagoCatering, createCatering, updateCatering, deleteCatering } from '../api/client'
 import CheckoutModal from './CheckoutModal'
 import { cateringImageFor } from './cateringImages'
 import ServiceEmptyState from './ServiceEmptyState'
@@ -170,14 +170,25 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
   const fileInputRef = useRef(null)
   const [editingCatering, setEditingCatering] = useState(null)
   const [detailItem, setDetailItem] = useState(null)
+  const [eventosConTicket, setEventosConTicket] = useState([])
   const [addForm, setAddForm] = useState({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' })
   const [addBusy, setAddBusy] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
     try {
-      const [cateringRes, eventosRes] = await Promise.all([listCatering(), listEventos()])
+      const [cateringRes, eventosRes, billeteraRes] = await Promise.all([
+        listCatering(),
+        listEventos(),
+        fetchBilletera().catch(() => null),
+      ])
       setItems(cateringRes.catering)
+      if (billeteraRes) {
+        const ids = Array.isArray(billeteraRes.eventosConTicket)
+          ? billeteraRes.eventosConTicket.map(String)
+          : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
+        setEventosConTicket(ids)
+      }
       const evs = eventosRes.eventos || []
       setEventos(
         user?.rol === 'organizer'
@@ -189,7 +200,7 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [user?.id, user?.rol])
 
   useEffect(() => {
     // Carga inicial de datos desde la API: setState ocurre tras el await,
@@ -204,6 +215,18 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
   const nombreEventoDe = (item) => {
     const ev = eventos.find((e) => String(e.id) === String(item?.evento_id))
     return ev?.nombre || eventoSeleccionado?.nombre || ''
+  }
+  const tieneTicketDe = (evId) => {
+    if (canManage) return true
+    const targetId = evId || eventoId
+    if (!targetId) return false
+    return eventosConTicket.includes(String(targetId))
+  }
+  const irAComprarTicket = (evId) => {
+    const targetId = evId || eventoId
+    const path = targetId ? `/dashboard?evento=${encodeURIComponent(targetId)}` : '/dashboard#eventos'
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
   }
 
   function openEditCatering(item) {
@@ -386,6 +409,32 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
           />
         )}
 
+        {!loading && !error && !canManage && eventoId && !sinCateringHabilitado && !tieneTicketDe(eventoId) && (
+          <div
+            style={{
+              maxWidth: 640,
+              margin: '0 auto 1.5rem',
+              padding: '14px 18px',
+              borderRadius: 14,
+              background: 'rgba(231, 76, 60, 0.14)',
+              border: '1px solid rgba(231, 76, 60, 0.45)',
+              textAlign: 'center',
+            }}
+          >
+            <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600, color: '#ffb4ab' }}>
+              Para pagar opciones de catering, primero debés comprar el ticket del evento.
+            </p>
+            <button
+              type="button"
+              className="confirm-btn"
+              style={{ padding: '8px 18px', fontSize: 13 }}
+              onClick={() => irAComprarTicket(eventoId)}
+            >
+              Comprar ticket del evento
+            </button>
+          </div>
+        )}
+
         {!loading && !error && !sinCateringHabilitado && itemsFiltrados.length > 0 && (
           <div className="catering__grid">
             {itemsFiltrados.map((item) => (
@@ -455,10 +504,29 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
               </p>
             )}
             <p className="event-edit-modal__name">{formatPrecio(detailItem.precio)}</p>
+            {!tieneTicketDe(detailItem.evento_id) && (
+              <p className="event-edit-modal__error" style={{ marginTop: 8, marginBottom: 12 }}>
+                Primero debés comprar el ticket del evento antes de pagar catering.
+              </p>
+            )}
             <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
-              <button type="button" className="confirm-btn" onClick={() => { setCheckoutItem(detailItem); setDetailItem(null) }}>
-                Pagar
-              </button>
+              {tieneTicketDe(detailItem.evento_id) ? (
+                <button type="button" className="confirm-btn" onClick={() => { setCheckoutItem(detailItem); setDetailItem(null) }}>
+                  Pagar
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="confirm-btn"
+                  onClick={() => {
+                    const evId = detailItem.evento_id
+                    setDetailItem(null)
+                    irAComprarTicket(evId)
+                  }}
+                >
+                  Comprar ticket del evento
+                </button>
+              )}
               <button type="button" className="cancel-btn" onClick={() => setDetailItem(null)}>
                 Cerrar
               </button>

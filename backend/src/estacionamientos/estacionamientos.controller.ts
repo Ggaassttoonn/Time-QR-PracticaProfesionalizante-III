@@ -139,14 +139,14 @@ export class EstacionamientosController {
   async iniciarPagoLugar(
     @CurrentUser() user: Usuario,
     @Param('id') id: string,
-    @Body() body: { precio?: number; estacionamientoId?: string },
+    @Body() body: { precio?: number; estacionamientoId?: string; eventoId?: string },
   ) {
     // Si viene el id de la entidad real, el precio se toma del backend (no
     // del cliente): evita que un navegador con un precio viejo cacheado -o
     // uno manipulado a mano- cobre un monto distinto al que fijo el
     // organizador/admin.
     let precio = Number(body?.precio ?? 0);
-    let eventoId: string | null = null;
+    let eventoId: string | null = body?.eventoId ?? null;
     if (body?.estacionamientoId) {
       const estacionamiento = await this.estacionamientosService.getById(
         body.estacionamientoId,
@@ -155,7 +155,7 @@ export class EstacionamientosController {
       // Guardamos el evento del lote en el pago para poder resolver, desde
       // la billetera, a que estacionamiento real pertenece este lugar (y asi
       // generar un QR valido en vez de dejarlo afuera).
-      eventoId = estacionamiento.evento_id ?? null;
+      eventoId = estacionamiento.evento_id ?? eventoId;
     }
     return this.pagosService.iniciarPago(
       user,

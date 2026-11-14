@@ -508,6 +508,29 @@ export class PagosService {
     if (!(precio > 0)) {
       throw new BadRequestException('Este item es gratuito');
     }
+    if (
+      (concepto === 'catering' || concepto === 'estacionamiento') &&
+      user.rol !== 'admin' &&
+      user.rol !== 'organizer'
+    ) {
+      if (!eventoId) {
+        throw new ForbiddenException(
+          'Primero debés comprar el ticket del evento antes de pagar catering o estacionamiento',
+        );
+      }
+      const entradasUsuario = await this.entradasRepository.list({
+        evento_id: eventoId,
+        titular_id: user.id,
+      });
+      const tieneTicket = entradasUsuario.some(
+        (e) => e.status === 'valida' || e.status === 'usada',
+      );
+      if (!tieneTicket) {
+        throw new ForbiddenException(
+          'Primero debés comprar el ticket del evento antes de pagar catering o estacionamiento',
+        );
+      }
+    }
     // delega al flujo generico
     return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
   }

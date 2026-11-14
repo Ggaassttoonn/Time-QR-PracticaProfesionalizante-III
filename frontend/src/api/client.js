@@ -257,10 +257,10 @@ export async function listEstacionamientosByEvento(eventoId) {
   return apiRequest(`/eventos/${eventoId}/estacionamientos`)
 }
 
-export async function crearPagoLugarEstacionamiento(id, precio, estacionamientoId) {
+export async function crearPagoLugarEstacionamiento(id, precio, estacionamientoId, eventoId) {
   return apiRequest(`/estacionamientos/lugares/${id}/pagos`, {
     method: 'POST',
-    body: JSON.stringify({ precio, estacionamientoId }),
+    body: JSON.stringify({ precio, estacionamientoId, eventoId }),
   })
 }
 

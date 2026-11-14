@@ -8,6 +8,7 @@ import {
   listEstacionamientos,
   listEstacionamientosByEvento,
   listEventos,
+  fetchBilletera,
   createEstacionamiento,
   updateEstacionamiento,
   fetchEstacionamientoQr,
@@ -277,6 +278,8 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   const [precioMsg, setPrecioMsg] = useState(null)
   const rentPrice = Number(estacionamientoActual?.precio ?? rentPriceInput ?? 0) || 0
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [eventosConTicket, setEventosConTicket] = useState([])
+  const [noTicketModalOpen, setNoTicketModalOpen] = useState(false)
   const [refundMsg, setRefundMsg] = useState('')
   const heroRef = useRef(null)
   useEffect(() => {
@@ -322,6 +325,11 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
     }
     const target = zonas.find((z) => z.id === id)
     if (!target || target.ocupado) return
+    const targetEvId = eventoId || estacionamientoActual?.evento_id
+    if (!targetEvId || !eventosConTicket.includes(String(targetEvId))) {
+      setNoTicketModalOpen(true)
+      return
+    }
     setRentSpot(id)
     setCheckoutOpen(true)
   }
@@ -406,7 +414,18 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
     } catch {
       // mantiene el estado local
     }
-  }, [])
+    try {
+      const billeteraRes = await fetchBilletera()
+      if (billeteraRes) {
+        const ids = Array.isArray(billeteraRes.eventosConTicket)
+          ? billeteraRes.eventosConTicket.map(String)
+          : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
+        setEventosConTicket(ids)
+      }
+    } catch {
+      // mantiene el estado local
+    }
+  }, [eventoIdVolver, user?.id, user?.rol])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
@@ -416,6 +435,15 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
   const sinEstacionamientoHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_estacionamiento
   const requiereSeleccion = eventos.length > 0 && !eventoId
+  const isAdminOrOrg = user?.rol === 'admin' || user?.rol === 'organizer'
+  const tieneTicketEvento =
+    isAdminOrOrg || Boolean(eventoId && eventosConTicket.includes(String(eventoId)))
+  const irAComprarTicket = () => {
+    const targetId = eventoId || estacionamientoActual?.evento_id
+    const path = targetId ? `/dashboard?evento=${encodeURIComponent(targetId)}` : '/dashboard#eventos'
+    if (onNavigate) onNavigate(path)
+    else window.location.assign(path)
+  }
 
   useEffect(() => {
     try {
@@ -606,6 +634,31 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
 
         {mostrarVolver && !requiereSeleccion && !sinEstacionamientoHabilitado && (
         <>
+        {!tieneTicketEvento && (
+          <div
+            style={{
+              maxWidth: 640,
+              margin: '0 auto 1.25rem',
+              padding: '14px 18px',
+              borderRadius: 14,
+              background: 'rgba(231, 76, 60, 0.14)',
+              border: '1px solid rgba(231, 76, 60, 0.45)',
+              textAlign: 'center',
+            }}
+          >
+            <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600, color: '#ffb4ab' }}>
+              Para pagar y reservar un lugar de estacionamiento, primero debés comprar el ticket del evento.
+            </p>
+            <button
+              type="button"
+              className="confirm-btn"
+              style={{ padding: '8px 18px', fontSize: 13 }}
+              onClick={irAComprarTicket}
+            >
+              Comprar ticket del evento
+            </button>
+          </div>
+        )}
         <div className="estacionamiento__hero" style={{ position: 'relative' }} ref={heroRef}>
           <img src={heroImage} alt="Estacionamientos" draggable={false} style={{ userSelect: 'none', pointerEvents: 'none' }} />
           {eventoSeleccionado && (
@@ -728,9 +781,45 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             item={{ nombre: `Lugar ${rentSpot}`, precio: rentPrice }}
             onPay={async () => {
               if (!rentSpot) return {}
-              return await crearPagoLugarEstacionamiento(rentSpot, rentPrice, estacionamientoActual?.id)
+              return await crearPagoLugarEstacionamiento(
+                rentSpot,
+                rentPrice,
+                estacionamientoActual?.id,
+                eventoId || estacionamientoActual?.evento_id,
+              )
             }}
           />
+        )}
+        {noTicketModalOpen && (
+          <div className="event-edit-modal" role="dialog" aria-modal="true">
+            <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 420 }}>
+              <button type="button" className="event-edit-modal__close" onClick={() => setNoTicketModalOpen(false)}>✕</button>
+              <h3 className="event-edit-modal__title">Ticket requerido</h3>
+              {eventoSeleccionado?.nombre && (
+                <p className="event-edit-modal__event">
+                  Evento: <b>{eventoSeleccionado.nombre}</b>
+                </p>
+              )}
+              <p className="event-edit-modal__error" style={{ marginTop: 12, marginBottom: 16 }}>
+                Primero debés comprar el ticket del evento antes de pagar el estacionamiento.
+              </p>
+              <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="confirm-btn"
+                  onClick={() => {
+                    setNoTicketModalOpen(false)
+                    irAComprarTicket()
+                  }}
+                >
+                  Comprar ticket del evento
+                </button>
+                <button type="button" className="cancel-btn" onClick={() => setNoTicketModalOpen(false)}>
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="catering__stats">
