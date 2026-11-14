@@ -284,7 +284,10 @@ function ResultadoScan({ result, onConfirmar, confirming, confirmMsg, onReset })
       )}
       {result.type === 'estacionamiento-lugar' && (
         <div style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
-          <p style={{ margin: '2px 0' }}>Lugar {result.lugar}{result.estacionamiento?.nombre ? ` · ${result.estacionamiento.nombre}` : ''}</p>
+          <p style={{ margin: '2px 0' }}>
+            {/^lugar\b/i.test(String(result.lugar || '')) ? result.lugar : `Lugar ${result.lugar}`}
+            {result.estacionamiento?.nombre ? ` · ${result.estacionamiento.nombre}` : ''}
+          </p>
           {result.usado && <p style={{ margin: '2px 0', color: 'var(--danger, #e74c3c)' }}>Ya fue validado antes</p>}
         </div>
       )}

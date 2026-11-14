@@ -85,6 +85,7 @@ export class EstacionamientosService {
       ocupados: dto.ocupados,
       precio: dto.precio,
       estado: dto.estado,
+      ...(dto.zonas !== undefined ? { zonas: dto.zonas } : {}),
     });
   }
 
@@ -118,6 +119,7 @@ export class EstacionamientosService {
         ocupados: dto.ocupados,
         precio: dto.precio,
         estado: dto.estado,
+        ...(dto.zonas !== undefined ? { zonas: dto.zonas } : {}),
       });
     } catch (error) {
       if (

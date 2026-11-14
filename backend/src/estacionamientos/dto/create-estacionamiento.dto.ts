@@ -8,9 +8,13 @@ import {
   Min,
   IsNumber,
   IsIn,
+  IsArray,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { EstacionamientoEstado } from '../../common/domain.types';
+import {
+  EstacionamientoEstado,
+  EstacionamientoZona,
+} from '../../common/domain.types';
 
 export const ESTACIONAMIENTO_ESTADOS: EstacionamientoEstado[] = [
   'disponible',
@@ -53,4 +57,8 @@ export class CreateEstacionamientoDto {
   @IsOptional()
   @IsIn(ESTACIONAMIENTO_ESTADOS, { message: 'estado invalido' })
   estado?: EstacionamientoEstado;
+
+  @IsOptional()
+  @IsArray({ message: 'zonas invalidas' })
+  zonas?: EstacionamientoZona[];
 }

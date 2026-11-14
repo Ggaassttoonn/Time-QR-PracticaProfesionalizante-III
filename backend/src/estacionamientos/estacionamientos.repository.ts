@@ -1,6 +1,10 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, OnModuleInit } from '@nestjs/common';
 import { Pool, QueryResultRow } from 'pg';
-import { Estacionamiento, EstacionamientoEstado } from '../common/domain.types';
+import {
+  Estacionamiento,
+  EstacionamientoEstado,
+  EstacionamientoZona,
+} from '../common/domain.types';
 
 export type EstacionamientoListFilters = {
   estado?: EstacionamientoEstado;
@@ -9,8 +13,18 @@ export type EstacionamientoListFilters = {
 };
 
 @Injectable()
-export class EstacionamientosRepository {
+export class EstacionamientosRepository implements OnModuleInit {
   constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+
+  async onModuleInit() {
+    try {
+      await this.pool.query(
+        'ALTER TABLE estacionamientos ADD COLUMN IF NOT EXISTS zonas JSONB',
+      );
+    } catch {
+      // Ignorar en entornos de test (FakePool) o si la columna ya existe
+    }
+  }
 
   private async query<T extends QueryResultRow>(
     text: string,
@@ -28,7 +42,26 @@ export class EstacionamientosRepository {
     ocupados?: number;
     precio?: number;
     estado?: EstacionamientoEstado;
+    zonas?: EstacionamientoZona[];
   }): Promise<Estacionamiento> {
+    if (data.zonas !== undefined) {
+      const rows = await this.query<Estacionamiento>(
+        `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado, zonas)
+         VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'), $8::jsonb)
+         RETURNING *`,
+        [
+          data.evento_id,
+          data.nombre,
+          data.lugar,
+          data.capacidad,
+          data.ocupados ?? null,
+          data.precio ?? null,
+          data.estado ?? null,
+          JSON.stringify(data.zonas),
+        ],
+      );
+      return rows[0];
+    }
     const rows = await this.query<Estacionamiento>(
       `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado)
        VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'))
@@ -96,6 +129,7 @@ export class EstacionamientosRepository {
       ocupados?: number;
       precio?: number;
       estado?: EstacionamientoEstado;
+      zonas?: EstacionamientoZona[];
     },
   ): Promise<Estacionamiento> {
     const sets: string[] = [];
@@ -128,6 +162,10 @@ export class EstacionamientosRepository {
     if (data.estado !== undefined) {
       values.push(data.estado);
       sets.push(`estado = $${values.length}`);
+    }
+    if (data.zonas !== undefined) {
+      values.push(JSON.stringify(data.zonas));
+      sets.push(`zonas = $${values.length}::jsonb`);
     }
 
     // Sin campos que actualizar no se arma un SET vacio (SQL invalido).

@@ -147,6 +147,7 @@ export class BilleteraService {
         // aparecer aca.
         if (pago.usado_at) continue;
         const zona = pago.referencia_id.replace(/^lugar-/, '');
+        const nombreLugar = /^lugar\b/i.test(zona) ? zona : `Lugar ${zona}`;
         const lote = pago.evento_id
           ? (
               await this.estacionamientosRepository.list({
@@ -162,7 +163,7 @@ export class BilleteraService {
         estacionamiento.push({
           pagoId: pago.id,
           referenciaId: pago.referencia_id,
-          nombre: `Lugar ${zona}`,
+          nombre: nombreLugar,
           lugar: lote?.lugar ?? '',
           monto,
           fecha: pago.created_at,

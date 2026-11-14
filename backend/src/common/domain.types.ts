@@ -57,6 +57,14 @@ export type Catering = {
   updated_at: Date;
 };
 
+export type EstacionamientoZona = {
+  id: string;
+  nombre?: string;
+  x: number;
+  y: number;
+  ocupado: boolean;
+};
+
 export type Estacionamiento = {
   id: string;
   evento_id: string | null;
@@ -66,6 +74,7 @@ export type Estacionamiento = {
   ocupados: number;
   precio: string | number;
   estado: EstacionamientoEstado;
+  zonas?: EstacionamientoZona[] | null;
   created_at: Date;
   updated_at: Date;
 };

@@ -8,10 +8,14 @@ import {
   Min,
   IsNumber,
   IsIn,
+  IsArray,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ESTACIONAMIENTO_ESTADOS } from './create-estacionamiento.dto';
-import { EstacionamientoEstado } from '../../common/domain.types';
+import {
+  EstacionamientoEstado,
+  EstacionamientoZona,
+} from '../../common/domain.types';
 
 export class UpdateEstacionamientoDto {
   @IsOptional()
@@ -51,4 +55,8 @@ export class UpdateEstacionamientoDto {
   @IsOptional()
   @IsIn(ESTACIONAMIENTO_ESTADOS, { message: 'estado invalido' })
   estado?: EstacionamientoEstado;
+
+  @IsOptional()
+  @IsArray({ message: 'zonas invalidas' })
+  zonas?: EstacionamientoZona[];
 }

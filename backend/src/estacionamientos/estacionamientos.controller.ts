@@ -139,7 +139,13 @@ export class EstacionamientosController {
   async iniciarPagoLugar(
     @CurrentUser() user: Usuario,
     @Param('id') id: string,
-    @Body() body: { precio?: number; estacionamientoId?: string; eventoId?: string },
+    @Body()
+    body: {
+      precio?: number;
+      estacionamientoId?: string;
+      eventoId?: string;
+      nombre?: string;
+    },
   ) {
     // Si viene el id de la entidad real, el precio se toma del backend (no
     // del cliente): evita que un navegador con un precio viejo cacheado -o
@@ -157,11 +163,18 @@ export class EstacionamientosController {
       // generar un QR valido en vez de dejarlo afuera).
       eventoId = estacionamiento.evento_id ?? eventoId;
     }
+    const rawNombre =
+      typeof body?.nombre === 'string' && body.nombre.trim()
+        ? body.nombre.trim().slice(0, 60)
+        : id;
+    const titulo = /^lugar\b/i.test(rawNombre)
+      ? rawNombre
+      : `Lugar ${rawNombre}`;
     return this.pagosService.iniciarPago(
       user,
       'estacionamiento',
-      `lugar-${id}`,
-      `Lugar ${id}`,
+      `lugar-${rawNombre}`,
+      titulo,
       precio,
       eventoId,
     );

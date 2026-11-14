@@ -32,6 +32,38 @@ const NAV = [
 const STORAGE_KEY = 'timeqr_estacionamientos'
 const EMPTY_FORM = { nombre: '', lugar: '', capacidad: '', precio: '', estado: 'disponible' }
 
+const DEFAULT_ZONAS = [
+  { id: 'z1', nombre: 'Lugar 1', x: 18, y: 28, ocupado: false },
+  { id: 'z2', nombre: 'Lugar 2', x: 34, y: 28, ocupado: true },
+  { id: 'z3', nombre: 'Lugar 3', x: 50, y: 28, ocupado: false },
+  { id: 'z4', nombre: 'Lugar 4', x: 66, y: 28, ocupado: false },
+  { id: 'z5', nombre: 'Lugar 5', x: 82, y: 28, ocupado: true },
+  { id: 'z6', nombre: 'Lugar 6', x: 18, y: 62, ocupado: false },
+  { id: 'z7', nombre: 'Lugar 7', x: 34, y: 62, ocupado: false },
+  { id: 'z8', nombre: 'Lugar 8', x: 50, y: 62, ocupado: true },
+  { id: 'z9', nombre: 'Lugar 9', x: 66, y: 62, ocupado: false },
+  { id: 'z10', nombre: 'Lugar 10', x: 82, y: 62, ocupado: false },
+]
+
+function getZonaNombre(z, index) {
+  if (z && typeof z.nombre === 'string' && z.nombre.trim()) {
+    return z.nombre.trim()
+  }
+  if (typeof index === 'number' && index >= 0) {
+    return `Lugar ${index + 1}`
+  }
+  const cleanId = String(z?.id ?? '').replace(/^z-?/, '')
+  return cleanId ? `Lugar ${cleanId}` : 'Lugar'
+}
+
+function normalizeZonas(list) {
+  if (!Array.isArray(list)) return DEFAULT_ZONAS
+  return list.map((z, idx) => ({
+    ...z,
+    nombre: typeof z?.nombre === 'string' ? z.nombre : `Lugar ${idx + 1}`,
+  }))
+}
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 const formatFechaEvento = (fechaHora) => {
@@ -249,25 +281,17 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       const raw = localStorage.getItem('estacionamiento_zonas')
       if (raw) {
         const parsed = JSON.parse(raw)
-        if (Array.isArray(parsed)) return parsed
+        if (Array.isArray(parsed) && parsed.length > 0) return normalizeZonas(parsed)
       }
     } catch { /* ignore */ }
-    return [
-      { id: 'z1', x: 18, y: 28, ocupado: false },
-      { id: 'z2', x: 34, y: 28, ocupado: true },
-      { id: 'z3', x: 50, y: 28, ocupado: false },
-      { id: 'z4', x: 66, y: 28, ocupado: false },
-      { id: 'z5', x: 82, y: 28, ocupado: true },
-      { id: 'z6', x: 18, y: 62, ocupado: false },
-      { id: 'z7', x: 34, y: 62, ocupado: false },
-      { id: 'z8', x: 50, y: 62, ocupado: true },
-      { id: 'z9', x: 66, y: 62, ocupado: false },
-      { id: 'z10', x: 82, y: 62, ocupado: false },
-    ]
+    return DEFAULT_ZONAS
   })
   const [dragging, setDragging] = useState(null)
   const [didDrag, setDidDrag] = useState(false)
   const [selectedSpot, setSelectedSpot] = useState(null)
+  const [selectedAdminZona, setSelectedAdminZona] = useState(null)
+  const [zonasSaving, setZonasSaving] = useState(false)
+  const [zonasMsg, setZonasMsg] = useState(null)
   const [rentSpot, setRentSpot] = useState(null)
   // El precio por lugar vive en el backend (entidad `estacionamientos`), no en
   // localStorage: asi todos los usuarios ven el mismo precio que fijo el
@@ -300,10 +324,17 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
   }
 
   function addZona() {
-    setZonas((prev) => [...prev, { id: `z-${Date.now()}`, x: 50, y: 50, ocupado: false }])
+    const newId = `z-${Date.now()}`
+    setZonas((prev) => [
+      ...prev,
+      { id: newId, nombre: `Lugar ${prev.length + 1}`, x: 50, y: 50, ocupado: false },
+    ])
+    setSelectedAdminZona(newId)
+    setZonasMsg(null)
   }
   function removeZona() {
     setZonas((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev))
+    setZonasMsg(null)
   }
   function ordenarZonas() {
     const snap = 5
@@ -314,13 +345,20 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
         y: Math.round(z.y / snap) * snap,
       })),
     )
+    setZonasMsg(null)
+  }
+  function renameZona(id, nombre) {
+    setZonas((prev) => prev.map((z) => (z.id === id ? { ...z, nombre } : z)))
+    setZonasMsg(null)
   }
 
   function toggleZona(id) {
     if (didDrag) return
     const isAdmin = user?.rol === 'admin' || user?.rol === 'organizer'
     if (isAdmin) {
+      setSelectedAdminZona(id)
       setZonas((prev) => prev.map((z) => (z.id === id ? { ...z, ocupado: !z.ocupado } : z)))
+      setZonasMsg(null)
       return
     }
     const target = zonas.find((z) => z.id === id)
@@ -388,8 +426,9 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
 
   const fetchFromBackend = useCallback(async () => {
     try {
-      const res = eventoIdVolver
-        ? await listEstacionamientosByEvento(eventoIdVolver)
+      const targetEvId = eventoId || eventoIdVolver
+      const res = targetEvId
+        ? await listEstacionamientosByEvento(targetEvId)
         : await listEstacionamientos()
       const data = res?.estacionamientos ?? res
       if (Array.isArray(data) && data.length > 0) {
@@ -398,6 +437,13 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
         if (real) {
           setEstacionamientoActual(real)
           setRentPriceInput(String(real.precio ?? ''))
+          let rawZonas = real.zonas
+          if (typeof rawZonas === 'string') {
+            try { rawZonas = JSON.parse(rawZonas) } catch { rawZonas = null }
+          }
+          if (Array.isArray(rawZonas) && rawZonas.length > 0) {
+            setZonas(normalizeZonas(rawZonas))
+          }
         }
       }
     } catch {
@@ -425,7 +471,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
     } catch {
       // mantiene el estado local
     }
-  }, [eventoIdVolver, user?.id, user?.rol])
+  }, [eventoId, eventoIdVolver, user?.id, user?.rol])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
@@ -499,19 +545,24 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       return
     }
     setPrecioSaving(true)
+    const normalizedZonas = zonas.map((z, idx) => ({ ...z, nombre: getZonaNombre(z, idx) }))
     try {
       if (estacionamientoActual) {
-        const { estacionamiento } = await updateEstacionamiento(estacionamientoActual.id, { precio: n })
+        const { estacionamiento } = await updateEstacionamiento(estacionamientoActual.id, {
+          precio: n,
+          zonas: normalizedZonas,
+        })
         setEstacionamientoActual(estacionamiento)
         setItems((prev) => prev.map((it) => (it.id === estacionamiento.id ? estacionamiento : it)))
       } else {
         const { estacionamiento } = await createEstacionamiento({
           nombre: eventoSeleccionado ? `Estacionamiento ${eventoSeleccionado.nombre}` : 'Estacionamiento',
           lugar: eventoSeleccionado?.lugar || eventoSeleccionado?.direccion || 'Evento',
-          capacidad: Math.max(zonas.length, 1),
+          capacidad: Math.max(normalizedZonas.length, 1),
           precio: n,
           estado: 'disponible',
           evento_id: eventoId,
+          zonas: normalizedZonas,
         })
         setEstacionamientoActual(estacionamiento)
         setItems((prev) => [estacionamiento, ...prev])
@@ -521,6 +572,49 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       setPrecioMsg({ ok: false, text: err.message || 'No se pudo guardar el precio' })
     } finally {
       setPrecioSaving(false)
+    }
+  }
+
+  async function handleGuardarZonas() {
+    setZonasMsg(null)
+    const normalized = zonas.map((z, idx) => ({
+      ...z,
+      nombre: getZonaNombre(z, idx),
+    }))
+    setZonas(normalized)
+    if (!eventoId) {
+      setZonasMsg({ ok: true, text: 'Nombres guardados' })
+      return
+    }
+    setZonasSaving(true)
+    try {
+      if (estacionamientoActual) {
+        const { estacionamiento } = await updateEstacionamiento(estacionamientoActual.id, {
+          zonas: normalized,
+          capacidad: Math.max(normalized.length, Number(estacionamientoActual.ocupados || 0), 1),
+        })
+        setEstacionamientoActual(estacionamiento)
+        setItems((prev) => prev.map((it) => (it.id === estacionamiento.id ? estacionamiento : it)))
+      } else {
+        const n = Number(rentPriceInput)
+        const { estacionamiento } = await createEstacionamiento({
+          nombre: eventoSeleccionado ? `Estacionamiento ${eventoSeleccionado.nombre}` : 'Estacionamiento',
+          lugar: eventoSeleccionado?.lugar || eventoSeleccionado?.direccion || 'Evento',
+          capacidad: Math.max(normalized.length, 1),
+          precio: Number.isNaN(n) || n < 0 ? 2500 : n,
+          estado: 'disponible',
+          evento_id: eventoId,
+          zonas: normalized,
+        })
+        setEstacionamientoActual(estacionamiento)
+        setItems((prev) => [estacionamiento, ...prev])
+      }
+      setZonasMsg({ ok: true, text: 'Nombres de lugares guardados' })
+    } catch {
+      // Aunque el backend no este disponible en modo local, localStorage ya quedo actualizado
+      setZonasMsg({ ok: true, text: 'Nombres guardados' })
+    } finally {
+      setZonasSaving(false)
     }
   }
 
@@ -678,30 +772,49 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
               <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageChange} />
             </>
           )}
-          {zonas.map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              onMouseDown={(e) => startDrag(e, z.id)}
-              onClick={() => toggleZona(z.id)}
-              title={z.ocupado ? 'Ocupado - click para liberar' : 'Libre - click para ocupar'}
-              style={{
-                position: 'absolute',
-                left: `${z.x}%`,
-                top: `${z.y}%`,
-                width: 26,
-                height: 26,
-                borderRadius: '50%',
-                background: z.ocupado ? '#e74c3c' : '#2ecc71',
-                border: '2px solid #fff',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
-                cursor: dragging === z.id ? 'grabbing' : 'grab',
-                transform: 'translate(-50%, -50%)',
-                padding: 0,
-              }}
-              aria-label={z.ocupado ? 'Ocupado' : 'Libre'}
-            />
-          ))}
+          {zonas.map((z, idx) => {
+            const nombreZona = getZonaNombre(z, idx)
+            const seleccionadaAdmin = isAdminOrOrg && selectedAdminZona === z.id
+            return (
+              <button
+                key={z.id}
+                type="button"
+                onMouseDown={(e) => startDrag(e, z.id)}
+                onClick={() => toggleZona(z.id)}
+                title={
+                  isAdminOrOrg
+                    ? `${nombreZona} · ${z.ocupado ? 'Ocupado - click para liberar' : 'Libre - click para ocupar'}`
+                    : `${nombreZona} · ${z.ocupado ? 'Ocupado' : 'Disponible - click para pagar'}`
+                }
+                style={{
+                  position: 'absolute',
+                  left: `${z.x}%`,
+                  top: `${z.y}%`,
+                  minWidth: 28,
+                  height: 26,
+                  padding: '0 8px',
+                  borderRadius: 999,
+                  background: z.ocupado ? '#e74c3c' : '#2ecc71',
+                  color: '#fff',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: seleccionadaAdmin ? '2px solid #f1c40f' : '2px solid #fff',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.45)',
+                  textShadow: '0 1px 2px rgba(0,0,0,0.55)',
+                  cursor: isAdminOrOrg ? (dragging === z.id ? 'grabbing' : 'grab') : (z.ocupado ? 'not-allowed' : 'pointer'),
+                  transform: 'translate(-50%, -50%)',
+                }}
+                aria-label={`${nombreZona} (${z.ocupado ? 'Ocupado' : 'Libre'})`}
+              >
+                {nombreZona}
+              </button>
+            )
+          })}
         </div>
         {(user?.rol === 'admin' || user?.rol === 'organizer') && (
           <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap' }}>
@@ -736,7 +849,9 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
         <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', fontSize: 13, alignItems: 'center', flexWrap: 'wrap' }}>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#2ecc71', marginRight: 4 }} />Libre</span>
           <span><span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: '50%', background: '#e74c3c', marginRight: 4 }} />Ocupado</span>
-          <span style={{ color: 'var(--text-soft)' }}>Click en un punto para cambiar estado</span>
+          <span style={{ color: 'var(--text-soft)' }}>
+            {isAdminOrOrg ? 'Click en un botón para cambiar estado o arrastrá para ubicarlo' : 'Click en un botón libre (verde) para reservar y pagar tu lugar'}
+          </span>
           {(user?.rol === 'admin' || user?.rol === 'organizer') && (
             <>
               <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
@@ -745,9 +860,103 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             </>
           )}
         </div>
+        {(user?.rol === 'admin' || user?.rol === 'organizer') && zonas.length > 0 && (
+          <div
+            style={{
+              marginBottom: '1.25rem',
+              padding: '12px 14px',
+              borderRadius: 12,
+              border: '1px solid var(--border, rgba(255,255,255,0.15))',
+              background: 'rgba(0,0,0,0.2)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>
+                Nombres de los botones del estacionamiento:
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={handleGuardarZonas}
+                  disabled={zonasSaving}
+                  style={{
+                    padding: '4px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--border, #ccc)',
+                    background: 'var(--panel-bg, #fff)',
+                    cursor: zonasSaving ? 'default' : 'pointer',
+                    fontWeight: 600,
+                    fontSize: 12,
+                  }}
+                >
+                  {zonasSaving ? 'Guardando…' : 'Guardar nombres'}
+                </button>
+                {zonasMsg && (
+                  <span style={{ fontSize: 12, fontWeight: 600, color: zonasMsg.ok ? 'var(--ok, #2ecc71)' : '#e74c3c' }}>
+                    {zonasMsg.text}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8 }}>
+              {zonas.map((z, idx) => (
+                <div
+                  key={z.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '4px 8px',
+                    borderRadius: 8,
+                    border: selectedAdminZona === z.id ? '1px solid #f1c40f' : '1px solid rgba(255,255,255,0.14)',
+                    background: 'rgba(255,255,255,0.04)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleZona(z.id)}
+                    title={z.ocupado ? 'Ocupado (click para liberar)' : 'Libre (click para ocupar)'}
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: '50%',
+                      background: z.ocupado ? '#e74c3c' : '#2ecc71',
+                      border: '1px solid #fff',
+                      padding: 0,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                    aria-label={`Cambiar estado de ${getZonaNombre(z, idx)}`}
+                  />
+                  <input
+                    type="text"
+                    value={z.nombre ?? ''}
+                    placeholder={`Lugar ${idx + 1}`}
+                    maxLength={40}
+                    onFocus={() => setSelectedAdminZona(z.id)}
+                    onChange={(e) => renameZona(z.id, e.target.value)}
+                    aria-label={`Nombre del botón ${idx + 1}`}
+                    style={{
+                      width: '100%',
+                      padding: '4px 6px',
+                      borderRadius: 6,
+                      border: '1px solid var(--border, #ccc)',
+                      fontSize: 12,
+                      color: '#000',
+                      background: '#fff',
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {selectedSpot && (
           <p style={{ color: 'var(--ok, #2ecc71)', fontSize: 13, fontWeight: 600, marginBottom: '1rem' }}>
-            Lugar reservado: {selectedSpot}. (Click en un verde para elegir otro)
+            Lugar reservado: {(() => {
+              const idx = zonas.findIndex((z) => z.id === selectedSpot)
+              return idx >= 0 ? getZonaNombre(zonas[idx], idx) : selectedSpot
+            })()}. (Click en un verde para elegir otro)
           </p>
         )}
         {selectedSpot && (
@@ -774,22 +983,29 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
             {refundMsg}
           </p>
         )}
-        {checkoutOpen && (
-          <CheckoutModal
-            open={checkoutOpen}
-            onClose={() => { setCheckoutOpen(false); setRentSpot(null) }}
-            item={{ nombre: `Lugar ${rentSpot}`, precio: rentPrice }}
-            onPay={async () => {
-              if (!rentSpot) return {}
-              return await crearPagoLugarEstacionamiento(
-                rentSpot,
-                rentPrice,
-                estacionamientoActual?.id,
-                eventoId || estacionamientoActual?.evento_id,
-              )
-            }}
-          />
-        )}
+        {checkoutOpen && (() => {
+          const spotIdx = zonas.findIndex((z) => z.id === rentSpot)
+          const spotObj = spotIdx >= 0 ? zonas[spotIdx] : null
+          const spotNombre = spotObj ? getZonaNombre(spotObj, spotIdx) : String(rentSpot || '')
+          const spotDisplay = /^lugar\b/i.test(spotNombre) ? spotNombre : `Lugar ${spotNombre}`
+          return (
+            <CheckoutModal
+              open={checkoutOpen}
+              onClose={() => { setCheckoutOpen(false); setRentSpot(null) }}
+              item={{ nombre: spotDisplay, precio: rentPrice }}
+              onPay={async () => {
+                if (!rentSpot) return {}
+                return await crearPagoLugarEstacionamiento(
+                  rentSpot,
+                  rentPrice,
+                  estacionamientoActual?.id,
+                  eventoId || estacionamientoActual?.evento_id,
+                  spotNombre,
+                )
+              }}
+            />
+          )
+        })()}
         {noTicketModalOpen && (
           <div className="event-edit-modal" role="dialog" aria-modal="true">
             <div className="event-edit-modal__card" style={{ textAlign: 'center', maxWidth: 420 }}>
