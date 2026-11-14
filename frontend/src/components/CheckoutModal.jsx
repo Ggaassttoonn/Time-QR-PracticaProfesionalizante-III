@@ -164,7 +164,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
           // Limpiar el pago memoizado: ya se concreto, una accion posterior
           // inicia un pago nuevo. El modal vuelve a los medios de pago.
           pagoAbiertoRef.current = null;
-          showToast("¡Pago aprobado en Mercado Pago! Ya lo tenés en tu billetera.");
+          showToast("¡Pago aprobado en Mercado Pago! Ya lo tenés en Mis Tickets.");
         } else if (data?.pago?.estado === "rechazado") {
           clearInterval(interval);
           setWaitingPaymentId(null);
@@ -428,7 +428,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
         if (data?.pagoId) setWaitingPaymentId(data.pagoId);
         showToast(
           data?.pagoId
-            ? "Pago iniciado. Cuando se apruebe, lo vas a ver en tu billetera."
+            ? "Pago iniciado. Cuando se apruebe, lo vas a ver en Mis Tickets."
             : "Pago iniciado. Seguí las instrucciones para completarlo.",
         );
         return;
@@ -711,8 +711,8 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
             <p style={{ fontSize: 14, fontWeight: 600, color: "#e5e5e5", margin: 0, textAlign: "center" }}>Esperando la confirmación de Mercado Pago…</p>
             <p style={{ fontSize: 12.5, color: "#a3a3a3", textAlign: "center", margin: 0 }}>
               {cuentaUrl
-                ? "Iniciá sesión en la pestaña de Mercado Pago y pagá con el dinero disponible en tu cuenta. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera."
-                : "Tu pago está en revisión. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en tu billetera."}
+                ? "Iniciá sesión en la pestaña de Mercado Pago y pagá con el dinero disponible en tu cuenta. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en Mis Tickets."
+                : "Tu pago está en revisión. Cuando se apruebe, esta ventana se actualiza sola y lo vas a ver en Mis Tickets."}
             </p>
             {cuentaUrl && (
               <button

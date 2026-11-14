@@ -12,7 +12,7 @@ const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '/dashboard#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
   { label: 'Catering', href: '/catering', d: 'M12 4a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9M12 4V2M5 17h14' },
-  { label: 'Billetera', href: '/billetera', d: 'M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12M15 12h7v5h-7a2.5 2.5 0 0 1 0-5Z' },
+  { label: 'Mis Tickets', href: '/billetera', d: 'M3 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12M15 12h7v5h-7a2.5 2.5 0 0 1 0-5Z' },
   { label: 'Estacionamientos', href: '/estacionamientos', d: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 17V7h4a3.5 3.5 0 0 1 0 7H9' },
   { label: 'Calendario', href: '/calendario', d: 'M5 6h14v14H5zM8 3v5M16 3v5M5 10h14M9 14h6M9 17h4' },
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
@@ -495,7 +495,7 @@ function OrganizerScanner() {
         setConfirmMsg(`Registrado: ${data.accion} · Libres: ${data.libres}`)
       } else if (data.type === 'estacionamiento-consumo') {
         setResult((prev) => ({ ...prev, valid: false, usado: true }))
-        setConfirmMsg('Estacionamiento validado. El QR ya no aparecerá en la billetera del usuario.')
+        setConfirmMsg('Estacionamiento validado. El QR ya no aparecerá en Mis Tickets del usuario.')
       } else if (data.type === 'entrada') {
         setResult((prev) => ({ ...prev, valid: data.valid, status: data.status, entrada: data.entrada }))
         const msg = {
@@ -508,10 +508,10 @@ function OrganizerScanner() {
         setConfirmMsg('Consumo de catering validado')
       } else if (data.type === 'catering-consumo') {
         setResult((prev) => ({ ...prev, valid: false, usado: true }))
-        setConfirmMsg('Catering validado. El QR ya no aparecerá en la billetera del usuario.')
+        setConfirmMsg('Catering validado. El QR ya no aparecerá en Mis Tickets del usuario.')
       } else if (data.type === 'estacionamiento-lugar') {
         setResult((prev) => ({ ...prev, valid: false, usado: true }))
-        setConfirmMsg(`Ingreso registrado · Lugar ${data.lugar}. El QR ya no aparecerá en la billetera.`)
+        setConfirmMsg(`Ingreso registrado · Lugar ${data.lugar}. El QR ya no aparecerá en Mis Tickets.`)
       }
     } catch (err) {
       setError(err.message || 'No se pudo confirmar la validación')
@@ -605,7 +605,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
 
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
-    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Billetera' ? 'Escaner' : item.label,
+    label: (user?.rol === 'organizer' || user?.rol === 'admin') && item.label === 'Mis Tickets' ? 'Escaner' : item.label,
     active: item.href === '/billetera'
       ? pathname === '/billetera' || pathname === '/entradas'
       : pathname === item.href,
@@ -617,7 +617,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
       const data = await fetchBilletera()
       setWallet(data)
     } catch (err) {
-      setError(err.message || 'No se pudo cargar la billetera')
+      setError(err.message || 'No se pudo cargar Mis Tickets')
     } finally {
       setLoading(false)
     }
@@ -699,12 +699,12 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
       ) : (
         <section className="wallet-app" aria-labelledby="wallet-title">
           <header className="wallet-app__header">
-            <span>TIMEQR · FINANZAS</span>
-            <h1 id="wallet-title">Billetera</h1>
-            <p>Tus tarjetas y tu saldo, siempre a mano.</p>
+            <span>TIMEQR · MIS TICKETS</span>
+            <h1 id="wallet-title">Mis Tickets</h1>
+            <p>Tus entradas, catering y estacionamiento, siempre a mano.</p>
           </header>
 
-          {loading && <p style={{ color: 'var(--text-soft)' }}>Cargando billetera…</p>}
+          {loading && <p style={{ color: 'var(--text-soft)' }}>Cargando Mis Tickets…</p>}
           {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
           {!loading && !error && (

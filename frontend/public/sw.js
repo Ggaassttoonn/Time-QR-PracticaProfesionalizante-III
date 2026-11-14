@@ -1,4 +1,4 @@
-const VERSION = 'v2'
+const VERSION = 'v3'
 const STATIC_CACHE = `timeqr-static-${VERSION}`
 const RUNTIME_CACHE = `timeqr-runtime-${VERSION}`
 

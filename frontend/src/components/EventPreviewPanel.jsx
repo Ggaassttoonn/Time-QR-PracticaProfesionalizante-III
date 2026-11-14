@@ -493,7 +493,7 @@ export default function EventPreviewPanel({ evento, imagen, sourceEl, onClose, u
                       else window.location.assign('/billetera')
                     }}
                   >
-                    Ver en mi billetera →
+                    Ver en Mis Tickets →
                   </button>
                 </div>
               </div>

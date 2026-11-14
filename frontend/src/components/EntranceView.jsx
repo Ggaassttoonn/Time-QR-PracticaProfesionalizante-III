@@ -264,7 +264,7 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
               }}
               style={{ fontSize: 14 }}
             >
-              Ir a Billetera
+              Ir a Mis Tickets
             </a>
           )}
           <a

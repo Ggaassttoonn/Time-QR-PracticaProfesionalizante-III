@@ -82,9 +82,9 @@ export default function CheckoutResultView({ status, onNavigate }) {
           {status === 'success' ? 'Pago recibido' : status === 'pending' ? 'Pago pendiente' : 'Pago no completado'}
         </h1>
         <p style={styles.text}>
-          No encontramos la referencia del pago. Revisá tu billetera para confirmar si tu entrada fue emitida.
+          No encontramos la referencia del pago. Revisá Mis Tickets para confirmar si tu entrada fue emitida.
         </p>
-        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a mi billetera</button>
+        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a Mis Tickets</button>
       </>
     )
   } else if (error) {
@@ -92,7 +92,7 @@ export default function CheckoutResultView({ status, onNavigate }) {
       <>
         <h1 style={styles.title}>No pudimos verificar el pago</h1>
         <p style={styles.text}>{error}</p>
-        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a mi billetera</button>
+        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a Mis Tickets</button>
       </>
     )
   } else if (pago?.estado === 'aprobado') {
@@ -122,9 +122,9 @@ export default function CheckoutResultView({ status, onNavigate }) {
       <>
         <h1 style={styles.title}>Pago en proceso</h1>
         <p style={styles.text}>
-          Mercado Pago todavía está confirmando tu pago. En unos minutos vas a ver tu entrada en la billetera.
+          Mercado Pago todavía está confirmando tu pago. En unos minutos vas a ver tu entrada en Mis Tickets.
         </p>
-        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a mi billetera</button>
+        <button style={styles.btn} onClick={() => goTo('/billetera')}>Ir a Mis Tickets</button>
       </>
     )
   } else {
