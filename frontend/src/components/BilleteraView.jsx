@@ -19,10 +19,68 @@ const NAV = [
 ]
 
 const CARD_DEFS = [
-  { id: 'stripe', key: 'entradas', brand: 'Entradas' },
-  { id: 'wise', key: 'catering', brand: 'Catering' },
-  { id: 'paypal', key: 'estacionamiento', brand: 'Estacionamiento' },
+  { key: 'entradas', brand: 'Entradas', theme: 'orange' },
+  { key: 'catering', brand: 'Catering', theme: 'light' },
+  { key: 'estacionamiento', brand: 'Estacionamiento', theme: 'olive' },
 ]
+
+const TICKET_ART = {
+  entradas: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=500&q=80',
+  catering: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=500&q=80',
+  estacionamiento: 'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?auto=format&fit=crop&w=500&q=80',
+}
+
+function TicketCard({ item, onOpen }) {
+  const historial = item.status === 'usada' || item.status === 'expirada' || item.status === 'cancelada'
+  const badge = item.status === 'usada' ? 'USADO' : item.status === 'expirada' ? 'VENCIDO' : item.status === 'cancelada' ? 'CANCELADO' : ''
+  const fecha = item.fecha ? new Date(item.fecha) : null
+  const valida = fecha && !Number.isNaN(fecha.getTime())
+  const dd = valida ? String(fecha.getDate()).padStart(2, '0') : '--'
+  const mm = valida ? String(fecha.getMonth() + 1).padStart(2, '0') : '--'
+  const yyyy = valida ? fecha.getFullYear() : ''
+  const desc = item.lugar ? `${item.nombre} · ${item.lugar}` : item.nombre
+  return (
+    <article
+      className={`tk-card tk-${historial ? 'muted' : item.theme}`}
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpen(item)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen(item))}
+      aria-label={`${item.brand}: ${item.nombre}`}
+    >
+      <div className="tk-artwork">
+        <img src={item.imagen || TICKET_ART[item.category]} alt={item.brand} />
+        {badge && <span className="tk-badge">{badge}</span>}
+      </div>
+      <div className="tk-body">
+        <div className="tk-date">
+          <span>{dd}</span>
+          <span className="tk-date-line" />
+          <div className="tk-month-year">
+            <span>{mm}</span>
+            <span className="tk-year">{yyyy}</span>
+          </div>
+        </div>
+        <div className="tk-brand">TIMEQR</div>
+      </div>
+      <div className="tk-tear">
+        <span className="tk-notch tk-notch-l" />
+        <div className="tk-dash" />
+        <span className="tk-notch tk-notch-r" />
+      </div>
+      <div className="tk-footer">
+        <div className="tk-footer-top">
+          <span className="tk-type">{badge || item.brand.toUpperCase()}</span>
+          <div className="tk-mini-barcode" />
+        </div>
+        <div className="tk-footer-bottom">
+          <p className="tk-desc">{desc}</p>
+          <div className="tk-qr">{item.qrDataUrl && <img src={item.qrDataUrl} alt="" />}</div>
+        </div>
+      </div>
+    </article>
+  )
+}
 
 // Mismos roles que ya pueden validar QR en el resto de la app
 // (CateringView, EstacionamientosView, EntranceView).
@@ -599,9 +657,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
   const pathname = window.location.pathname
   const puedeEscanear = CAN_SCAN_ROLES.includes(user?.rol)
 
-  const [balanceVisible, setBalanceVisible] = useState(false)
-  const [activeCard, setActiveCard] = useState(null)
-  const [detailCategory, setDetailCategory] = useState(null)
+  const [detail, setDetail] = useState(null)
   const [wallet, setWallet] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -648,18 +704,19 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
   }, [])
 
   const tarjetas = wallet?.tarjetas ?? { entradas: [], catering: [], estacionamiento: [] }
-  const saldoTotal = wallet?.saldoTotal ?? 0
+  const todos = CARD_DEFS.flatMap((def) =>
+    (tarjetas[def.key] ?? []).map((item) => ({ ...item, category: def.key, brand: def.brand, theme: def.theme })),
+  )
+  const esHistorial = (item) => item.status === 'usada' || item.status === 'expirada' || item.status === 'cancelada'
+  const activos = todos.filter((item) => !esHistorial(item))
+  const historial = todos.filter(esHistorial)
 
-  function openCard(key) {
-    setActiveCard(key)
-    setDetailCategory(key)
+  function openItem(item) {
+    setDetail(item)
   }
   function closeDetail() {
-    setDetailCategory(null)
-    setActiveCard(null)
+    setDetail(null)
   }
-
-  const detailDef = CARD_DEFS.find((c) => c.key === detailCategory)
 
   return (
     <main className="dash-wrap wallet-page">
@@ -711,91 +768,37 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
           {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
           {!loading && !error && (
-            <div className="wallet-app__scene">
-              <div className={`wallet${balanceVisible ? ' is-revealed' : ''}`}>
-                <div className="wallet-back" />
-
-                {CARD_DEFS.map((card) => {
-                  const items = tarjetas[card.key] ?? []
-                  const total = items.reduce((acc, item) => acc + Number(item.monto ?? 0), 0)
-                  return (
-                    <button
-                      type="button"
-                      className={`card ${card.id}${activeCard === card.key ? ' is-active' : ''}`}
-                      key={card.id}
-                      onClick={() => openCard(card.key)}
-                      aria-label={`${card.brand}: ver QR guardados`}
-                      aria-pressed={activeCard === card.key}
-                    >
-                      <span className="card-inner">
-                        <span className="card-top">
-                          <span>{card.brand}</span>
-                          <span className="chip" aria-hidden="true" />
-                        </span>
-                        <span className="card-bottom">
-                          <span className="card-info">
-                            <span className="label">QR guardados</span>
-                            <span className="value">{items.length}</span>
-                          </span>
-                          <span className="card-number-wrapper">
-                            <span className="hidden-stars">•••• ••••</span>
-                            <span className="card-number">{formatMonto(total)}</span>
-                          </span>
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })}
-
-                <div className="pocket">
-                  <svg className="pocket-svg" viewBox="0 0 280 160" fill="none" aria-hidden="true">
-                    <path
-                      d="M 0 20 C 0 10, 5 10, 10 10 C 20 10, 25 25, 40 25 L 240 25 C 255 25, 260 10, 270 10 C 275 10, 280 10, 280 20 L 280 120 C 280 155, 260 160, 240 160 L 40 160 C 20 160, 0 155, 0 120 Z"
-                      fill="#1e341e"
-                    />
-                    <path
-                      d="M 8 22 C 8 16, 12 16, 15 16 C 23 16, 27 29, 40 29 L 240 29 C 253 29, 257 16, 265 16 C 268 16, 272 16, 272 22 L 272 120 C 272 150, 255 152, 240 152 L 40 152 C 25 152, 8 152, 8 120 Z"
-                      stroke="#3d5635"
-                      strokeWidth="1.5"
-                      strokeDasharray="6 4"
-                    />
-                  </svg>
-                  <div className="pocket-content">
-                    <div className="balance-wrap" aria-live="polite">
-                      <div className="balance-stars">******</div>
-                      <div className="balance-real">{formatMonto(saldoTotal)}</div>
-                    </div>
-                    <div className="balance-label">Saldo total</div>
-                    <button
-                      type="button"
-                      className="eye-icon-wrapper"
-                      onClick={() => setBalanceVisible((visible) => !visible)}
-                      aria-label={balanceVisible ? 'Ocultar saldo' : 'Mostrar saldo'}
-                      aria-pressed={balanceVisible}
-                    >
-                      <svg className="eye-icon eye-slash" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                        <line x1="3" y1="3" x2="21" y2="21" />
-                      </svg>
-                      <svg className="eye-icon eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    </button>
-                  </div>
+            <div className="tk-board">
+              <section className="tk-section">
+                <h2 className="tk-section-title">TICKETS ACTIVOS</h2>
+                <div className="tk-row">
+                  {activos.length === 0 && <p className="tk-empty">No tenés tickets activos.</p>}
+                  {activos.map((item) => (
+                    <TicketCard key={item.pagoId || item.token} item={item} onOpen={openItem} />
+                  ))}
                 </div>
-              </div>
+              </section>
+              <div className="tk-divider" />
+              <section className="tk-section">
+                <h2 className="tk-section-title">HISTORIAL DE TICKETS</h2>
+                <div className="tk-row">
+                  {historial.length === 0 && <p className="tk-empty">Todavía no tenés tickets en el historial.</p>}
+                  {historial.map((item) => (
+                    <TicketCard key={item.pagoId || item.token} item={item} onOpen={openItem} />
+                  ))}
+                </div>
+              </section>
             </div>
           )}
+          {!loading && !error && <p className="tk-helper">Hacé clic en un ticket para ver detalles o cancelarlo</p>}
         </section>
       )}
 
-      {detailDef && (
+      {detail && (
         <TarjetaDetalleModal
-          brand={detailDef.brand}
-          category={detailDef.key}
-          items={tarjetas[detailDef.key] ?? []}
+          brand={detail.brand}
+          category={detail.category}
+          items={[detail]}
           onClose={closeDetail}
           onCancelled={load}
         />
