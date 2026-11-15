@@ -5,6 +5,7 @@ import EventServicesCards from './EventServicesCards'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
 import { isVideoUrl } from '../utils/media'
+import MediaRenderer from './MediaRenderer'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
@@ -997,24 +998,17 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
                     </div>
                   </div>
                   <div className="modal-image-wrapper">
-                    {item.img ? (
-                      isVideoUrl(item.img) ? (
-                        <video
-                          src={item.img}
-                          controls
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="modal-image"
-                          style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
-                        />
-                      ) : (
-                        <img src={item.img} alt={item.title} className="modal-image" />
-                      )
-                    ) : (
-                      <div className="modal-image modal-image--empty">Sin imagen publicada</div>
-                    )}
+                    <MediaRenderer
+                      src={item.img}
+                      alt={item.title}
+                      controls={true}
+                      autoPlay={true}
+                      loop={true}
+                      muted={true}
+                      className="modal-image"
+                      style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
+                      fallback={<div className="modal-image modal-image--empty">Sin imagen publicada</div>}
+                    />
                   </div>
                   <EventServicesCards
                     onTicket={() => handlePreviewPagarTicket(item)}

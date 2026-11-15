@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { updateEvento, uploadEventoImagen } from '../api/client'
 import { frameImageFile } from '../utils/frameImage'
 import { isVideoUrl, isGifUrl, isVideoFile, isGifFile } from '../utils/media'
+import MediaRenderer from './MediaRenderer'
 import LocationPickerModal from './LocationPickerModal'
 
 export default function EditEventoModal({ evento, user, onClose, onSaved }) {
@@ -17,6 +18,7 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
     precio: evento?.precio != null ? String(evento.precio) : '',
     tiene_catering: Boolean(evento?.tiene_catering),
     tiene_estacionamiento: Boolean(evento?.tiene_estacionamiento),
+    imagen_url: evento?.imagen_url || '',
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
@@ -75,6 +77,7 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         entradas_disponibles: form.entradas_disponibles ? Number(form.entradas_disponibles) : undefined,
         descripcion: form.descripcion.trim() || null,
         precio: form.precio !== '' ? Number(form.precio) : 0,
+        imagen_url: !file ? (form.imagen_url.trim() || null) : undefined,
         ...(canManageServicios
           ? {
               tiene_catering: form.tiene_catering,
@@ -123,31 +126,16 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         <p className="event-edit-modal__name">{evento?.nombre}</p>
 
         {preview ? (
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, marginBottom: '1rem', background: '#000' }}>
-            {isVideo ? (
-              <video
-                className="event-edit-modal__preview"
-                src={preview}
-                autoPlay
-                loop
-                muted
-                playsInline
-                controls
-                style={{ width: '100%', maxHeight: 240, objectFit: 'contain' }}
-              />
-            ) : (
-              <img
-                className="event-edit-modal__preview"
-                src={preview}
-                alt={evento?.nombre}
-                style={{
-                  transform: isGif ? 'none' : `translate(${ox}%, ${oy}%) scale(${zoom})`,
-                  transformOrigin: 'center',
-                  transition: 'transform 120ms ease',
-                  objectFit: 'contain',
-                }}
-              />
-            )}
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, marginBottom: '1rem', background: '#000', maxHeight: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <MediaRenderer
+              src={preview}
+              alt={evento?.nombre}
+              controls={true}
+              autoPlay={true}
+              loop={true}
+              muted={true}
+              style={{ maxHeight: 240, objectFit: 'contain' }}
+            />
           </div>
         ) : (
           <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen, GIF o video</div>
@@ -237,8 +225,34 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
           </p>
         )}
 
+        <label className="event-form-label">
+          Enlace de Video, GIF o Foto (URL)
+          <input
+            className="event-form-input"
+            type="url"
+            value={form.imagen_url || ''}
+            onChange={(e) => {
+              const val = e.target.value
+              setForm((prev) => ({ ...prev, imagen_url: val }))
+              if (!file) {
+                setPreview(val.trim())
+                setIsVideo(isVideoUrl(val.trim()))
+                setIsGif(isGifUrl(val.trim()))
+              }
+            }}
+            placeholder="Pegá un enlace (ej: https://.../video.mp4, YouTube o GIF)"
+          />
+          <small style={{ display: 'block', opacity: 0.65, marginTop: 4, fontWeight: 400 }}>
+            Podés pegar un enlace directo a un video (MP4/WebM), YouTube, GIF o imagen.
+          </small>
+        </label>
+
+        <div style={{ textAlign: 'center', margin: '8px 0', fontSize: 12, opacity: 0.6 }}>
+          — O podés subir un archivo desde tu dispositivo —
+        </div>
+
         <label className="event-edit-modal__file-label">
-          Cambiar foto, GIF o video del evento
+          Subir archivo (Foto, GIF o Video)
           <input
             className="event-edit-modal__file"
             type="file"
@@ -246,6 +260,23 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
             onChange={onFileSelected}
           />
         </label>
+        {file && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', background: 'rgba(255,255,255,0.06)', borderRadius: 8, marginBottom: 12, fontSize: 12 }}>
+            <span>Archivo: <strong>{file.name}</strong></span>
+            <button
+              type="button"
+              onClick={() => {
+                setFile(null)
+                setPreview(form.imagen_url?.trim() || '')
+                setIsVideo(isVideoUrl(form.imagen_url?.trim() || ''))
+                setIsGif(isGifUrl(form.imagen_url?.trim() || ''))
+              }}
+              style={{ background: 'none', border: 'none', color: '#ff6b6b', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+            >
+              ✕ Quitar archivo
+            </button>
+          </div>
+        )}
 
 
         {error && <p className="event-edit-modal__error">{error}</p>}
