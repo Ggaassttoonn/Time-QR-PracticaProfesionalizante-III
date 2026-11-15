@@ -5,6 +5,7 @@ import imagesLoaded from 'imagesloaded'
 import AdminNav from './AdminNav'
 import EditEventoModal from './EditEventoModal'
 import LocationPickerModal from './LocationPickerModal'
+import MediaRenderer from './MediaRenderer'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
@@ -110,7 +111,7 @@ const SpeechRecognitionAPI =
   typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
 
 function CreateEventoModal({ onClose, onCreated }) {
-  const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '', tiene_catering: false, tiene_estacionamiento: false })
+  const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '', tiene_catering: false, tiene_estacionamiento: false, imagen_url: '' })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [isVideo, setIsVideo] = useState(false)
@@ -169,6 +170,7 @@ function CreateEventoModal({ onClose, onCreated }) {
         precio: form.precio ? Number(form.precio) : 0,
         tiene_catering: form.tiene_catering,
         tiene_estacionamiento: form.tiene_estacionamiento,
+        imagen_url: (!file && form.imagen_url?.trim()) ? form.imagen_url.trim() : undefined,
       })
       if (file) {
         try {
@@ -210,31 +212,16 @@ function CreateEventoModal({ onClose, onCreated }) {
         <h3 className="event-edit-modal__title">Nuevo evento</h3>
 
         {preview ? (
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem', background: '#000' }}>
-            {isVideo ? (
-              <video
-                className="event-edit-modal__preview"
-                src={preview}
-                autoPlay
-                loop
-                muted
-                playsInline
-                controls
-                style={{ width: '100%', maxHeight: 240, objectFit: 'contain' }}
-              />
-            ) : (
-              <img
-                className="event-edit-modal__preview"
-                src={preview}
-                alt="Vista previa"
-                style={{
-                  transform: isGif ? 'none' : `translate(${ox}%, ${oy}%) scale(${zoom})`,
-                  transformOrigin: 'center',
-                  transition: 'transform 120ms ease',
-                  objectFit: 'contain',
-                }}
-              />
-            )}
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem', background: '#000', maxHeight: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <MediaRenderer
+              src={preview}
+              alt="Vista previa"
+              controls={true}
+              autoPlay={true}
+              loop={true}
+              muted={true}
+              style={{ maxHeight: 240, objectFit: 'contain' }}
+            />
           </div>
         ) : (
           <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen, GIF o video</div>
@@ -307,8 +294,34 @@ function CreateEventoModal({ onClose, onCreated }) {
           </label>
         </div>
 
+        <label className="event-form-label">
+          Enlace de Video, GIF o Foto (URL)
+          <input
+            className="event-form-input"
+            type="url"
+            value={form.imagen_url || ''}
+            onChange={(e) => {
+              const val = e.target.value
+              setForm((prev) => ({ ...prev, imagen_url: val }))
+              if (!file) {
+                setPreview(val.trim())
+                setIsVideo(isVideoUrl(val.trim()))
+                setIsGif(isGifUrl(val.trim()))
+              }
+            }}
+            placeholder="Pegá un enlace (ej: https://.../video.mp4, YouTube o GIF)"
+          />
+          <small style={{ display: 'block', opacity: 0.65, marginTop: 4, fontWeight: 400 }}>
+            Podés pegar un enlace directo a un video (MP4/WebM), YouTube, GIF o imagen.
+          </small>
+        </label>
+
+        <div style={{ textAlign: 'center', margin: '8px 0', fontSize: 12, opacity: 0.6 }}>
+          — O podés subir un archivo desde tu dispositivo —
+        </div>
+
         <label className="event-edit-modal__file-label">
-          Foto, GIF o Video del evento
+          Subir archivo (Foto, GIF o Video)
           <input
             className="event-edit-modal__file"
             type="file"
@@ -316,6 +329,23 @@ function CreateEventoModal({ onClose, onCreated }) {
             onChange={onFileSelected}
           />
         </label>
+        {file && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', background: 'rgba(255,255,255,0.06)', borderRadius: 8, marginBottom: 12, fontSize: 12 }}>
+            <span>Archivo: <strong>{file.name}</strong></span>
+            <button
+              type="button"
+              onClick={() => {
+                setFile(null)
+                setPreview(form.imagen_url?.trim() || '')
+                setIsVideo(isVideoUrl(form.imagen_url?.trim() || ''))
+                setIsGif(isGifUrl(form.imagen_url?.trim() || ''))
+              }}
+              style={{ background: 'none', border: 'none', color: '#ff6b6b', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+            >
+              ✕ Quitar archivo
+            </button>
+          </div>
+        )}
         {error && <p className="event-edit-modal__error">{error}</p>}
         <div className="event-edit-modal__actions">
           <button type="button" className="confirm-btn" onClick={handleSave} disabled={busy}>
@@ -1363,20 +1393,16 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
             </div>
 
             <div className="modal-image-wrapper">
-              {isVideoUrl(previewItem.img) ? (
-                <video
-                  src={previewItem.img}
-                  controls
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="modal-image"
-                  style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
-                />
-              ) : (
-                <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
-              )}
+              <MediaRenderer
+                src={previewItem.img || 'tu-imagen.jpg'}
+                alt={previewItem.title}
+                controls={true}
+                autoPlay={true}
+                loop={true}
+                muted={true}
+                className="modal-image"
+                style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
+              />
             </div>
 
             <EventServicesCards
