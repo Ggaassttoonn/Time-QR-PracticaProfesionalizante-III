@@ -81,6 +81,7 @@ export class FakePool {
   readonly accesos: Row[] = [];
   readonly sesiones_qr: Row[] = [];
   readonly tokens_recuperacion: Row[] = [];
+  readonly refresh_tokens: Row[] = [];
   readonly catering: Row[] = [];
   readonly estacionamientos: Row[] = [];
   readonly pagos: Row[] = [];
@@ -96,8 +97,45 @@ export class FakePool {
     const sql = normalizar(text);
     const p = params;
 
-    if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql)) {
+    if (
+      /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql) ||
+      sql.startsWith('ALTER TABLE ') ||
+      sql.startsWith('CREATE TABLE ') ||
+      sql.startsWith('CREATE INDEX ')
+    ) {
       return { rows: [] };
+    }
+
+    if (sql.startsWith('INSERT INTO refresh_tokens')) {
+      const rt: Row = {
+        id: randomUUID(),
+        usuario_id: p[0],
+        token_hash: p[1],
+        revocado: false,
+        expires_at: p[2],
+        created_at: new Date(),
+      };
+      this.refresh_tokens.push(rt);
+      return { rows: [rt] };
+    }
+    if (sql.startsWith('UPDATE refresh_tokens SET revocado = true')) {
+      if (sql.includes('WHERE token_hash = $1')) {
+        const rt = this.refresh_tokens.find((r) => r.token_hash === p[0]);
+        if (rt) rt.revocado = true;
+        return { rows: rt ? [rt] : [] };
+      }
+      if (sql.includes('WHERE usuario_id = $1')) {
+        for (const rt of this.refresh_tokens) {
+          if (rt.usuario_id === p[0] && rt.revocado === false) {
+            rt.revocado = true;
+          }
+        }
+        return { rows: [] };
+      }
+    }
+    if (sql.startsWith('SELECT') && sql.includes('FROM refresh_tokens')) {
+      const rt = this.refresh_tokens.find((r) => r.token_hash === p[0]);
+      return { rows: rt ? [rt] : [] };
     }
 
     if (sql.startsWith('INSERT INTO usuarios')) {

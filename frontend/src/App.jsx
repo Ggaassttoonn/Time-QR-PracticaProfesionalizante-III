@@ -83,6 +83,7 @@ function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const googleToken = params.get('google_token')
+    const googleRefreshToken = params.get('google_refresh_token')
     const googleError = params.get('google_error')
 
     if (googleError) {
@@ -93,10 +94,10 @@ function App() {
     }
 
     if (googleToken) {
-      saveSession(googleToken, null)
+      saveSession(googleToken, null, googleRefreshToken)
       fetchMe()
         .then((data) => {
-          acceptSession(googleToken, data.user)
+          acceptSession(googleToken, data.user, googleRefreshToken)
           window.history.replaceState(null, '', '/dashboard')
           forceRender((n) => n + 1)
         })

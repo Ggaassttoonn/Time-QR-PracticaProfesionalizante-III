@@ -14,10 +14,28 @@ export function getToken() {
   }
 }
 
-export function saveSession(token, user) {
+export function getRefreshToken() {
+  try {
+    const session = localStorage.getItem('timeqr_session')
+    return session ? JSON.parse(session).refreshToken ?? null : null
+  } catch {
+    return null
+  }
+}
+
+export function saveSession(token, user, refreshToken) {
+  const prev = readSession()
+  const resolvedRefreshToken =
+    refreshToken !== undefined ? refreshToken : (prev?.refreshToken ?? null)
+  const resolvedUser = user !== undefined ? user : (prev?.user ?? null)
   localStorage.setItem(
     'timeqr_session',
-    JSON.stringify({ token, user, savedAt: Date.now() }),
+    JSON.stringify({
+      token,
+      refreshToken: resolvedRefreshToken,
+      user: resolvedUser,
+      savedAt: Date.now(),
+    }),
   )
 }
 
@@ -32,6 +50,33 @@ export function readSession() {
   } catch {
     return null
   }
+}
+
+let refreshInFlight = null
+
+export async function refreshAccessToken() {
+  if (refreshInFlight) return refreshInFlight
+  const refreshToken = getRefreshToken()
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+      if (!res.ok) return null
+      const data = await res.json().catch(() => null)
+      if (!data?.token) return null
+      saveSession(data.token, data.user, data.refreshToken)
+      return data
+    } catch {
+      return null
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
 }
 
 export async function apiRequest(path, options = {}) {
@@ -51,6 +96,7 @@ export async function apiRequest(path, options = {}) {
   let res
   try {
     res = await fetch(url, {
+      credentials: 'include',
       ...options,
       headers,
     })
@@ -58,6 +104,25 @@ export async function apiRequest(path, options = {}) {
     throw new Error(
       'No se pudo conectar con el servidor. Verificá que el backend esté corriendo y que no haya bloqueos de red/CORS.',
     )
+  }
+
+  const esAuthDirecto =
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/google') ||
+    path.startsWith('/auth/refresh') ||
+    path.startsWith('/auth/logout')
+
+  if (
+    res.status === 401 &&
+    !esAuthDirecto &&
+    !options._retried &&
+    (token || getRefreshToken())
+  ) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed?.token) {
+      return apiRequest(path, { ...options, _retried: true })
+    }
   }
 
   const data = await res.json().catch(() => null)
@@ -73,8 +138,7 @@ export async function apiRequest(path, options = {}) {
     // Token vencido o invalido: limpiar la sesion y avisar a la app para que
     // vuelva al login. Se excluye /auth/login para no borrar la sesion cuando
     // el usuario simplemente se equivoca de contrasena.
-    const esLogin = path.startsWith('/auth/login') || path.startsWith('/auth/google')
-    if (res.status === 401 && token && !esLogin) {
+    if (res.status === 401 && (token || getRefreshToken()) && !esAuthDirecto) {
       clearSession()
       try {
         window.dispatchEvent(
@@ -113,7 +177,11 @@ export async function fetchMe() {
 }
 
 export async function logoutBackend() {
-  return apiRequest('/auth/logout', { method: 'POST' })
+  const refreshToken = getRefreshToken()
+  return apiRequest('/auth/logout', {
+    method: 'POST',
+    body: JSON.stringify({ refreshToken }),
+  })
 }
 
 export async function fetchUsers() {

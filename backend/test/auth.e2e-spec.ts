@@ -297,4 +297,49 @@ describe('Auth (e2e)', () => {
       expect(response.headers['set-cookie'][0]).toContain('token=;');
     });
   });
+
+  describe('POST /api/auth/refresh', () => {
+    it('rota el refresh token y devuelve un nuevo access token y refresh token', async () => {
+      const loginRes = await request(contexto.server)
+        .post('/api/auth/login')
+        .send({ email: 'ana@example.com', password: 'clave-segura-123' })
+        .expect(200);
+
+      expect(loginRes.body.refreshToken).toEqual(expect.any(String));
+
+      const refreshRes = await request(contexto.server)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: loginRes.body.refreshToken })
+        .expect(200);
+
+      expect(refreshRes.body.token).toEqual(expect.any(String));
+      expect(refreshRes.body.refreshToken).toEqual(expect.any(String));
+      expect(refreshRes.body.refreshToken).not.toBe(loginRes.body.refreshToken);
+      expect(refreshRes.body.user.email).toBe('ana@example.com');
+
+      // Reusar el refresh token viejo falla porque fue revocado al rotar
+      await request(contexto.server)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: loginRes.body.refreshToken })
+        .expect(401);
+    });
+
+    it('revoca el refresh token al hacer logout', async () => {
+      const loginRes = await request(contexto.server)
+        .post('/api/auth/login')
+        .send({ email: 'ana@example.com', password: 'clave-segura-123' })
+        .expect(200);
+
+      await request(contexto.server)
+        .post('/api/auth/logout')
+        .set('Authorization', `Bearer ${loginRes.body.token}`)
+        .send({ refreshToken: loginRes.body.refreshToken })
+        .expect(200);
+
+      await request(contexto.server)
+        .post('/api/auth/refresh')
+        .send({ refreshToken: loginRes.body.refreshToken })
+        .expect(401);
+    });
+  });
 });

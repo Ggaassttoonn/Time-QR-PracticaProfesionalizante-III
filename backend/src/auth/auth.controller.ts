@@ -11,7 +11,7 @@ import {
   Ip,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { AuthService } from './auth.service';
+import { AuthService, REFRESH_TOKEN_TTL_MS } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -31,6 +31,24 @@ const COOKIE_OPTIONS = {
   path: '/',
 };
 
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  maxAge: REFRESH_TOKEN_TTL_MS,
+  path: '/',
+};
+
+function extractRefreshToken(req: Request, bodyToken?: string): string {
+  if (typeof bodyToken === 'string' && bodyToken.trim()) {
+    return bodyToken.trim();
+  }
+  const cookies = (req as Request & { cookies?: Record<string, unknown> })
+    .cookies;
+  const cookieVal = cookies?.refresh_token;
+  return typeof cookieVal === 'string' ? cookieVal.trim() : '';
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -42,13 +60,14 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
     @Ip() ip: string,
   ) {
-    const { token, user } = await this.authService.login(
+    const { token, refreshToken, user } = await this.authService.login(
       dto.email.trim().toLowerCase(),
       dto.password,
       ip,
     );
     res.cookie('token', token, COOKIE_OPTIONS);
-    return { token, user };
+    res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+    return { token, refreshToken, user };
   }
 
   @Post('register')
@@ -56,14 +75,30 @@ export class AuthController {
     @Body() dto: RegisterDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { token, user } = await this.authService.register(
+    const { token, refreshToken, user } = await this.authService.register(
       dto.email.trim().toLowerCase(),
       dto.password,
       dto.nombre?.trim(),
     );
     res.cookie('token', token, COOKIE_OPTIONS);
+    res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
     res.status(201);
-    return { token, user };
+    return { token, refreshToken, user };
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  async refresh(
+    @Body('refreshToken') bodyRefreshToken: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const rawRefreshToken = extractRefreshToken(req, bodyRefreshToken);
+    const { token, refreshToken, user } =
+      await this.authService.refresh(rawRefreshToken);
+    res.cookie('token', token, COOKIE_OPTIONS);
+    res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+    return { token, refreshToken, user };
   }
 
   @Get('me')
@@ -75,8 +110,16 @@ export class AuthController {
   @Post('logout')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  logout(@Res({ passthrough: true }) res: Response) {
+  async logout(
+    @CurrentUser() user: Usuario,
+    @Body('refreshToken') bodyRefreshToken: string | undefined,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const rawRefreshToken = extractRefreshToken(req, bodyRefreshToken);
+    await this.authService.logout(rawRefreshToken, user?.id);
     res.clearCookie('token', { path: '/' });
+    res.clearCookie('refresh_token', { path: '/' });
     return { ok: true };
   }
 
@@ -103,12 +146,14 @@ export class AuthController {
     @Body() dto: GoogleLoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { token, user } = await this.authService.loginWithGoogleToken({
-      credential: dto.credential,
-      accessToken: dto.accessToken,
-    });
+    const { token, refreshToken, user } =
+      await this.authService.loginWithGoogleToken({
+        credential: dto.credential,
+        accessToken: dto.accessToken,
+      });
     res.cookie('token', token, COOKIE_OPTIONS);
-    return { token, user };
+    res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+    return { token, refreshToken, user };
   }
 
   @Get('google')
@@ -151,13 +196,12 @@ export class AuthController {
     }
 
     try {
-      const { token } = await this.authService.loginWithGoogleCode(
-        code,
-        redirectUri,
-      );
+      const { token, refreshToken } =
+        await this.authService.loginWithGoogleCode(code, redirectUri);
       res.cookie('token', token, COOKIE_OPTIONS);
+      res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
       res.redirect(
-        `${origin || ''}/?google_token=${encodeURIComponent(token)}`,
+        `${origin || ''}/?google_token=${encodeURIComponent(token)}&google_refresh_token=${encodeURIComponent(refreshToken)}`,
       );
     } catch (err) {
       const msg =

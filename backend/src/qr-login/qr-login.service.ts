@@ -55,12 +55,17 @@ export class QrLoginService {
       const publicUser = user
         ? { id: user.id, email: user.email, name: user.nombre, rol: user.rol }
         : null;
+      const refreshToken =
+        user && typeof this.authService.issueRefreshToken === 'function'
+          ? await this.authService.issueRefreshToken(user.id)
+          : null;
       return {
         id: session.id,
         status: 'approved' as const,
         expiresAt: session.expires_at.toISOString(),
         user: publicUser,
         token: user ? this.authService.signToken(user) : null,
+        refreshToken,
       };
     }
     return {

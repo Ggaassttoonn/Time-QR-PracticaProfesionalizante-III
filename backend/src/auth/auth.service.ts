@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   UnauthorizedException,
   ConflictException,
   BadRequestException,
@@ -9,10 +10,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import * as jwt from 'jsonwebtoken';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { SignOptions } from 'jsonwebtoken';
 import { UsersRepository } from '../users/users.repository';
 import { PasswordResetRepository } from './password-reset.repository';
+import { RefreshTokenRepository } from './refresh-token.repository';
 import { Usuario, JwtPayload } from '../common/domain.types';
 import { toPublicUser } from '../common/helpers/user.helper';
 
@@ -23,6 +25,8 @@ export const MAX_INTENTOS_POR_MINUTO = 5;
 export const VENTANA_RATE_LIMIT_MS = 60 * 1000;
 /** RF-05: vigencia del token de recuperacion. */
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+/** Vigencia del refresh token (7 dias). */
+export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -37,9 +41,24 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
     private readonly passwordResetRepository: PasswordResetRepository,
     private readonly configService: ConfigService,
+    @Optional() private readonly refreshTokenRepository?: RefreshTokenRepository,
   ) {
     this.jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
-    this.jwtExpiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '60m');
+    this.jwtExpiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '15m');
+  }
+
+  hashRefreshToken(rawToken: string): string {
+    return createHash('sha256').update(rawToken).digest('hex');
+  }
+
+  async issueRefreshToken(usuarioId: string): Promise<string> {
+    const rawToken = randomBytes(48).toString('hex');
+    if (this.refreshTokenRepository) {
+      const tokenHash = this.hashRefreshToken(rawToken);
+      const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+      await this.refreshTokenRepository.create(usuarioId, tokenHash, expiresAt);
+    }
+    return rawToken;
   }
 
   /** bcrypt sincrono bloquea el event loop decenas de ms; se usa la version async. */
@@ -114,7 +133,8 @@ export class AuthService {
     }
     this.fallosLogin.delete(clave);
     const token = this.signToken(user);
-    return { token, user: toPublicUser(user) };
+    const refreshToken = await this.issueRefreshToken(user.id);
+    return { token, refreshToken, user: toPublicUser(user) };
   }
 
   async register(email: string, password: string, nombre?: string) {
@@ -129,7 +149,51 @@ export class AuthService {
       'participant',
     );
     const token = this.signToken(user);
-    return { token, user: toPublicUser(user) };
+    const refreshToken = await this.issueRefreshToken(user.id);
+    return { token, refreshToken, user: toPublicUser(user) };
+  }
+
+  async refresh(rawRefreshToken: string) {
+    const trimmed = rawRefreshToken?.trim();
+    if (!trimmed || !this.refreshTokenRepository) {
+      throw new UnauthorizedException('Refresh token invalido o expirado');
+    }
+    const tokenHash = this.hashRefreshToken(trimmed);
+    const registro = await this.refreshTokenRepository.findByHash(tokenHash);
+    if (
+      !registro ||
+      registro.revocado ||
+      new Date(registro.expires_at).getTime() <= Date.now()
+    ) {
+      throw new UnauthorizedException('Refresh token invalido o expirado');
+    }
+
+    const user = await this.usersRepository.findById(registro.usuario_id);
+    if (!user || user.activo === false) {
+      await this.refreshTokenRepository.revokeByHash(tokenHash);
+      throw new UnauthorizedException('Refresh token invalido o expirado');
+    }
+
+    // Rotacion de refresh token: revoca el actual y emite uno nuevo
+    await this.refreshTokenRepository.revokeByHash(tokenHash);
+    const token = this.signToken(user);
+    const refreshToken = await this.issueRefreshToken(user.id);
+    return { token, refreshToken, user: toPublicUser(user) };
+  }
+
+  async logout(rawRefreshToken?: string, userId?: string) {
+    if (this.refreshTokenRepository) {
+      const trimmed = rawRefreshToken?.trim();
+      if (trimmed) {
+        await this.refreshTokenRepository.revokeByHash(
+          this.hashRefreshToken(trimmed),
+        );
+      }
+      if (userId) {
+        await this.refreshTokenRepository.revokeAllForUser(userId);
+      }
+    }
+    return { ok: true };
   }
 
   /**
@@ -178,6 +242,9 @@ export class AuthService {
       await this.hashPassword(password),
     );
     await this.passwordResetRepository.markUsed(token);
+    if (this.refreshTokenRepository) {
+      await this.refreshTokenRepository.revokeAllForUser(user.id);
+    }
     this.intentosRecupero.delete(clave);
     return { ok: true };
   }
@@ -372,7 +439,8 @@ export class AuthService {
         throw new UnauthorizedException('La cuenta se encuentra desactivada');
       }
       const token = this.signToken(existing);
-      return { token, user: toPublicUser(existing) };
+      const refreshToken = await this.issueRefreshToken(existing.id);
+      return { token, refreshToken, user: toPublicUser(existing) };
     }
 
     const randomPasswordHash = await this.hashPassword(
@@ -386,6 +454,7 @@ export class AuthService {
       'participant',
     );
     const token = this.signToken(created);
-    return { token, user: toPublicUser(created) };
+    const refreshToken = await this.issueRefreshToken(created.id);
+    return { token, refreshToken, user: toPublicUser(created) };
   }
 }

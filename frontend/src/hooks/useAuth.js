@@ -24,14 +24,19 @@ export default function useAuth() {
 
   const refreshSession = useCallback(async () => {
     const s = readSession()
-    if (!s?.token) {
+    if (!s?.token && !s?.refreshToken) {
       setLoadingSession(false)
       return
     }
     try {
       const data = await fetchMe()
+      const current = readSession()
       setUser(data.user)
-      saveSession(s.token, data.user)
+      saveSession(
+        current?.token ?? s.token,
+        data.user,
+        current?.refreshToken ?? s.refreshToken,
+      )
     } catch {
       clearSession()
       setUser(null)
@@ -53,7 +58,7 @@ export default function useAuth() {
     setFormError('')
     try {
       const data = await loginBackend(userEmail, userPassword)
-      saveSession(data.token, data.user)
+      saveSession(data.token, data.user, data.refreshToken)
       setUser(data.user)
       if (remember) {
         localStorage.setItem(EMAIL_KEY, userEmail)
@@ -74,7 +79,7 @@ export default function useAuth() {
     setFormError('')
     try {
       const data = await loginWithGoogleBackend(payload)
-      saveSession(data.token, data.user)
+      saveSession(data.token, data.user, data.refreshToken)
       setUser(data.user)
       return data.user
     } catch (err) {
@@ -97,9 +102,9 @@ export default function useAuth() {
     if (!remember) setEmail('')
   }
 
-  const acceptSession = useCallback((token, loggedUser) => {
+  const acceptSession = useCallback((token, loggedUser, refreshToken) => {
     if (!token || !loggedUser) return null
-    saveSession(token, loggedUser)
+    saveSession(token, loggedUser, refreshToken)
     setUser(loggedUser)
     return loggedUser
   }, [])

@@ -107,7 +107,11 @@ export default function useQrLogin({ onApproved } = {}) {
         if (cancelled) return
         if (res.status === 'approved' && res.token && res.user) {
           setSession((prev) => (prev ? { ...prev, status: 'approved', user: res.user } : prev))
-          onApprovedRef.current?.({ token: res.token, user: res.user })
+          onApprovedRef.current?.({
+            token: res.token,
+            refreshToken: res.refreshToken ?? null,
+            user: res.user,
+          })
         } else if (res.status === 'expired') {
           setSession((prev) => (prev ? { ...prev, status: 'expired' } : prev))
         }
