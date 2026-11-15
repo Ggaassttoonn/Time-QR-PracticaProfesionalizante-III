@@ -1,7 +1,5 @@
 node_modules
 **/node_modules
-dist
-**/dist
 backend-backup-*/
 .git
 .gitignore
@@ -16,4 +14,3 @@ img proyect
 docs
 .claude
 backups
-
