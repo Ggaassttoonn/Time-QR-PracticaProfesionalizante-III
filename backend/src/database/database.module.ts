@@ -1,6 +1,8 @@
-import { Module, Global } from '@nestjs/common';
+import { Module, Global, OnModuleInit, Inject } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Pool } from 'pg';
 import { createPool } from '../config/database';
+import { runAutoMigrations } from './auto-migrate';
 
 @Global()
 @Module({
@@ -14,4 +16,10 @@ import { createPool } from '../config/database';
   ],
   exports: ['DATABASE_POOL'],
 })
-export class DatabaseModule {}
+export class DatabaseModule implements OnModuleInit {
+  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+
+  async onModuleInit(): Promise<void> {
+    await runAutoMigrations(this.pool);
+  }
+}

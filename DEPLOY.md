@@ -8,98 +8,67 @@ aplicacion corre en **un contenedor** publicado en el puerto `8087` (HTTP,
 detras del Nginx compartido del servidor que gestiona TLS/HTTPS) junto con su
 contenedor `db` (PostgreSQL 16) y politica de reinicio `unless-stopped`.
 
-## 1. Clonar el repositorio en el cupo de disco asignado
+### Adaptacion al limite de 1.5 GB de disco
+El cupo asignado al usuario es de 1.5 GB. Para garantizar que nunca se supere:
+- El build de frontend y backend se compila localmente y se versiona en `dist/`.
+- El `Dockerfile` utiliza una imagen runner que solo instala dependencias de produccion (`npm ci --omit=dev`), reduciendo el tamano del contenedor a menos de 220 MB.
+- Las migraciones SQL se aplican automaticamente al iniciar el backend (`auto-migrate.ts`).
+- Se configuro rotacion de logs en `docker-compose.yml` (maximo 20 MB por servicio).
 
-Conectarse al servidor por SSH y posicionarse dentro del directorio del cupo
-de disco asignado para la materia (no en el home general):
+---
 
+## 1. Conectarse al servidor
+
+Si el puerto SSH (5973) esta bloqueado por el firewall de la red, ingresar mediante el portal web de Apache Guacamole:
+👉 **https://149.34.224.89/guacamole/**
+
+Ingresar con el usuario asignado (`riquelazula`) y abrir la terminal.
+
+## 2. Clonar o actualizar el repositorio
+
+Si es la primera vez:
 ```bash
-ssh usuario@IP_DEL_SERVIDOR
-cd /ruta/al/cupo
 git clone https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III.git time-qr
 cd time-qr
 ```
 
-Si el repositorio ya esta clonado, actualizar siempre mediante `git pull`
-despues de mergear el Pull Request correspondiente en `main`:
-
+Si el repositorio ya esta clonado:
 ```bash
-cd /ruta/al/cupo/time-qr
+cd time-qr
 git pull origin main
 ```
 
-## 2. Crear el `.env` en el servidor
+## 3. Configurar el archivo `.env`
 
-Docker Compose lee automaticamente el archivo `.env` en la raiz del repositorio
-para resolver las variables de `docker-compose.yml`. Copiar la plantilla y
-ajustar los valores (nunca commitear `.env`):
-
+Copiar `.env.example` si no existe:
 ```bash
 cp .env.example .env
 nano .env
 ```
 
-Variables principales:
+> **IMPORTANTE:** Dejar la variable `DATABASE_URL` comentada en el `.env` del servidor para que Docker se conecte automaticamente al contenedor interno `db:5432`. El backend cuenta ademas con auto-deteccion para corregir cualquier `localhost:5433` residual.
 
-- `APP_PORT=8087` (puerto asignado en el servidor).
-- `POSTGRES_PASSWORD` / `JWT_SECRET`: definir secretos propios para el entorno.
-- `MP_MODE=sandbox`: mantener en modo `sandbox` para pruebas sin procesar pagos reales.
-- `FRONTEND_URL` / `BACKEND_URL`: URL publica asignada en el Nginx compartido del servidor.
-
-
-## 3. Build y levantar los contenedores
+## 4. Build y levantar los contenedores
 
 ```bash
-docker compose build
+docker compose build backend
 docker compose up -d
 ```
 
 Esto levanta:
+- `time-qr-db`: Postgres 16 en modo bajo consumo de memoria.
+- `time-qr-backend`: API + Frontend en puerto 8087 con migraciones automaticas.
 
-- `time-qr-db`: Postgres, con las migraciones de `backend/db/migrations`
-  aplicadas automaticamente la primera vez que se crea el volumen.
-- `time-qr-backend`: API + frontend, publicado en `http://IP_DEL_SERVIDOR:8087`.
-
-Ver logs:
-
+Ver logs en tiempo real:
 ```bash
 docker compose logs -f backend
 ```
 
-## 4. Verificar
+## 5. Verificar
 
+En la consola del servidor:
 ```bash
 curl http://localhost:8087/api/time
 ```
 
-Y desde un navegador: `http://IP_DEL_SERVIDOR:8087`.
-
-## Actualizar un deploy existente
-
-```bash
-git pull
-docker compose build backend
-docker compose up -d backend
-```
-
-## Migraciones nuevas despues del primer deploy
-
-`docker-entrypoint-initdb.d` solo corre en la creacion inicial del volumen
-de Postgres. Si se agrega un archivo de migracion nuevo (por ejemplo
-`backend/db/migrations/013_entrada_cancelada.sql`) y la base ya existia,
-aplicarlo a mano:
-
-```bash
-docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-  < backend/db/migrations/013_entrada_cancelada.sql
-```
-
-(repetir por cada archivo nuevo, en orden).
-
-## Datos persistentes
-
-- `time-qr-postgres`: datos de la base.
-- `time-qr-uploads`: imagenes subidas (portadas de eventos, tickets).
-
-Ambos son volumenes nombrados de Docker; sobreviven a `docker compose down`
-(no a `docker compose down -v`).
+Y desde un navegador: `http://149.34.224.89:8087` (o a traves del proxy de la facultad).

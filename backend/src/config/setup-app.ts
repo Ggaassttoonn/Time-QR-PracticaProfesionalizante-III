@@ -78,17 +78,18 @@ function serveFrontend(app: NestExpressApplication): void {
 function resolveCorsOrigin(): boolean | string | string[] | ((origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => void) {
   const raw = process.env.CORS_ORIGIN ?? process.env.FRONTEND_URL;
   if (raw && raw.trim()) {
-    return raw
+    const allowed = raw
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean);
+    return (origin, callback) => {
+      if (!origin || allowed.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    };
   }
-  if (process.env.NODE_ENV === 'production') return false;
-  // En desarrollo permitimos cualquier origen (incluyendo IPs de LAN como
-  // 192.168.x.x) y cualquier puerto, para que el login funcione al acceder
-  // desde otro dispositivo o cuando Vite elige otro puerto.
+  // Si no se configuro un origen explicito, permitimos la peticion para que
+  // funcione en mismo host o con proxies inversos.
   return (origin, callback) => {
-    if (!origin) return callback(null, true);
     return callback(null, true);
   };
 }

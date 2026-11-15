@@ -3,6 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: time-qr-db
     restart: unless-stopped
+    command: postgres -c shared_buffers=64MB -c max_connections=30
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-timeqr}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-timeqr}
@@ -10,6 +11,11 @@ services:
     volumes:
       - time-qr-postgres:/var/lib/postgresql/data
       - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
 
   backend:
     build:
@@ -46,8 +52,12 @@ services:
       - "${APP_PORT:-8087}:3000"
     volumes:
       - time-qr-uploads:/app/backend/uploads
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
 
 volumes:
   time-qr-postgres:
   time-qr-uploads:
-

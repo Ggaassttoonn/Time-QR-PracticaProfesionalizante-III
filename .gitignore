@@ -1,12 +1,9 @@
-#Frontend
+# Frontend & Backend
 node_modules
-dist
 dist-ssr
 *.local
 .DS_Store
 
-# Backend (NestJS)
-dist
 out
 backend-backup-*/
 

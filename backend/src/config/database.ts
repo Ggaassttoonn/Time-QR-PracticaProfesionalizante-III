@@ -1,8 +1,21 @@
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
+export function resolveDatabaseUrl(raw: string): string {
+  // Si esta corriendo dentro de un contenedor Docker donde 'localhost:5433' fallaria,
+  // y existe el entorno de docker-compose, redirigir automaticamente al contenedor 'db:5432'.
+  if (/localhost:5433|127\.0\.0\.1:5433/.test(raw) && process.env.NODE_ENV === 'production') {
+    const user = process.env.POSTGRES_USER || 'timeqr';
+    const pass = process.env.POSTGRES_PASSWORD || 'timeqr';
+    const db = process.env.POSTGRES_DB || 'timeqr';
+    console.warn('[database] DATABASE_URL apuntaba a localhost:5433 dentro de produccion; auto-redirigiendo a postgresql://db:5432/' + db);
+    return `postgresql://${user}:${pass}@db:5432/${db}`;
+  }
+  return raw;
+}
+
 export function createPool(connectionString: string): Pool {
   return new Pool({
-    connectionString,
+    connectionString: resolveDatabaseUrl(connectionString),
     max: 20,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 2000,
