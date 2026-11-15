@@ -108,7 +108,8 @@ function uploadsAuth(req: Request, res: Response, next: NextFunction): void {
       : null;
   const cookies = req.cookies as Record<string, unknown> | undefined;
   const fromCookie = cookies?.token;
-  const token = bearer ?? (typeof fromCookie === 'string' ? fromCookie : null);
+  const fromQuery = typeof req.query?.token === 'string' ? req.query.token : null;
+  const token = bearer ?? (typeof fromCookie === 'string' ? fromCookie : null) ?? fromQuery;
 
   if (!secret || !token) {
     res.status(401).json({ error: 'No autenticado' });

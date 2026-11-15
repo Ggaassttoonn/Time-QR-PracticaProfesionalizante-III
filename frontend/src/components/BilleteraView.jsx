@@ -3,6 +3,7 @@ import jsQR from 'jsqr'
 import AdminNav from './AdminNav'
 import { fetchBilletera, verificarCodigoQr, escanearCodigoQr, cancelarEntrada, cancelarPago } from '../api/client'
 import { openMapModal } from '../utils/mapModalStore'
+import { isVideoUrl } from '../utils/media'
 import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -49,7 +50,18 @@ function TicketCard({ item, onOpen }) {
       aria-label={`${item.brand}: ${item.nombre}`}
     >
       <div className="tk-artwork">
-        <img src={item.imagen || TICKET_ART[item.category]} alt={item.brand} />
+        {item.imagen && isVideoUrl(item.imagen) ? (
+          <video
+            src={item.imagen}
+            autoPlay
+            loop
+            muted
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          <img src={item.imagen || TICKET_ART[item.category]} alt={item.brand} />
+        )}
         {badge && <span className="tk-badge">{badge}</span>}
       </div>
       <div className="tk-body">
@@ -734,7 +746,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
           <>
             {theme && (
               <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
-                {theme.isDark ? 'Modo claro' : 'Modo oscuro'}
+                {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
               </button>
             )}
             <button className="btn-glass" onClick={onLogout} type="button">

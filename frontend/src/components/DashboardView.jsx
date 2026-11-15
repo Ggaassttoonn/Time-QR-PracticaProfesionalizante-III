@@ -8,6 +8,7 @@ import LocationPickerModal from './LocationPickerModal'
 import { SHANE_IMAGES } from './shaneImages'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
+import { isVideoUrl, isGifUrl, isVideoFile, isGifFile } from '../utils/media'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import { listEventos, uploadEventoImagen, uploadEventoTicketImagen, createEvento, deleteEvento, publicarEvento, createEntrada } from '../api/client'
@@ -112,6 +113,8 @@ function CreateEventoModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ nombre: '', direccion: '', lugar: '', fecha_hora: '', entradas_disponibles: '', precio: '', tiene_catering: false, tiene_estacionamiento: false })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
+  const [isVideo, setIsVideo] = useState(false)
+  const [isGif, setIsGif] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState(1)
@@ -127,15 +130,23 @@ function CreateEventoModal({ onClose, onCreated }) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
-
   function onFileSelected(e) {
     const f = e.target.files?.[0]
     if (!f) return
-    if (!f.type.startsWith('image/')) {
-      setError('Solo se permiten imágenes')
+    const isVid = isVideoFile(f)
+    const isG = isGifFile(f)
+    const isImg = f.type.startsWith('image/')
+    if (!isImg && !isVid) {
+      setError('Solo se permiten imágenes, GIF o videos (MP4, WEBM, MOV, etc.)')
+      return
+    }
+    if (f.size > 50 * 1024 * 1024) {
+      setError('El archivo no puede superar los 50 MB')
       return
     }
     setFile(f)
+    setIsVideo(isVid)
+    setIsGif(isG)
     setPreview(URL.createObjectURL(f))
     setZoom(1); setOx(0); setOy(0)
     setError('')
@@ -161,10 +172,17 @@ function CreateEventoModal({ onClose, onCreated }) {
       })
       if (file) {
         try {
-          const framed = await frameImageFile(file, zoom, ox, oy)
-          await uploadEventoImagen(evento.id, framed)
+          let mediaToSend = file
+          if (!isVideo && !isGif && (zoom !== 1 || ox !== 0 || oy !== 0)) {
+            try {
+              mediaToSend = await frameImageFile(file, zoom, ox, oy)
+            } catch {
+              mediaToSend = file
+            }
+          }
+          await uploadEventoImagen(evento.id, mediaToSend)
         } catch {
-          setError('Evento creado, pero la imagen no se pudo subir')
+          setError('Evento creado, pero el archivo multimedia no se pudo subir')
           setBusy(false)
           onCreated()
           return
@@ -192,14 +210,37 @@ function CreateEventoModal({ onClose, onCreated }) {
         <h3 className="event-edit-modal__title">Nuevo evento</h3>
 
         {preview ? (
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
-            <img className="event-edit-modal__preview" src={preview} alt="Vista previa" style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 'var(--radius-md)', marginBottom: '1rem', background: '#000' }}>
+            {isVideo ? (
+              <video
+                className="event-edit-modal__preview"
+                src={preview}
+                autoPlay
+                loop
+                muted
+                playsInline
+                controls
+                style={{ width: '100%', maxHeight: 240, objectFit: 'contain' }}
+              />
+            ) : (
+              <img
+                className="event-edit-modal__preview"
+                src={preview}
+                alt="Vista previa"
+                style={{
+                  transform: isGif ? 'none' : `translate(${ox}%, ${oy}%) scale(${zoom})`,
+                  transformOrigin: 'center',
+                  transition: 'transform 120ms ease',
+                  objectFit: 'contain',
+                }}
+              />
+            )}
           </div>
         ) : (
-          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen, GIF o video</div>
         )}
 
-        {file && (
+        {file && !isVideo && !isGif && (
           <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
             <label style={{ fontSize: 12 }}>Zoom
               <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
@@ -267,8 +308,13 @@ function CreateEventoModal({ onClose, onCreated }) {
         </div>
 
         <label className="event-edit-modal__file-label">
-          Imagen
-          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
+          Foto, GIF o Video del evento
+          <input
+            className="event-edit-modal__file"
+            type="file"
+            accept="image/*,video/*,.gif,.mp4,.webm,.ogg,.mov"
+            onChange={onFileSelected}
+          />
         </label>
         {error && <p className="event-edit-modal__error">{error}</p>}
         <div className="event-edit-modal__actions">
@@ -440,18 +486,37 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     const extractSrcFromImgURL = (imgURL) => imgURL.slice(4, -1).replace(/["']/g, '')
     const extractItemData = (item) => {
       const imgDiv = item.querySelector('.grid__item-image')
+      const videoEl = imgDiv?.querySelector('video')
       const caption = item.querySelector('figcaption')
-      const imgURL = imgDiv.style.backgroundImage
+      const imgURL = imgDiv?.style?.backgroundImage || ''
+      const src = videoEl ? (videoEl.currentSrc || videoEl.src) : (imgURL ? extractSrcFromImgURL(imgURL) : '')
       return {
         imgURL,
-        src: extractSrcFromImgURL(imgURL),
+        src,
         title: caption.querySelector('h3').textContent,
         desc: caption.querySelector('p').textContent,
       }
     }
     const setPanelContent = ({ src, title, desc }) => {
-      panelImg.src = src
-      panelImg.alt = title
+      const isVid = isVideoUrl(src)
+      const panelVideo = panel.querySelector('.panel__video')
+      if (isVid) {
+        if (panelImg) panelImg.style.display = 'none'
+        if (panelVideo) {
+          panelVideo.src = src
+          panelVideo.style.display = 'block'
+        }
+      } else {
+        if (panelVideo) {
+          panelVideo.style.display = 'none'
+          panelVideo.src = ''
+        }
+        if (panelImg) {
+          panelImg.src = src
+          panelImg.alt = title
+          panelImg.style.display = ''
+        }
+      }
       panel.querySelector('h3').textContent = title
       panel.querySelector('p').textContent = desc
       const ticket = panelContent.querySelector('.lolla-ticket')
@@ -621,8 +686,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       Object.assign(config, overrides)
       positionPanelBasedOnClick(item)
       const { imgURL, src, title, desc } = extractItemData(item)
-      const img = new Image()
-      img.onload = () => {
+      const proceed = () => {
         if (cancelled) {
           isAnimating = false
           unlockScroll()
@@ -644,19 +708,31 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         const allItems = root.querySelectorAll('.grid__item')
         const delays = computeStaggerDelays(item, allItems)
         animateGridItems(allItems, item, delays)
-        animateTransition(item.querySelector('.grid__item-image'), panelImg, imgURL)
+        animateTransition(item.querySelector('.grid__item-image'), panel.querySelector('.panel__video') || panelImg, imgURL)
       }
-      img.onerror = () => {
-        isAnimating = false
-        unlockScroll()
+      if (isVideoUrl(src)) {
+        proceed()
+      } else {
+        const img = new Image()
+        img.onload = proceed
+        img.onerror = () => {
+          isAnimating = false
+          unlockScroll()
+        }
+        img.src = src
       }
-      img.src = src
     }
     const resetView = () => {
       if (isAnimating) return
       isAnimating = true
       ticketRequestIdRef.current++
       resetQrBlock()
+      const panelVideo = panel.querySelector('.panel__video')
+      if (panelVideo) {
+        panelVideo.pause()
+        panelVideo.src = ''
+        panelVideo.style.display = 'none'
+      }
       const allItems = root.querySelectorAll('.grid__item')
       const delays = computeStaggerDelays(currentItem, allItems)
       gsap.timeline({
@@ -991,7 +1067,77 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
                 aria-labelledby={`shane-cap-${i}`}
                 data-evento-id={item.id ?? ''}
               >
-                <div className="grid__item-image" style={{ backgroundImage: `url(${item.img})`, cursor: 'pointer' }} onClick={() => openPreview(item)} />
+                <div
+                  className="grid__item-image"
+                  style={{
+                    backgroundImage: isVideoUrl(item.img) ? 'none' : `url(${item.img})`,
+                    cursor: 'pointer',
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                  onClick={() => openPreview(item)}
+                >
+                  {isVideoUrl(item.img) && (
+                    <video
+                      src={item.img}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
+                  {isVideoUrl(item.img) && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        background: 'rgba(0,0,0,0.65)',
+                        color: '#fff',
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: 0.5,
+                        textTransform: 'uppercase',
+                        pointerEvents: 'none',
+                        zIndex: 2,
+                      }}
+                    >
+                      ▶ Video
+                    </span>
+                  )}
+                  {isGifUrl(item.img) && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        background: 'rgba(0,0,0,0.65)',
+                        color: '#fff',
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: 0.5,
+                        textTransform: 'uppercase',
+                        pointerEvents: 'none',
+                        zIndex: 2,
+                      }}
+                    >
+                      GIF
+                    </span>
+                  )}
+                </div>
                 {canEdit && item.id && canManage(item.ownerId) && (
                   <div className="event-item-actions">
                     {item.estado === 'borrador' && (
@@ -1123,6 +1269,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
       </div>
       <figure className="panel" role="img" aria-labelledby="shane-panel-cap">
         <img className="panel__img" alt="" />
+        <video className="panel__video" autoPlay loop muted playsInline style={{ display: 'none', position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <figcaption className="panel__content" id="shane-panel-cap">
           <h3 style={{ display: 'none' }} />
           <p style={{ display: 'none' }} />
@@ -1216,7 +1363,20 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
             </div>
 
             <div className="modal-image-wrapper">
-              <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
+              {isVideoUrl(previewItem.img) ? (
+                <video
+                  src={previewItem.img}
+                  controls
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="modal-image"
+                  style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
+                />
+              ) : (
+                <img src={previewItem.img || 'tu-imagen.jpg'} alt={previewItem.title} className="modal-image" />
+              )}
             </div>
 
             <EventServicesCards

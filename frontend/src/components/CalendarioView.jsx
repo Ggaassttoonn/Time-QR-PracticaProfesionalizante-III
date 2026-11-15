@@ -4,6 +4,7 @@ import CheckoutModal from './CheckoutModal'
 import EventServicesCards from './EventServicesCards'
 import { SHANE_IMAGES } from './shaneImages'
 import { listEventos } from '../api/client'
+import { isVideoUrl } from '../utils/media'
 import { eventoMapsQuery } from '../utils/maps'
 import { openMapModal } from '../utils/mapModalStore'
 import './styles/dashboard.css'
@@ -133,7 +134,7 @@ const DEMO_STACK_TEMPLATES = [
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 
-export default function CalendarioView({ user, onLogout, onNavigate }) {
+export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
   const pathname = window.location.pathname
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
     ...item,
@@ -539,6 +540,11 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
         invertLinks
         actions={
           <>
+            {theme && (
+              <button className="theme-toggle" onClick={theme.toggle} aria-label="Cambiar tema" type="button">
+                {theme.isDark ? '☀️ Claro' : '🌙 Oscuro'}
+              </button>
+            )}
             <button className="btn-glass" onClick={onLogout}>
               Cerrar sesión
             </button>
@@ -777,10 +783,12 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
                     if (evs.length) openPreview(evs)
                   }}
                   style={{
+                    position: 'relative',
+                    overflow: 'hidden',
                     minHeight: 72,
                     borderRadius: 10,
                     border: '1px solid var(--border)',
-                    background: img
+                    background: img && !isVideoUrl(img)
                       ? `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url(${img}) center/cover`
                       : 'var(--panel-bg)',
                     color: img ? '#fff' : 'var(--text)',
@@ -790,7 +798,26 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
                     opacity: cell.inMonth ? 1 : 0.45,
                   }}
                 >
-                  {cell.date.getDate()}
+                  {img && isVideoUrl(img) && (
+                    <video
+                      src={img}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        filter: 'brightness(0.65)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
+                  <span style={{ position: 'relative', zIndex: 1 }}>{cell.date.getDate()}</span>
                 </button>
               )
             })}
@@ -971,7 +998,20 @@ export default function CalendarioView({ user, onLogout, onNavigate }) {
                   </div>
                   <div className="modal-image-wrapper">
                     {item.img ? (
-                      <img src={item.img} alt={item.title} className="modal-image" />
+                      isVideoUrl(item.img) ? (
+                        <video
+                          src={item.img}
+                          controls
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="modal-image"
+                          style={{ width: '100%', maxHeight: '400px', objectFit: 'contain', borderRadius: '12px', background: '#000' }}
+                        />
+                      ) : (
+                        <img src={item.img} alt={item.title} className="modal-image" />
+                      )
                     ) : (
                       <div className="modal-image modal-image--empty">Sin imagen publicada</div>
                     )}

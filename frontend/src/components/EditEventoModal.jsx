@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updateEvento, uploadEventoImagen } from '../api/client'
 import { frameImageFile } from '../utils/frameImage'
+import { isVideoUrl, isGifUrl, isVideoFile, isGifFile } from '../utils/media'
 import LocationPickerModal from './LocationPickerModal'
 
 export default function EditEventoModal({ evento, user, onClose, onSaved }) {
@@ -19,6 +20,8 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
   })
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState(evento?.imagen_url || '')
+  const [isVideo, setIsVideo] = useState(Boolean(evento?.imagen_url && isVideoUrl(evento.imagen_url)))
+  const [isGif, setIsGif] = useState(Boolean(evento?.imagen_url && isGifUrl(evento.imagen_url)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [zoom, setZoom] = useState(1)
@@ -34,15 +37,23 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
     return (e) => setForm((prev) => ({ ...prev, [name]: e.target.checked }))
   }
 
-
   function onFileSelected(e) {
     const f = e.target.files?.[0]
     if (!f) return
-    if (!f.type.startsWith('image/')) {
-      setError('Solo se permiten imagenes')
+    const isVid = isVideoFile(f)
+    const isG = isGifFile(f)
+    const isImg = f.type.startsWith('image/')
+    if (!isImg && !isVid) {
+      setError('Solo se permiten imágenes, GIF o videos (MP4, WEBM, MOV, etc.)')
+      return
+    }
+    if (f.size > 50 * 1024 * 1024) {
+      setError('El archivo no puede superar los 50 MB')
       return
     }
     setFile(f)
+    setIsVideo(isVid)
+    setIsGif(isG)
     setPreview(URL.createObjectURL(f))
     setZoom(1); setOx(0); setOy(0)
     setError('')
@@ -73,10 +84,17 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
       })
       if (file) {
         try {
-          const framed = await frameImageFile(file, zoom, ox, oy)
-          await uploadEventoImagen(evento.id, framed)
+          let mediaToSend = file
+          if (!isVideo && !isGif && (zoom !== 1 || ox !== 0 || oy !== 0)) {
+            try {
+              mediaToSend = await frameImageFile(file, zoom, ox, oy)
+            } catch {
+              mediaToSend = file
+            }
+          }
+          await uploadEventoImagen(evento.id, mediaToSend)
         } catch {
-          setError('Datos guardados, pero la imagen no se pudo subir')
+          setError('Datos guardados, pero el archivo multimedia no se pudo subir')
           setBusy(false)
           onSaved()
           return
@@ -105,13 +123,36 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         <p className="event-edit-modal__name">{evento?.nombre}</p>
 
         {preview ? (
-          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, marginBottom: '1rem' }}>
-            <img className="event-edit-modal__preview" src={preview} alt={evento?.nombre} style={{ transform: `translate(${ox}%, ${oy}%) scale(${zoom})`, transformOrigin: 'center', transition: 'transform 120ms ease', objectFit: 'contain' }} />
+          <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, marginBottom: '1rem', background: '#000' }}>
+            {isVideo ? (
+              <video
+                className="event-edit-modal__preview"
+                src={preview}
+                autoPlay
+                loop
+                muted
+                playsInline
+                controls
+                style={{ width: '100%', maxHeight: 240, objectFit: 'contain' }}
+              />
+            ) : (
+              <img
+                className="event-edit-modal__preview"
+                src={preview}
+                alt={evento?.nombre}
+                style={{
+                  transform: isGif ? 'none' : `translate(${ox}%, ${oy}%) scale(${zoom})`,
+                  transformOrigin: 'center',
+                  transition: 'transform 120ms ease',
+                  objectFit: 'contain',
+                }}
+              />
+            )}
           </div>
         ) : (
-          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen</div>
+          <div className="event-edit-modal__preview event-edit-modal__preview--empty">Sin imagen, GIF o video</div>
         )}
-        {file && (
+        {file && !isVideo && !isGif && (
           <div style={{ display: 'grid', gap: 8, marginBottom: '1rem' }}>
             <label style={{ fontSize: 12 }}>Zoom
               <input type="range" min="0.5" max="3" step="0.01" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '100%' }} />
@@ -197,8 +238,13 @@ export default function EditEventoModal({ evento, user, onClose, onSaved }) {
         )}
 
         <label className="event-edit-modal__file-label">
-          Cambiar imagen de portada
-          <input className="event-edit-modal__file" type="file" accept="image/*" onChange={onFileSelected} />
+          Cambiar foto, GIF o video del evento
+          <input
+            className="event-edit-modal__file"
+            type="file"
+            accept="image/*,video/*,.gif,.mp4,.webm,.ogg,.mov"
+            onChange={onFileSelected}
+          />
         </label>
 
 

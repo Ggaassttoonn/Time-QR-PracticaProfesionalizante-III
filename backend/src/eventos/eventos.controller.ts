@@ -28,10 +28,26 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario, EventoEstado } from '../common/domain.types';
 
 const EVENTO_ESTADOS: EventoEstado[] = ['borrador', 'publicado', 'cancelado'];
-const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_MEDIA_MIMES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+  'image/avif',
+  'video/mp4',
+  'video/webm',
+  'video/ogg',
+  'video/quicktime',
+  'video/x-msvideo',
+  'video/mpeg',
+  'video/3gpp',
+];
 
-function randomImageName(file: Express.Multer.File) {
-  const ext = path.extname(file.originalname).toLowerCase() || '.png';
+function randomMediaName(file: Express.Multer.File) {
+  const ext =
+    path.extname(file.originalname).toLowerCase() ||
+    (file.mimetype.startsWith('video/') ? '.mp4' : '.png');
   return `${Date.now()}-${randomBytes(6).toString('hex')}${ext}`;
 }
 
@@ -105,14 +121,18 @@ export class EventosController {
     FileInterceptor('imagen', {
       storage: diskStorage({
         destination: path.join(process.cwd(), 'uploads'),
-        filename: (_req, file, cb) => cb(null, randomImageName(file)),
+        filename: (_req, file, cb) => cb(null, randomMediaName(file)),
       }),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      limits: { fileSize: 50 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
-        if (!IMAGE_MIMES.includes(file.mimetype)) {
+        const isAllowed =
+          ALLOWED_MEDIA_MIMES.includes(file.mimetype) ||
+          file.mimetype.startsWith('video/') ||
+          file.mimetype.startsWith('image/');
+        if (!isAllowed) {
           return cb(
             new BadRequestException(
-              'Solo se permiten imágenes (JPG, PNG, WEBP, GIF)',
+              'Solo se permiten imágenes (JPG, PNG, WEBP, GIF) o videos (MP4, WEBM, MOV)',
             ),
             false,
           );
@@ -127,7 +147,7 @@ export class EventosController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
-      throw new BadRequestException('Debe enviar un archivo de imagen');
+      throw new BadRequestException('Debe enviar un archivo de imagen, GIF o video');
     }
     const evento = await this.eventosService.updateImagen(
       user,
@@ -143,14 +163,18 @@ export class EventosController {
     FileInterceptor('imagen', {
       storage: diskStorage({
         destination: path.join(process.cwd(), 'uploads'),
-        filename: (_req, file, cb) => cb(null, randomImageName(file)),
+        filename: (_req, file, cb) => cb(null, randomMediaName(file)),
       }),
-      limits: { fileSize: 5 * 1024 * 1024 },
+      limits: { fileSize: 50 * 1024 * 1024 },
       fileFilter: (_req, file, cb) => {
-        if (!IMAGE_MIMES.includes(file.mimetype)) {
+        const isAllowed =
+          ALLOWED_MEDIA_MIMES.includes(file.mimetype) ||
+          file.mimetype.startsWith('video/') ||
+          file.mimetype.startsWith('image/');
+        if (!isAllowed) {
           return cb(
             new BadRequestException(
-              'Solo se permiten imǭgenes (JPG, PNG, WEBP, GIF)',
+              'Solo se permiten imágenes (JPG, PNG, WEBP, GIF) o videos (MP4, WEBM, MOV)',
             ),
             false,
           );
@@ -165,7 +189,7 @@ export class EventosController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
-      throw new BadRequestException('Debe enviar un archivo de imagen');
+      throw new BadRequestException('Debe enviar un archivo de imagen, GIF o video');
     }
     const evento = await this.eventosService.updateTicketImagen(
       user,

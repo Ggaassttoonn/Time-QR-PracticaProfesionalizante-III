@@ -29,9 +29,24 @@ const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
 const EVENTO_ESTADOS = ['borrador', 'publicado', 'cancelado'];
-const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-function randomImageName(file) {
-    const ext = path_1.default.extname(file.originalname).toLowerCase() || '.png';
+const ALLOWED_MEDIA_MIMES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'image/svg+xml',
+    'image/avif',
+    'video/mp4',
+    'video/webm',
+    'video/ogg',
+    'video/quicktime',
+    'video/x-msvideo',
+    'video/mpeg',
+    'video/3gpp',
+];
+function randomMediaName(file) {
+    const ext = path_1.default.extname(file.originalname).toLowerCase() ||
+        (file.mimetype.startsWith('video/') ? '.mp4' : '.png');
     return `${Date.now()}-${(0, crypto_1.randomBytes)(6).toString('hex')}${ext}`;
 }
 let EventosController = class EventosController {
@@ -68,14 +83,14 @@ let EventosController = class EventosController {
     }
     async updateImagen(user, id, file) {
         if (!file) {
-            throw new common_1.BadRequestException('Debe enviar un archivo de imagen');
+            throw new common_1.BadRequestException('Debe enviar un archivo de imagen, GIF o video');
         }
         const evento = await this.eventosService.updateImagen(user, id, `/api/uploads/${file.filename}`);
         return { evento };
     }
     async updateTicketImagen(user, id, file) {
         if (!file) {
-            throw new common_1.BadRequestException('Debe enviar un archivo de imagen');
+            throw new common_1.BadRequestException('Debe enviar un archivo de imagen, GIF o video');
         }
         const evento = await this.eventosService.updateTicketImagen(user, id, `/api/uploads/${file.filename}`);
         return { evento };
@@ -147,12 +162,15 @@ __decorate([
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('imagen', {
         storage: (0, multer_1.diskStorage)({
             destination: path_1.default.join(process.cwd(), 'uploads'),
-            filename: (_req, file, cb) => cb(null, randomImageName(file)),
+            filename: (_req, file, cb) => cb(null, randomMediaName(file)),
         }),
-        limits: { fileSize: 5 * 1024 * 1024 },
+        limits: { fileSize: 50 * 1024 * 1024 },
         fileFilter: (_req, file, cb) => {
-            if (!IMAGE_MIMES.includes(file.mimetype)) {
-                return cb(new common_1.BadRequestException('Solo se permiten imágenes (JPG, PNG, WEBP, GIF)'), false);
+            const isAllowed = ALLOWED_MEDIA_MIMES.includes(file.mimetype) ||
+                file.mimetype.startsWith('video/') ||
+                file.mimetype.startsWith('image/');
+            if (!isAllowed) {
+                return cb(new common_1.BadRequestException('Solo se permiten imágenes (JPG, PNG, WEBP, GIF) o videos (MP4, WEBM, MOV)'), false);
             }
             cb(null, true);
         },
@@ -170,12 +188,15 @@ __decorate([
     (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('imagen', {
         storage: (0, multer_1.diskStorage)({
             destination: path_1.default.join(process.cwd(), 'uploads'),
-            filename: (_req, file, cb) => cb(null, randomImageName(file)),
+            filename: (_req, file, cb) => cb(null, randomMediaName(file)),
         }),
-        limits: { fileSize: 5 * 1024 * 1024 },
+        limits: { fileSize: 50 * 1024 * 1024 },
         fileFilter: (_req, file, cb) => {
-            if (!IMAGE_MIMES.includes(file.mimetype)) {
-                return cb(new common_1.BadRequestException('Solo se permiten imǭgenes (JPG, PNG, WEBP, GIF)'), false);
+            const isAllowed = ALLOWED_MEDIA_MIMES.includes(file.mimetype) ||
+                file.mimetype.startsWith('video/') ||
+                file.mimetype.startsWith('image/');
+            if (!isAllowed) {
+                return cb(new common_1.BadRequestException('Solo se permiten imágenes (JPG, PNG, WEBP, GIF) o videos (MP4, WEBM, MOV)'), false);
             }
             cb(null, true);
         },

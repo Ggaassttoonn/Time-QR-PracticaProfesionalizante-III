@@ -3537,7 +3537,7 @@
 
 /* Páginas internas (sin .dash-lux-nav): colapsan antes porque la barra
    lleva además las acciones de tema y cerrar sesión. */
-@media (max-width: 1340px) {
+@media (max-width: 1200px) {
   .maison-nav--internal .maison-nav-inner {
     grid-template-columns: auto 1fr auto;
     padding: 14px 16px;
