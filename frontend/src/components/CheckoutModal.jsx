@@ -66,7 +66,9 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   const precio = Number(resolvedItem?.precio || 0);
   const esGratuita = Boolean(evento) && !(precio > 0);
   // Los organizadores administran eventos: no compran entradas.
-  const esOrganizador = readSession()?.user?.rol === "organizer";
+  const userRol = readSession()?.user?.rol;
+  const esOrganizador = userRol === "organizer";
+  const esAdmin = userRol === "admin";
   const compraBloqueada = esOrganizador && Boolean(evento) && !esGratuita;
 
   const [busy, setBusy] = useState(false);
@@ -763,6 +765,30 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
               Cerrar
             </button>
           </div>
+        ) : esAdmin ? (
+          <button
+            type="button"
+            onClick={handlePayWithCard}
+            disabled={busy}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              padding: "16px 20px",
+              background: "#2ecc71",
+              color: "#0b1f13",
+              fontWeight: 700,
+              fontSize: 15,
+              borderRadius: 16,
+              border: "none",
+              cursor: busy ? "default" : "pointer",
+              opacity: busy ? 0.6 : 1,
+            }}
+          >
+            {busy ? "Procesando..." : "Obtener sin pagar (Admin)"}
+          </button>
         ) : (
           <>
             {/* Pago con dinero real via Mercado Pago */}

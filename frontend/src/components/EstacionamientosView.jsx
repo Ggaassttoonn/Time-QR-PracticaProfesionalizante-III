@@ -857,6 +857,15 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
               <button type="button" onClick={addZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>+ Lugar</button>
               <button type="button" onClick={removeZona} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>- Lugar</button>
               <button type="button" onClick={ordenarZonas} style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border, #ccc)', background: 'var(--panel-bg, #fff)', cursor: 'pointer' }}>Ordenar</button>
+              {user?.rol === 'admin' && selectedAdminZona && (
+                <button
+                  type="button"
+                  onClick={() => { setRentSpot(selectedAdminZona); setCheckoutOpen(true) }}
+                  style={{ padding: '4px 12px', borderRadius: 8, border: 'none', background: '#2ecc71', color: '#0b1f13', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Obtener lugar gratis
+                </button>
+              )}
             </>
           )}
         </div>
@@ -946,6 +955,26 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
                       background: '#fff',
                     }}
                   />
+                  {user?.rol === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedAdminZona(z.id); setRentSpot(z.id); setCheckoutOpen(true) }}
+                      title={`Obtener ${getZonaNombre(z, idx)} gratis`}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        border: 'none',
+                        background: '#2ecc71',
+                        color: '#0b1f13',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      Obtener
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

@@ -458,14 +458,26 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
                 <p className="catering__price">{formatPrecio(item.precio)}</p>
                 {!item.activo && <span className="catering__off">Inactivo</span>}
                 {canManage && (
-                  <button
-                    type="button"
-                    className="btn-glass"
-                    style={{ marginTop: 8, padding: '4px 10px', fontSize: 12 }}
-                    onClick={(e) => { e.stopPropagation(); if (confirm('Eliminar este producto?')) deleteCatering(item.id).then(() => load()) }}
-                  >
-                    Eliminar
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                    {user?.rol === 'admin' && (
+                      <button
+                        type="button"
+                        className="confirm-btn"
+                        style={{ padding: '4px 10px', fontSize: 12 }}
+                        onClick={(e) => { e.stopPropagation(); setCheckoutItem(item) }}
+                      >
+                        Obtener gratis
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-glass"
+                      style={{ padding: '4px 10px', fontSize: 12 }}
+                      onClick={(e) => { e.stopPropagation(); if (confirm('Eliminar este producto?')) deleteCatering(item.id).then(() => load()) }}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
                 )}
 
               </article>
@@ -512,7 +524,7 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
             <div className="event-edit-modal__actions" style={{ justifyContent: 'center' }}>
               {tieneTicketDe(detailItem.evento_id) ? (
                 <button type="button" className="confirm-btn" onClick={() => { setCheckoutItem(detailItem); setDetailItem(null) }}>
-                  Pagar
+                  {user?.rol === 'admin' ? 'Obtener gratis' : 'Pagar'}
                 </button>
               ) : (
                 <button

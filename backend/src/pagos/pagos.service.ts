@@ -113,6 +113,15 @@ export class PagosService {
       throw new ForbiddenException('El evento no esta publicado');
     }
     const precio = Number(evento.precio);
+    if (isAdmin(user)) {
+      return this.aprobarGratisParaAdmin(
+        user,
+        'evento',
+        evento.id,
+        evento.id,
+        Number.isFinite(precio) && precio > 0 ? precio : 0,
+      );
+    }
     if (!(precio > 0)) {
       throw new BadRequestException(
         'Este evento es gratuito, pedi la entrada directamente',
@@ -505,6 +514,16 @@ export class PagosService {
     precio: number,
     eventoId?: string | null,
   ) {
+    if (isAdmin(user)) {
+      const monto = Number.isFinite(precio) && precio > 0 ? precio : 0;
+      return this.aprobarGratisParaAdmin(
+        user,
+        concepto,
+        referenciaId,
+        eventoId,
+        monto,
+      );
+    }
     if (!(precio > 0)) {
       throw new BadRequestException('Este item es gratuito');
     }
@@ -533,6 +552,42 @@ export class PagosService {
     }
     // delega al flujo generico
     return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
+  }
+
+  /**
+   * Emite acceso aprobado al instante para administradores sin pasar por
+   * Mercado Pago, generando el registro de pago aprobado (y la entrada si
+   * corresponde) para que el QR sea valido en puerta y billetera.
+   */
+  private async aprobarGratisParaAdmin(
+    user: Usuario,
+    concepto: string,
+    referenciaId: string,
+    eventoId: string | null | undefined,
+    precio: number,
+  ) {
+    const pago = await this.pagosRepository.create({
+      concepto,
+      referencia_id: referenciaId,
+      evento_id: eventoId ?? (concepto === 'evento' ? referenciaId : null),
+      usuario_id: user.id,
+      monto: precio,
+    });
+    const mpPayment: MpPayment = {
+      id: `admin-${pago.id}`,
+      status: 'approved',
+      external_reference: pago.id,
+      transaction_amount: precio,
+      currency_id: 'ARS',
+    };
+    await this.finalizar(pago, mpPayment);
+    await this.pagosRepository.setPreference(pago.id, 'admin');
+    return {
+      pagoId: pago.id,
+      preferenceId: 'sandbox',
+      initPoint: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
+      gratis: true,
+    };
   }
 
   /**
