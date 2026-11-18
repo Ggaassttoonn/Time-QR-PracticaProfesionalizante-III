@@ -72,6 +72,9 @@ let PagosService = class PagosService {
             throw new common_1.ForbiddenException('El evento no esta publicado');
         }
         const precio = Number(evento.precio);
+        if ((0, roles_helper_1.isAdmin)(user)) {
+            return this.aprobarGratisParaAdmin(user, 'evento', evento.id, evento.id, Number.isFinite(precio) && precio > 0 ? precio : 0);
+        }
         if (!(precio > 0)) {
             throw new common_1.BadRequestException('Este evento es gratuito, pedi la entrada directamente');
         }
@@ -371,6 +374,10 @@ let PagosService = class PagosService {
         return { ok: true };
     }
     async iniciarPago(user, concepto, referenciaId, titulo, precio, eventoId) {
+        if ((0, roles_helper_1.isAdmin)(user)) {
+            const monto = Number.isFinite(precio) && precio > 0 ? precio : 0;
+            return this.aprobarGratisParaAdmin(user, concepto, referenciaId, eventoId, monto);
+        }
         if (!(precio > 0)) {
             throw new common_1.BadRequestException('Este item es gratuito');
         }
@@ -390,6 +397,30 @@ let PagosService = class PagosService {
             }
         }
         return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
+    }
+    async aprobarGratisParaAdmin(user, concepto, referenciaId, eventoId, precio) {
+        const pago = await this.pagosRepository.create({
+            concepto,
+            referencia_id: referenciaId,
+            evento_id: eventoId ?? (concepto === 'evento' ? referenciaId : null),
+            usuario_id: user.id,
+            monto: precio,
+        });
+        const mpPayment = {
+            id: `admin-${pago.id}`,
+            status: 'approved',
+            external_reference: pago.id,
+            transaction_amount: precio,
+            currency_id: 'ARS',
+        };
+        await this.finalizar(pago, mpPayment);
+        await this.pagosRepository.setPreference(pago.id, 'admin');
+        return {
+            pagoId: pago.id,
+            preferenceId: 'sandbox',
+            initPoint: `${this.frontendUrl}/checkout/success?pagoId=${pago.id}`,
+            gratis: true,
+        };
     }
     async confirmarPendienteAnterior(usuarioId, concepto, referenciaId) {
         if (this.sandboxMode || !this.accessToken)

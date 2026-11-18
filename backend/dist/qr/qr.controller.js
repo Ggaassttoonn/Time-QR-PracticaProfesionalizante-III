@@ -29,6 +29,7 @@ const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 const roles_helper_1 = require("../common/helpers/roles.helper");
 let QrController = class QrController {
     qrService;
@@ -348,7 +349,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, scan_qr_dto_1.ScanQrDto]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, scan_qr_dto_1.ScanQrDto]),
     __metadata("design:returntype", Promise)
 ], QrController.prototype, "escanear", null);
 exports.QrController = QrController = __decorate([

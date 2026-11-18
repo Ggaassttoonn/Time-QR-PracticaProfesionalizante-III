@@ -14,11 +14,16 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CateringRepository = void 0;
 const common_1 = require("@nestjs/common");
+const typeorm_1 = require("@nestjs/typeorm");
 const pg_1 = require("pg");
+const typeorm_2 = require("typeorm");
+const domain_types_1 = require("../common/domain.types");
 let CateringRepository = class CateringRepository {
     pool;
-    constructor(pool) {
+    ormRepo;
+    constructor(pool, ormRepo) {
         this.pool = pool;
+        this.ormRepo = ormRepo;
     }
     async query(text, params) {
         const result = await this.pool.query(text, params);
@@ -39,8 +44,20 @@ let CateringRepository = class CateringRepository {
         return rows[0];
     }
     async findById(id) {
+        if (this.ormRepo) {
+            return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
+        }
         const rows = await this.query('SELECT * FROM catering WHERE id = $1', [id]);
-        return rows[0] ?? null;
+        return rows[0] ? domain_types_1.Catering.fromRow(rows[0]) : null;
+    }
+    async findByIds(ids) {
+        if (ids.length === 0)
+            return [];
+        if (this.ormRepo) {
+            return this.ormRepo.find({ where: { id: (0, typeorm_2.In)(ids) } });
+        }
+        const rows = await this.query('SELECT * FROM catering WHERE id = ANY($1::uuid[])', [ids]);
+        return rows.map((r) => domain_types_1.Catering.fromRow(r));
     }
     async listByEvento(evento_id, includeInactive = false) {
         const rows = await this.query(`SELECT * FROM catering
@@ -129,6 +146,9 @@ exports.CateringRepository = CateringRepository;
 exports.CateringRepository = CateringRepository = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(1, (0, common_1.Optional)()),
+    __param(1, (0, typeorm_1.InjectRepository)(domain_types_1.Catering)),
+    __metadata("design:paramtypes", [pg_1.Pool,
+        typeorm_2.Repository])
 ], CateringRepository);
 //# sourceMappingURL=catering.repository.js.map

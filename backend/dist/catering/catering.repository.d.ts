@@ -1,8 +1,10 @@
 import { Pool } from 'pg';
+import { Repository } from 'typeorm';
 import { Catering, Rol } from '../common/domain.types';
 export declare class CateringRepository {
     private readonly pool;
-    constructor(pool: Pool);
+    private readonly ormRepo?;
+    constructor(pool: Pool, ormRepo?: Repository<Catering> | undefined);
     private query;
     create(evento_id: string, data: {
         categoria: string;
@@ -13,6 +15,7 @@ export declare class CateringRepository {
         imagen_url?: string | null;
     }): Promise<Catering>;
     findById(id: string): Promise<Catering | null>;
+    findByIds(ids: string[]): Promise<Catering[]>;
     listByEvento(evento_id: string, includeInactive?: boolean): Promise<Catering[]>;
     list(filters?: {
         evento_id?: string;

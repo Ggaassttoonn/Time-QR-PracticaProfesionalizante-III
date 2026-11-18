@@ -1,5 +1,6 @@
 import { OnModuleInit } from '@nestjs/common';
 import { Pool } from 'pg';
+import { Repository } from 'typeorm';
 import { Estacionamiento, EstacionamientoEstado, EstacionamientoZona } from '../common/domain.types';
 export type EstacionamientoListFilters = {
     estado?: EstacionamientoEstado;
@@ -8,7 +9,8 @@ export type EstacionamientoListFilters = {
 };
 export declare class EstacionamientosRepository implements OnModuleInit {
     private readonly pool;
-    constructor(pool: Pool);
+    private readonly ormRepo?;
+    constructor(pool: Pool, ormRepo?: Repository<Estacionamiento> | undefined);
     onModuleInit(): Promise<void>;
     private query;
     create(data: {
@@ -22,6 +24,8 @@ export declare class EstacionamientosRepository implements OnModuleInit {
         zonas?: EstacionamientoZona[];
     }): Promise<Estacionamiento>;
     findById(id: string): Promise<Estacionamiento | null>;
+    findByIds(ids: string[]): Promise<Estacionamiento[]>;
+    findByEventoIds(eventoIds: string[]): Promise<Estacionamiento[]>;
     list(filters?: EstacionamientoListFilters): Promise<Estacionamiento[]>;
     update(id: string, data: {
         evento_id?: string;

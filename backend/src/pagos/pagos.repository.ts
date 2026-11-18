@@ -1,11 +1,18 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { Pool, PoolClient, QueryResultRow } from 'pg';
+import { Repository } from 'typeorm';
 import { transaction } from '../config/database';
-import { Pago, PagoEstado } from '../common/domain.types';
+import { Entrada, Evento, Pago, PagoEstado } from '../common/domain.types';
 
 @Injectable()
 export class PagosRepository {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+  constructor(
+    @Inject('DATABASE_POOL') private readonly pool: Pool,
+    @Optional()
+    @InjectRepository(Pago)
+    private readonly ormRepo?: Repository<Pago>,
+  ) {}
 
   private async query<T extends QueryResultRow>(
     text: string,
@@ -101,12 +108,99 @@ export class PagosRepository {
   }
 
   async listAprobadosByUsuario(usuarioId: string): Promise<Pago[]> {
-    return this.query<Pago>(
+    const rows = await this.query<Pago>(
       `SELECT * FROM pagos
        WHERE usuario_id = $1 AND estado = 'aprobado'
        ORDER BY created_at DESC`,
       [usuarioId],
     );
+    return rows.map((r) => Pago.fromRow(r));
+  }
+
+  /**
+   * Carga los pagos aprobados del usuario junto con sus relaciones navegables
+   * (entrada -> evento y evento directo) en una sola consulta combinada via ORM,
+   * evitando consultas N+1 en la billetera.
+   */
+  async listAprobadosByUsuarioConRelaciones(usuarioId: string): Promise<Pago[]> {
+    if (this.ormRepo) {
+      return this.ormRepo
+        .createQueryBuilder('pago')
+        .leftJoinAndSelect('pago.entrada', 'entrada')
+        .leftJoinAndSelect('entrada.evento', 'entradaEvento')
+        .leftJoinAndSelect('pago.evento', 'evento')
+        .where('pago.usuario_id = :usuarioId', { usuarioId })
+        .andWhere('pago.estado = :estado', { estado: 'aprobado' })
+        .orderBy('pago.created_at', 'DESC')
+        .getMany();
+    }
+
+    type JoinedRow = Pago & {
+      e_id: string | null;
+      e_token: string | null;
+      e_evento_id: string | null;
+      e_titular_id: string | null;
+      e_status: Entrada['status'] | null;
+      e_created_at: Date | null;
+      e_expires_at: Date | null;
+      e_used_at: Date | null;
+      ev_id: string | null;
+      ev_nombre: string | null;
+      ev_lugar: string | null;
+      ev_direccion: string | null;
+    };
+
+    const rows = await this.query<JoinedRow>(
+      `SELECT p.*,
+              e.id AS e_id, e.token AS e_token, e.evento_id AS e_evento_id,
+              e.titular_id AS e_titular_id, e.status AS e_status,
+              e.created_at AS e_created_at, e.expires_at AS e_expires_at, e.used_at AS e_used_at,
+              COALESCE(ev_ent.id, ev_pag.id) AS ev_id,
+              COALESCE(ev_ent.nombre, ev_pag.nombre) AS ev_nombre,
+              COALESCE(ev_ent.lugar, ev_pag.lugar) AS ev_lugar,
+              COALESCE(ev_ent.direccion, ev_pag.direccion) AS ev_direccion
+       FROM pagos p
+       LEFT JOIN entradas e ON e.id = p.entrada_id
+       LEFT JOIN eventos ev_ent ON ev_ent.id = e.evento_id
+       LEFT JOIN eventos ev_pag ON ev_pag.id = p.evento_id
+       WHERE p.usuario_id = $1 AND p.estado = 'aprobado'
+       ORDER BY p.created_at DESC`,
+      [usuarioId],
+    );
+
+    return rows.map((row) => {
+      const pago = Pago.fromRow(row);
+      if (row.e_id && row.e_token && row.e_evento_id && row.e_titular_id && row.e_status) {
+        const entrada = Entrada.fromRow({
+          id: row.e_id,
+          token: row.e_token,
+          evento_id: row.e_evento_id,
+          titular_id: row.e_titular_id,
+          status: row.e_status,
+          created_at: row.e_created_at ?? row.created_at,
+          expires_at: row.e_expires_at ?? row.created_at,
+          used_at: row.e_used_at,
+        });
+        if (row.ev_id && row.ev_nombre) {
+          entrada.evento = Evento.fromRow({
+            id: row.ev_id,
+            nombre: row.ev_nombre,
+            lugar: row.ev_lugar ?? '',
+            direccion: row.ev_direccion,
+          });
+        }
+        pago.entrada = entrada;
+      }
+      if (row.ev_id && row.ev_nombre) {
+        pago.evento = Evento.fromRow({
+          id: row.ev_id,
+          nombre: row.ev_nombre,
+          lugar: row.ev_lugar ?? '',
+          direccion: row.ev_direccion,
+        });
+      }
+      return pago;
+    });
   }
 
   async findByEntradaId(entradaId: string): Promise<Pago | null> {

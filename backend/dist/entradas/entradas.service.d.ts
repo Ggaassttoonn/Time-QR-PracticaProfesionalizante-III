@@ -29,6 +29,10 @@ export declare class EntradasService {
         created_at: Date;
         expires_at: Date;
         used_at: Date | null;
+        evento?: import("../common/domain.types").Evento;
+        titular?: Usuario;
+        accesos?: import("../common/domain.types").Acceso[];
+        pagos?: import("../common/domain.types").Pago[];
     }>;
     usar(user: Usuario, token: string): Promise<{
         eventName: string;
@@ -42,6 +46,10 @@ export declare class EntradasService {
         created_at: Date;
         expires_at: Date;
         used_at: Date | null;
+        evento?: import("../common/domain.types").Evento;
+        titular?: Usuario;
+        accesos?: import("../common/domain.types").Acceso[];
+        pagos?: import("../common/domain.types").Pago[];
     }>;
     expirar(user: Usuario, token: string): Promise<{
         eventName: string;
@@ -55,6 +63,10 @@ export declare class EntradasService {
         created_at: Date;
         expires_at: Date;
         used_at: Date | null;
+        evento?: import("../common/domain.types").Evento;
+        titular?: Usuario;
+        accesos?: import("../common/domain.types").Acceso[];
+        pagos?: import("../common/domain.types").Pago[];
     }>;
     generarQr(token: string, origin: string): Promise<{
         entrada: {
@@ -69,6 +81,10 @@ export declare class EntradasService {
             created_at: Date;
             expires_at: Date;
             used_at: Date | null;
+            evento?: import("../common/domain.types").Evento;
+            titular?: Usuario;
+            accesos?: import("../common/domain.types").Acceso[];
+            pagos?: import("../common/domain.types").Pago[];
         };
         token: string;
         status: EntradaStatus;

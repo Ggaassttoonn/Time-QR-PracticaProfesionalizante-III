@@ -28,6 +28,7 @@ const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 const EVENTO_ESTADOS = ['borrador', 'publicado', 'cancelado'];
 const ALLOWED_MEDIA_MIMES = [
     'image/jpeg',
@@ -106,7 +107,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Query)('estado')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "list", null);
 __decorate([
@@ -115,7 +116,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, create_evento_dto_1.CreateEventoDto]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, create_evento_dto_1.CreateEventoDto]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "create", null);
 __decorate([
@@ -123,7 +124,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "getById", null);
 __decorate([
@@ -133,7 +134,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, update_evento_dto_1.UpdateEventoDto]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, update_evento_dto_1.UpdateEventoDto]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "update", null);
 __decorate([
@@ -143,7 +144,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "publicar", null);
 __decorate([
@@ -153,7 +154,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "cancelar", null);
 __decorate([
@@ -179,7 +180,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, Object]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "updateImagen", null);
 __decorate([
@@ -205,7 +206,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, Object]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "updateTicketImagen", null);
 __decorate([
@@ -214,7 +215,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], EventosController.prototype, "remove", null);
 exports.EventosController = EventosController = __decorate([

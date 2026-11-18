@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import useAuth from './hooks/useAuth'
-import { AUTH_EXPIRED_EVENT, fetchMe, saveSession } from './api/client'
+import { AUTH_EXPIRED_EVENT } from './api/client'
 import useTheme from './hooks/useTheme'
 import LoginView from './components/LoginView'
 import DashboardView from './components/DashboardView'
@@ -9,7 +9,6 @@ import CateringView from './components/CateringView'
 import BilleteraView from './components/BilleteraView'
 import EstacionamientosView from './components/EstacionamientosView'
 import CalendarioView from './components/CalendarioView'
-import DashboardPrub from './components/Dashboard.prub.jsx'
 import EntranceView from './components/EntranceView'
 import CheckoutResultView from './components/CheckoutResultView'
 import QrApproveView from './components/QrApproveView'
@@ -49,7 +48,6 @@ function getRoute() {
   if (window.location.pathname === '/estacionamientos') return { name: 'estacionamientos' }
   if (window.location.pathname === '/calendario') return { name: 'calendario' }
   if (window.location.pathname === '/usuarios') return { name: 'usuarios' }
-  if (window.location.pathname === '/prub') return { name: 'prub' }
   return { name: 'login' }
 }
 
@@ -78,39 +76,19 @@ function App() {
     navigate('/')
   }
 
-  // Restaurar sesion al montar o procesar retorno de OAuth de Google
-  const { refreshSession, acceptSession, setFormError } = auth
+  // Restaurar sesion al montar mediante cookie httpOnly (incluye retorno de OAuth de Google)
+  const { refreshSession, setFormError } = auth
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const googleToken = params.get('google_token')
-    const googleRefreshToken = params.get('google_refresh_token')
     const googleError = params.get('google_error')
 
     if (googleError) {
       setFormError(googleError)
       window.history.replaceState(null, '', window.location.pathname)
-      refreshSession()
-      return
-    }
-
-    if (googleToken) {
-      saveSession(googleToken, null, googleRefreshToken)
-      fetchMe()
-        .then((data) => {
-          acceptSession(googleToken, data.user, googleRefreshToken)
-          window.history.replaceState(null, '', '/dashboard')
-          forceRender((n) => n + 1)
-        })
-        .catch(() => {
-          setFormError('No se pudo completar el inicio de sesión con Google.')
-          window.history.replaceState(null, '', '/')
-          forceRender((n) => n + 1)
-        })
-      return
     }
 
     refreshSession()
-  }, [refreshSession, acceptSession, setFormError])
+  }, [refreshSession, setFormError])
 
   // El token del JWT vence (por defecto a la hora): si el backend responde
   // 401, cerramos la sesion local y volvemos al login con un mensaje claro,
@@ -185,8 +163,6 @@ function App() {
     } else {
       view = <UsuariosView user={auth.user} onLogout={handleLogout} theme={theme} onNavigate={navigate} />
     }
-  } else if (route.name === 'prub') {
-    view = <DashboardPrub theme={theme} />
   } else {
     view = (
       <LoginView

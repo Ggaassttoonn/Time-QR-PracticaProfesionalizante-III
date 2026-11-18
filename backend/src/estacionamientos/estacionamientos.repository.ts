@@ -1,5 +1,7 @@
-import { Injectable, Inject, OnModuleInit } from '@nestjs/common';
+import { Injectable, Inject, OnModuleInit, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { Pool, QueryResultRow } from 'pg';
+import { In, Repository } from 'typeorm';
 import {
   Estacionamiento,
   EstacionamientoEstado,
@@ -14,7 +16,12 @@ export type EstacionamientoListFilters = {
 
 @Injectable()
 export class EstacionamientosRepository implements OnModuleInit {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+  constructor(
+    @Inject('DATABASE_POOL') private readonly pool: Pool,
+    @Optional()
+    @InjectRepository(Estacionamiento)
+    private readonly ormRepo?: Repository<Estacionamiento>,
+  ) {}
 
   async onModuleInit() {
     try {
@@ -80,11 +87,38 @@ export class EstacionamientosRepository implements OnModuleInit {
   }
 
   async findById(id: string): Promise<Estacionamiento | null> {
+    if (this.ormRepo) {
+      return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
+    }
     const rows = await this.query<Estacionamiento>(
       'SELECT * FROM estacionamientos WHERE id = $1',
       [id],
     );
-    return rows[0] ?? null;
+    return rows[0] ? Estacionamiento.fromRow(rows[0]) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<Estacionamiento[]> {
+    if (ids.length === 0) return [];
+    if (this.ormRepo) {
+      return this.ormRepo.find({ where: { id: In(ids) } });
+    }
+    const rows = await this.query<Estacionamiento>(
+      'SELECT * FROM estacionamientos WHERE id = ANY($1::uuid[])',
+      [ids],
+    );
+    return rows.map((r) => Estacionamiento.fromRow(r));
+  }
+
+  async findByEventoIds(eventoIds: string[]): Promise<Estacionamiento[]> {
+    if (eventoIds.length === 0) return [];
+    if (this.ormRepo) {
+      return this.ormRepo.find({ where: { evento_id: In(eventoIds) } });
+    }
+    const rows = await this.query<Estacionamiento>(
+      'SELECT * FROM estacionamientos WHERE evento_id = ANY($1::uuid[])',
+      [eventoIds],
+    );
+    return rows.map((r) => Estacionamiento.fromRow(r));
   }
 
   async list(

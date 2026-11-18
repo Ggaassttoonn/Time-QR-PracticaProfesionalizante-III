@@ -41,9 +41,9 @@ export class QrLoginRepository {
         `UPDATE sesiones_qr SET status = 'expired' WHERE id = $1`,
         [id],
       );
-      return { ...session, status: 'expired' };
+      return SesionQr.fromRow({ ...session, status: 'expired' });
     }
-    return session;
+    return SesionQr.fromRow(session);
   }
 
   async approve(

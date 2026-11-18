@@ -1,0 +1,32 @@
+import { UsuarioEntity } from './usuario.entity';
+import { EventoEntity } from './evento.entity';
+import { EntradaEntity } from './entrada.entity';
+import { PagoEntity } from './pago.entity';
+import { CateringEntity } from './catering.entity';
+import { EstacionamientoEntity } from './estacionamiento.entity';
+import { AccesoEntity } from './acceso.entity';
+import { SesionQrEntity } from './sesion-qr.entity';
+
+export {
+  UsuarioEntity,
+  EventoEntity,
+  EntradaEntity,
+  PagoEntity,
+  CateringEntity,
+  EstacionamientoEntity,
+  AccesoEntity,
+  SesionQrEntity,
+};
+
+export * from './types';
+
+export const ALL_ENTITIES = [
+  UsuarioEntity,
+  EventoEntity,
+  EntradaEntity,
+  PagoEntity,
+  CateringEntity,
+  EstacionamientoEntity,
+  AccesoEntity,
+  SesionQrEntity,
+];

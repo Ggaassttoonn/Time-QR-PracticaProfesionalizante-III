@@ -7,6 +7,11 @@ export declare class PagosController {
         pagoId: string;
         preferenceId: string;
         initPoint: string;
+        gratis: boolean;
+    } | {
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
         monto?: undefined;
         publicKey?: undefined;
     } | {
@@ -62,6 +67,10 @@ export declare class PagosController {
             created_at: Date;
             expires_at: Date;
             used_at: Date | null;
+            evento?: import("../common/domain.types").Evento;
+            titular?: Usuario;
+            accesos?: import("../common/domain.types").Acceso[];
+            pagos?: import("../common/domain.types").Pago[];
         };
         pago: import("../common/domain.types").Pago | null;
         reembolsoMpPendiente: boolean;
@@ -77,6 +86,10 @@ export declare class PagosController {
             created_at: Date;
             expires_at: Date;
             used_at: Date | null;
+            evento?: import("../common/domain.types").Evento;
+            titular?: Usuario;
+            accesos?: import("../common/domain.types").Acceso[];
+            pagos?: import("../common/domain.types").Pago[];
         };
         pago: import("../common/domain.types").Pago | null;
         reembolsoMpPendiente: boolean;

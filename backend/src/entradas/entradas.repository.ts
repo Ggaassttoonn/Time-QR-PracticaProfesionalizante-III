@@ -1,11 +1,18 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { Pool, PoolClient, QueryResultRow } from 'pg';
-import { Entrada, EntradaStatus } from '../common/domain.types';
+import { Repository } from 'typeorm';
+import { Entrada, EntradaStatus, Evento } from '../common/domain.types';
 import { transaction } from '../config/database';
 
 @Injectable()
 export class EntradasRepository {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+  constructor(
+    @Inject('DATABASE_POOL') private readonly pool: Pool,
+    @Optional()
+    @InjectRepository(Entrada)
+    private readonly ormRepo?: Repository<Entrada>,
+  ) {}
 
   private async query<T extends QueryResultRow>(
     text: string,
@@ -121,7 +128,55 @@ export class EntradasRepository {
       `SELECT * FROM entradas ${whereClause} ORDER BY created_at DESC`,
       values,
     );
-    return rows;
+    return rows.map((r) => Entrada.fromRow(r));
+  }
+
+  /**
+   * Lista las entradas del titular cargando su relacion `evento` en una sola
+   * consulta combinada (sin N+1).
+   */
+  async listConEventoByTitular(titularId: string): Promise<Entrada[]> {
+    if (this.ormRepo) {
+      return this.ormRepo
+        .createQueryBuilder('entrada')
+        .leftJoinAndSelect('entrada.evento', 'evento')
+        .where('entrada.titular_id = :titularId', { titularId })
+        .orderBy('entrada.created_at', 'DESC')
+        .getMany();
+    }
+
+    type JoinedRow = Entrada & {
+      ev_id: string | null;
+      ev_nombre: string | null;
+      ev_lugar: string | null;
+      ev_direccion: string | null;
+    };
+
+    const rows = await this.query<JoinedRow>(
+      `SELECT e.*,
+              ev.id AS ev_id,
+              ev.nombre AS ev_nombre,
+              ev.lugar AS ev_lugar,
+              ev.direccion AS ev_direccion
+       FROM entradas e
+       LEFT JOIN eventos ev ON ev.id = e.evento_id
+       WHERE e.titular_id = $1
+       ORDER BY e.created_at DESC`,
+      [titularId],
+    );
+
+    return rows.map((row) => {
+      const entrada = Entrada.fromRow(row);
+      if (row.ev_id && row.ev_nombre) {
+        entrada.evento = Evento.fromRow({
+          id: row.ev_id,
+          nombre: row.ev_nombre,
+          lugar: row.ev_lugar ?? '',
+          direccion: row.ev_direccion,
+        });
+      }
+      return entrada;
+    });
   }
 
   async countByEvento(evento_id: string): Promise<{

@@ -1,18 +1,19 @@
 # Stack tecnológico
 
-> Sprint 2 — Anteproyecto (II) · Time QR.
-> Elección libre del dispositivo. Cada pieza se justifica y se ata a un aprendizaje de la carrera.
+> Time QR — Stack real implementado en el repositorio.
 
 ## Backend
 
 | Componente | Tecnología | Versión |
 |---|---|---|
-| Framework / lenguaje | Next.js (Route Handlers) + TypeScript | 16.3.4 / ~5 |
+| Framework / lenguaje | NestJS + TypeScript | ^11.0.1 / ^5.7.3 |
 | Runtime | Node.js | ≥ 18.18 |
-| Base de datos | PostgreSQL (objetivo S3; hoy `_store.ts` en memoria) | 16 |
-| ORM / acceso a datos | Capa de datos en Route Handlers (S3) | — |
-| Auth | JWT Bearer (S3; hoy login demo) | — |
-| Linter | ESLint (`eslint-config-next`) | ^9 |
+| Base de datos | PostgreSQL | 16 |
+| ORM / acceso a datos | TypeORM (`@nestjs/typeorm`) + `pg` (patrón Repository + entidades con comportamiento y relaciones navegables) | ^0.3.20 / ^8.14.0 |
+| Auth | Passport + JWT (`passport-jwt`, `jsonwebtoken`, `bcryptjs`) en cookies `httpOnly` (`token` y `refresh_token`) + Google OAuth 2.0 | ^0.7.0 / ^9.0.2 |
+| Validación | `class-validator` + `class-transformer` (`ValidationPipe`) | ^0.14.1 |
+| Linter | ESLint (`typescript-eslint`) + Prettier | ^9.18.0 |
+| Tests | Jest + Supertest + `@nestjs/testing` | ^29.7.0 / ^7.0.0 |
 
 ## Frontend
 
@@ -21,7 +22,7 @@
 | Framework | React + Vite | React 19.2.8 / Vite 8 |
 | Lenguaje | JavaScript (JSX) | — |
 | CSS | CSS propio (`src/components/styles/`) | — |
-| QR | `qrcode` | ^1.5.4 |
+| QR / Mapas | `qrcode`, `jsqr`, `leaflet` | ^1.5.4 / ^1.4.0 / ^1.9.4 |
 | Animación / scroll | GSAP, Lenis, imagesloaded | ^3.15 / ^1.3 / ^5 |
 | Linter | oxlint | ^1.79 |
 
@@ -29,33 +30,31 @@
 
 | Herramienta | Uso |
 |---|---|
-| Git + GitHub | Control de versiones, issues, milestones, Projects, Discussions |
+| Git + GitHub | Control de versiones, issues, milestones, Projects |
 | npm workspaces + concurrently | Monorepo: `frontend/` + `backend/` |
 | Vite proxy | `/api` → `http://localhost:3000` en desarrollo |
-| Pruebas | Suite automatizada (S4–S6; comando único, cobertura ≥ 60 % en auth/entradas/validación) |
-| GitHub Actions | CI (pendiente, S6) |
-| Docker Compose | Despliegue en servidor del docente (pendiente, S6) |
+| Pruebas | Suite automatizada Jest + Supertest (`npm test -w backend`) |
+| Docker Compose | Despliegue multi-servicio (`db` PostgreSQL 16 + `backend` NestJS + `frontend` compilado) |
 
 ## Requisitos del entorno de desarrollo
 
 - Node.js ≥ 18.18
 - npm ≥ 9
 - Git
+- PostgreSQL 16 (local o vía `docker-compose up -d db`)
 - Navegador actual (Chrome, Edge, Firefox o Safari)
-- PostgreSQL 16 a partir del Sprint 3 (en S1–S2 no hace falta: persistencia en memoria)
 
 ## Justificación
 
 | Elección | Por qué | Qué evidencia de la carrera |
 |---|---|---|
-| **React + Vite** | SPA rápida para login, panel y `/entrada/:token`. Hot reload y proxy `/api` evitan CORS. | Interfaces, componentes, consumo de API. |
-| **CSS propio** | Control total del look (tema claro/oscuro, glass). Sin acoplar un kit que el docente no pide. | Maquetado y usabilidad (RNF-07, RNF-08). |
-| **`qrcode`** | Genera el QR de la URL de la entrada en el cliente (RF-15). | Integración de librería sobre un contrato propio. |
-| **Next.js Route Handlers + TypeScript** | API REST tipada, un solo runtime Node, fácil de dockerizar. Modo estricto → RNF-11. | Arquitectura por capas, API propia, POO/tipos. |
-| **PostgreSQL** | Dominio relacional: aforo, FK, estados, auditoría. ADR-002. | Modelo de datos, integridad, SQL. |
-| **JWT + roles en servidor** | Separación de responsabilidades (RF-07); la UI no es la seguridad (RNF-04). | Autenticación y autorización. |
+| **React + Vite** | SPA rápida para login, panel, billetera y `/entrada/:token`. Hot reload y proxy `/api` evitan CORS. | Interfaces, componentes, hooks propios, consumo de API. |
+| **CSS propio** | Control total del look (tema claro/oscuro, glass). | Maquetado y usabilidad (RNF-07, RNF-08). |
+| **`qrcode` / `jsqr`** | Generación y lectura de QR en cliente y servidor (RF-15). | Integración de librerías sobre contrato propio. |
+| **NestJS + TypeScript** | Arquitectura modular estricta (14 módulos), inyección de dependencias nativa, Guards, Pipes y Estrategias. | POO, patrones Repository y Strategy, API REST. |
+| **TypeORM + PostgreSQL** | Entidades de dominio ricas con comportamiento propio y relaciones navegables (`@ManyToOne`, `@OneToMany`), más integridad referencial y transacciones `FOR UPDATE`. | ORM, modelo relacional, consultas sin N+1, SQL. |
+| **JWT en cookies `httpOnly` + roles** | Sesión protegida contra XSS (sin tokens en `localStorage`, body JSON ni URLs); autorización por rol en servidor (RF-07, RNF-04). | Autenticación, autorización y seguridad web. |
 | **npm workspaces** | Un repo, un `npm run dev` (ADR-001). | Gestión de proyecto y control de versiones. |
-| **GitHub (issues, milestones, Projects)** | Obligatorio en el dispositivo: tablero Scrum. | Metodologías ágiles. |
-| **Docker + Actions (S6)** | Un comando en el servidor del docente; evidencia de CI. | Despliegue e integración continua. |
+| **Docker Compose** | Un comando para levantar base de datos y aplicación en el servidor del docente. | Despliegue e integración continua. |
 
 Detalle de modelo, API y ADR: `modelo-de-datos.md`, `diseno-api.md`, `decisiones.md`.

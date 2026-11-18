@@ -1,0 +1,93 @@
+/// <reference types="jest" />
+import {
+  Entrada,
+  Estacionamiento,
+  Evento,
+  Pago,
+  Usuario,
+} from '../../common/domain.types';
+
+describe('Entidades de dominio (POO y relaciones)', () => {
+  it('Usuario encapsula permisos por rol y proyeccion publica', () => {
+    const admin = Usuario.fromRow({
+      id: 'u-admin',
+      email: 'admin@timeqr.app',
+      nombre: 'Admin',
+      rol: 'admin',
+      activo: true,
+    });
+    const org = Usuario.fromRow({
+      id: 'u-org',
+      email: 'org@timeqr.app',
+      nombre: 'Org',
+      rol: 'organizer',
+      activo: true,
+    });
+
+    expect(admin.esAdmin()).toBe(true);
+    expect(admin.puedeGestionarEvento('otro-id')).toBe(true);
+    expect(org.puedeGestionarEvento('u-org')).toBe(true);
+    expect(org.puedeGestionarEvento('otro-id')).toBe(false);
+    expect(org.puedeComprarEntradas()).toBe(false);
+    expect(org.toPublico()).toEqual({
+      id: 'u-org',
+      email: 'org@timeqr.app',
+      name: 'Org',
+      rol: 'organizer',
+    });
+  });
+
+  it('Evento encapsula publicacion, cupo, gratuidad y visibilidad', () => {
+    const org = Usuario.fromRow({ id: 'u-org', rol: 'organizer', activo: true });
+    const otro = Usuario.fromRow({ id: 'u-part', rol: 'participant', activo: true });
+
+    const evento = Evento.fromRow({
+      id: 'ev-1',
+      organizador_id: 'u-org',
+      estado: 'borrador',
+      entradas_disponibles: 10,
+      precio: 0,
+    });
+
+    expect(evento.estaPublicado()).toBe(false);
+    expect(evento.esGratuito()).toBe(true);
+    expect(evento.tieneCupo()).toBe(true);
+    expect(evento.puedeEmitirEntradas()).toBe(false);
+    expect(evento.esVisiblePara(org)).toBe(true);
+    expect(evento.esVisiblePara(otro)).toBe(false);
+  });
+
+  it('Entrada y Pago navegan relaciones y validan estado para billetera', () => {
+    const evento = Evento.fromRow({ id: 'ev-1', nombre: 'Festival' });
+    const entrada = Entrada.fromRow({
+      id: 'en-1',
+      status: 'valida',
+      expires_at: new Date('2030-01-01T00:00:00Z'),
+      evento,
+    });
+    const pago = Pago.fromRow({
+      id: 'p-1',
+      estado: 'aprobado',
+      monto: '1250.50',
+      usado_at: null,
+      entrada,
+      evento,
+    });
+
+    expect(entrada.estaVigente(new Date('2026-01-01T00:00:00Z'))).toBe(true);
+    expect(entrada.esMostrableEnBilletera()).toBe(true);
+    expect(pago.esConsumoDisponibleEnBilletera()).toBe(true);
+    expect(pago.getMontoNumerico()).toBe(1250.5);
+    expect(pago.entrada?.evento?.nombre).toBe('Festival');
+  });
+
+  it('Estacionamiento calcula lugares disponibles', () => {
+    const est = Estacionamiento.fromRow({
+      capacidad: 50,
+      ocupados: 50,
+      estado: 'disponible',
+    });
+    expect(est.lugaresDisponibles()).toBe(0);
+    expect(est.estaDisponible()).toBe(false);
+  });
+});

@@ -13,7 +13,7 @@ Este documento es el anteproyecto. El detalle vive en `docs/`; acá va la sínte
 |---|---|
 | Título | Time QR — control de acceso a eventos con entradas QR |
 | Problema | Ingreso con papel/listas: filas, fraude, sin datos de asistencia |
-| Stack | React + Vite (frontend) · Next.js + TypeScript (API) · PostgreSQL (S3) |
+| Stack | React + Vite (frontend) · NestJS + TypeScript + TypeORM (API) · PostgreSQL |
 | Repo | https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III |
 
 ## 2. Fundamentación
@@ -60,7 +60,7 @@ Detalle: `diseno-interfaz.md`.
 
 ## 8. Stack
 
-React 19 + Vite 8 + CSS propio + `qrcode`. Next.js 16 Route Handlers + TypeScript. PostgreSQL 16 en S3. GitHub para Scrum. Docker y Actions en S6.
+React 19 + Vite 8 + CSS propio + `qrcode`. NestJS 11 + TypeScript + TypeORM. PostgreSQL 16. GitHub para Scrum. Docker Compose para despliegue.
 
 Detalle: `stack.md` · ADR: `decisiones.md`.
 

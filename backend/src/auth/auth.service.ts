@@ -125,7 +125,9 @@ export class AuthService {
     // aunque el repositorio ya filtre por activo (defensa en profundidad).
     if (
       !user ||
-      user.activo === false ||
+      !(typeof user.estaActivo === 'function'
+        ? user.estaActivo()
+        : user.activo !== false) ||
       !(await this.comparePassword(password, user.password_hash))
     ) {
       this.registrarIntento(this.fallosLogin, clave);
@@ -169,7 +171,12 @@ export class AuthService {
     }
 
     const user = await this.usersRepository.findById(registro.usuario_id);
-    if (!user || user.activo === false) {
+    if (
+      !user ||
+      !(typeof user.estaActivo === 'function'
+        ? user.estaActivo()
+        : user.activo !== false)
+    ) {
       await this.refreshTokenRepository.revokeByHash(tokenHash);
       throw new UnauthorizedException('Refresh token invalido o expirado');
     }

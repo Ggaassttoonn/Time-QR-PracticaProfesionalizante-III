@@ -35,6 +35,11 @@ export declare class CateringController {
         pagoId: string;
         preferenceId: string;
         initPoint: string;
+        gratis: boolean;
+    } | {
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
         monto?: undefined;
         publicKey?: undefined;
     } | {

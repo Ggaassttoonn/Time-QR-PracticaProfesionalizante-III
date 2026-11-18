@@ -1,0 +1,32 @@
+import type { PagoEstado } from './types';
+import { UsuarioEntity } from './usuario.entity';
+import { EventoEntity } from './evento.entity';
+import { EntradaEntity } from './entrada.entity';
+export declare class PagoEntity {
+    id: string;
+    concepto: string;
+    referencia_id: string | null;
+    evento_id: string | null;
+    usuario_id: string;
+    entrada_id: string | null;
+    monto: string | number;
+    estado: PagoEstado;
+    mp_preference_id: string | null;
+    mp_payment_id: string | null;
+    mp_refund_id: string | null;
+    reembolsado_at: Date | null;
+    detalle: string | null;
+    usado_at: Date | null;
+    created_at: Date;
+    updated_at: Date;
+    usuario?: UsuarioEntity;
+    evento?: EventoEntity | null;
+    entrada?: EntradaEntity | null;
+    static fromRow(row: Partial<PagoEntity>): PagoEntity;
+    estaAprobado(): boolean;
+    estaPendiente(): boolean;
+    fueUsado(): boolean;
+    getMontoNumerico(): number;
+    perteneceA(usuarioId: string): boolean;
+    esConsumoDisponibleEnBilletera(): boolean;
+}

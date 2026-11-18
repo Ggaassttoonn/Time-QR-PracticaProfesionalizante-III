@@ -20,6 +20,7 @@ const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 const ROLES_VALIDOS = ['admin', 'organizer', 'staff', 'participant'];
 let UsersController = class UsersController {
     usersService;
@@ -52,7 +53,8 @@ __decorate([
     __param(1, (0, common_1.Body)()),
     __param(2, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, update_rol_dto_1.UpdateRolDto, Object]),
+    __metadata("design:paramtypes", [String, update_rol_dto_1.UpdateRolDto,
+        domain_types_1.Usuario]),
     __metadata("design:returntype", Promise)
 ], UsersController.prototype, "updateRol", null);
 exports.UsersController = UsersController = __decorate([

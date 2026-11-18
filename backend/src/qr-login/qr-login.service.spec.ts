@@ -12,7 +12,7 @@ const SESSION_TOKEN = 'token-sesion';
 const USUARIO_ID = 'u1111111-0000-0000-0000-000000000001';
 
 function buildUsuario(): Usuario {
-  return {
+  return Usuario.fromRow({
     id: USUARIO_ID,
     email: 'ana@example.com',
     password_hash: 'hash',
@@ -21,7 +21,7 @@ function buildUsuario(): Usuario {
     activo: true,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
-  };
+  });
 }
 
 function buildSesion(overrides: Record<string, unknown> = {}) {

@@ -1,9 +1,7 @@
 # Modelo de datos
 
-> Sprint 2 — Anteproyecto (II) · Time QR.
-> DER normalizado (3FN) y diccionario de datos derivados de los RF de `requerimientos.md`.
-> Persistencia objetivo: **PostgreSQL**. Hoy el backend usa almacenamiento en memoria
-> (`backend/app/api/**/_store.ts`); este modelo es el contrato para el Sprint 3.
+> Time QR · DER normalizado (3FN), entidades TypeORM y diccionario de datos.
+> Persistencia real: **PostgreSQL 16** con migraciones SQL en `backend/db/migrations/` y capa ORM con **TypeORM** en `backend/src/database/entities/`.
 
 ## Convenciones
 

@@ -1,14 +1,13 @@
 # Instalación y despliegue
 
-> Entrega 1 (Sprint 2): procedimiento de **desarrollo local**.
-> El empaquetado Docker y el despliegue en el servidor del docente se cierran en el Sprint 6 (RNF-14).
+> Procedimiento de desarrollo local y despliegue con Docker Compose para Time QR.
 
 ## Requisitos
 
 - Node.js ≥ 18.18
 - npm ≥ 9
 - Git
-- (Desde S3) PostgreSQL 16
+- PostgreSQL 16 (local o mediante Docker)
 
 ## Instalación (desarrollo)
 
@@ -16,13 +15,32 @@
 git clone https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III.git
 cd Time-QR-PracticaProfesionalizante-III
 npm install
+```
+
+Copiar variables de entorno:
+
+```bash
+cp .env.example .env.local
+cp .env.example backend/.env.local
+```
+
+Levantar PostgreSQL y aplicar migraciones:
+
+```bash
+docker-compose up -d db
+npm run db:migrate -w backend
+```
+
+Levantar ambos servidores:
+
+```bash
 npm run dev
 ```
 
 | App | URL |
 |---|---|
 | Frontend (Vite) | http://localhost:5173 |
-| Backend (Next.js) | http://localhost:3000 |
+| Backend (NestJS) | http://localhost:3000 |
 | Diagnóstico | http://localhost:3000/api/time |
 
 El frontend llama al backend por `/api` (proxy de Vite). No hace falta configurar CORS en local.
@@ -36,38 +54,36 @@ npm run dev:backend
 
 ## Variables de entorno
 
-Hoy no hay secretos: el login es de demostración (`password = timeqr`) y los datos viven en memoria.
-
-A partir de S3 (ADR-002 / RNF-15):
+Nunca se commitean secretos. Plantilla: `.env.example`.
 
 | Variable | Uso |
 |---|---|
-| `DATABASE_URL` | Conexión PostgreSQL |
-| `JWT_SECRET` | Firma de tokens |
-| `PORT` | Puerto del backend (default 3000) |
+| `DATABASE_URL` | Conexión PostgreSQL (`postgresql://timeqr:timeqr@localhost:5433/timeqr`) |
+| `JWT_SECRET` | Firma de tokens JWT |
+| `JWT_EXPIRES_IN` | Duración del access token (ej. `60m`) |
+| `PORT` | Puerto del backend NestJS (default `3000`) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | OAuth 2.0 con Google (opcional) |
+| `MP_MODE` / `MP_ACCESS_TOKEN` / `MP_PUBLIC_KEY` | Integración Mercado Pago (`sandbox` por defecto) |
 
-Nunca se commitean secretos. Plantilla: `.env.example` (S3).
+## Usuarios de prueba por rol (seed `002_seed.sql`)
 
-## Usuarios de prueba por rol
+| Rol | Email | Contraseña de desarrollo |
+|---|---|---|
+| admin | `admin@timeqr.app` | `admin123` |
+| organizer | `organizer@timeqr.app` | `organizer123` |
+| staff | `staff@timeqr.app` | `staff123` |
+| participant | `participant@timeqr.app` | `participant123` |
 
-Hasta S3 el login no distingue roles. Semilla prevista:
+## Despliegue (Docker)
 
-| Rol | Email (propuesto) |
-|---|---|
-| admin | `admin@timeqr.app` |
-| organizer | `orga@timeqr.app` |
-| staff | `staff@timeqr.app` |
-| participant | `ana@timeqr.app` |
+El repositorio incluye `Dockerfile` y `docker-compose.yml` con PostgreSQL 16 y el backend NestJS sirviendo también el build estático del frontend:
 
-Contraseña de desarrollo: se documenta en S3 junto con el seeder. No usar en producción.
+```bash
+npm run build
+docker-compose up -d --build
+```
 
-## Despliegue (Docker) — Sprint 6
-
-- `Dockerfile` + `docker-compose.yml` (frontend + backend + PostgreSQL)
-- Un comando para levantar el stack en el servidor del docente
-- Checklist post-despliegue: `/api/time`, login por rol, emitir y validar una entrada
-
-Pendiente de implementación. Este archivo se actualiza cuando exista el compose.
+Checklist post-despliegue: `GET /api/time`, login por rol, emitir entrada, consultar billetera y validar entrada en puerta.
 
 ## Build
 

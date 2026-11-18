@@ -5,15 +5,21 @@ exports.isOrganizer = isOrganizer;
 exports.canManageEvent = canManageEvent;
 exports.hasRole = hasRole;
 function isAdmin(user) {
-    return user.rol === 'admin';
+    return typeof user.esAdmin === 'function' ? user.esAdmin() : user.rol === 'admin';
 }
 function isOrganizer(user) {
-    return user.rol === 'organizer';
+    return typeof user.esOrganizador === 'function'
+        ? user.esOrganizador()
+        : user.rol === 'organizer';
 }
 function canManageEvent(user, organizadorId) {
-    return isAdmin(user) || (isOrganizer(user) && user.id === organizadorId);
+    return typeof user.puedeGestionarEvento === 'function'
+        ? user.puedeGestionarEvento(organizadorId)
+        : isAdmin(user) || (isOrganizer(user) && user.id === organizadorId);
 }
 function hasRole(user, ...roles) {
-    return roles.includes(user.rol);
+    return typeof user.tieneRol === 'function'
+        ? user.tieneRol(...roles)
+        : roles.includes(user.rol);
 }
 //# sourceMappingURL=roles.helper.js.map

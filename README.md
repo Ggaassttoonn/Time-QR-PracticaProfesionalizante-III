@@ -3,7 +3,7 @@
 Monorepo (npm workspaces) con:
 
 - `frontend/` - React + Vite (frontend SPA)
-- `backend/` - Next.js (backend / API con Route Handlers)
+- `backend/` - NestJS + TypeScript + TypeORM + PostgreSQL (API REST modular)
 
 ## Requisitos
 
@@ -64,8 +64,9 @@ npm run start
 .
 ├── frontend/            # React + Vite
 │   └── src/
-├── backend/             # Next.js (API)
-│   └── app/api/         # Route Handlers
+├── backend/             # NestJS + TypeORM + PostgreSQL
+│   ├── src/             # Módulos, controllers, services, repositories y entidades
+│   └── db/migrations/   # Migraciones SQL PostgreSQL
 └── package.json         # npm workspaces
 ```
 

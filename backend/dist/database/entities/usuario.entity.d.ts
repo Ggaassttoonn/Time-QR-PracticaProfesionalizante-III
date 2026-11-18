@@ -1,0 +1,30 @@
+import type { Rol, UsuarioPublico } from './types';
+import { EventoEntity } from './evento.entity';
+import { EntradaEntity } from './entrada.entity';
+import { PagoEntity } from './pago.entity';
+import { AccesoEntity } from './acceso.entity';
+import { SesionQrEntity } from './sesion-qr.entity';
+export declare class UsuarioEntity {
+    id: string;
+    email: string;
+    password_hash: string;
+    nombre: string;
+    rol: Rol;
+    activo: boolean;
+    created_at: Date;
+    updated_at: Date;
+    eventosOrganizados?: EventoEntity[];
+    entradas?: EntradaEntity[];
+    pagos?: PagoEntity[];
+    accesosOperados?: AccesoEntity[];
+    sesionesQr?: SesionQrEntity[];
+    static fromRow(row: Partial<UsuarioEntity>): UsuarioEntity;
+    estaActivo(): boolean;
+    esAdmin(): boolean;
+    esOrganizador(): boolean;
+    tieneRol(...roles: Rol[]): boolean;
+    puedeGestionarEvento(organizadorId: string): boolean;
+    puedeValidarEntradas(organizadorId?: string): boolean;
+    puedeComprarEntradas(): boolean;
+    toPublico(): UsuarioPublico;
+}

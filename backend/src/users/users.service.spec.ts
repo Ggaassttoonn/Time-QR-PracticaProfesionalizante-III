@@ -9,7 +9,7 @@ const ADMIN_ID = 'aaaaaaaa-0000-0000-0000-00000000000a';
 const USUARIO_ID = 'u1111111-0000-0000-0000-000000000001';
 
 function buildUsuario(overrides: Partial<Usuario> = {}): Usuario {
-  return {
+  return Usuario.fromRow({
     id: USUARIO_ID,
     email: 'ana@example.com',
     password_hash: 'hash-secreto',
@@ -19,7 +19,7 @@ function buildUsuario(overrides: Partial<Usuario> = {}): Usuario {
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
-  };
+  });
 }
 
 describe('UsersService', () => {

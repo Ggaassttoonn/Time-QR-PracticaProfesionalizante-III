@@ -130,7 +130,9 @@ let AuthService = class AuthService {
         this.exigirLimite(this.fallosLogin, clave);
         const user = await this.usersRepository.findByEmail(email);
         if (!user ||
-            user.activo === false ||
+            !(typeof user.estaActivo === 'function'
+                ? user.estaActivo()
+                : user.activo !== false) ||
             !(await this.comparePassword(password, user.password_hash))) {
             this.registrarIntento(this.fallosLogin, clave);
             throw new common_1.UnauthorizedException('Credenciales invalidas');
@@ -163,7 +165,10 @@ let AuthService = class AuthService {
             throw new common_1.UnauthorizedException('Refresh token invalido o expirado');
         }
         const user = await this.usersRepository.findById(registro.usuario_id);
-        if (!user || user.activo === false) {
+        if (!user ||
+            !(typeof user.estaActivo === 'function'
+                ? user.estaActivo()
+                : user.activo !== false)) {
             await this.refreshTokenRepository.revokeByHash(tokenHash);
             throw new common_1.UnauthorizedException('Refresh token invalido o expirado');
         }

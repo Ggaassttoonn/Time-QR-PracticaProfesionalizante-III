@@ -1,6 +1,5 @@
 import { PagosRepository } from '../pagos/pagos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
-import { EntradasService } from '../entradas/entradas.service';
 import { CateringRepository } from '../catering/catering.repository';
 import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { QrService } from '../qr/qr.service';
@@ -40,11 +39,10 @@ export type TarjetaEstacionamiento = {
 export declare class BilleteraService {
     private readonly pagosRepository;
     private readonly entradasRepository;
-    private readonly entradasService;
     private readonly cateringRepository;
     private readonly estacionamientosRepository;
     private readonly qrService;
-    constructor(pagosRepository: PagosRepository, entradasRepository: EntradasRepository, entradasService: EntradasService, cateringRepository: CateringRepository, estacionamientosRepository: EstacionamientosRepository, qrService: QrService);
+    constructor(pagosRepository: PagosRepository, entradasRepository: EntradasRepository, cateringRepository: CateringRepository, estacionamientosRepository: EstacionamientosRepository, qrService: QrService);
     obtener(user: Usuario, origin: string): Promise<{
         saldoTotal: number;
         eventosConTicket: string[];

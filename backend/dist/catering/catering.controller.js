@@ -23,6 +23,7 @@ const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const roles_guard_1 = require("../common/guards/roles.guard");
 const roles_decorator_1 = require("../common/decorators/roles.decorator");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 let CateringController = class CateringController {
     cateringService;
     pagosService;
@@ -80,7 +81,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "listByEvento", null);
 __decorate([
@@ -90,7 +91,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, create_catering_dto_1.CreateCateringDto]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, create_catering_dto_1.CreateCateringDto]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "create", null);
 __decorate([
@@ -99,7 +100,7 @@ __decorate([
     __param(1, (0, common_1.Query)('evento_id', new common_1.ParseUUIDPipe({ version: '4', optional: true }))),
     __param(2, (0, common_1.Query)('categoria')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, String]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "list", null);
 __decorate([
@@ -110,7 +111,7 @@ __decorate([
     __param(3, (0, common_1.Req)()),
     __param(4, (0, common_1.Res)({ passthrough: true })),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object, Object, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "getQr", null);
 __decorate([
@@ -120,7 +121,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "validarQr", null);
 __decorate([
@@ -128,7 +129,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "iniciarPago", null);
 __decorate([
@@ -138,7 +139,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, update_catering_dto_1.UpdateCateringDto]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, update_catering_dto_1.UpdateCateringDto]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "update", null);
 __decorate([
@@ -147,7 +148,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], CateringController.prototype, "remove", null);
 exports.CateringController = CateringController = __decorate([

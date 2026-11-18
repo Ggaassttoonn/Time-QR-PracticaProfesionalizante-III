@@ -12,7 +12,24 @@
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { getPublicOrigin } from '../common/helpers/public-origin.helper';
+import { REFRESH_TOKEN_TTL_MS } from '../auth/auth.service';
 import { QrLoginService } from './qr-login.service';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  maxAge: 60 * 60 * 1000,
+  path: '/',
+};
+
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax' as const,
+  maxAge: REFRESH_TOKEN_TTL_MS,
+  path: '/',
+};
 
 const SUCCESS_HTML = `<!doctype html>
 <html lang="es">
@@ -62,9 +79,22 @@ export class QrLoginController {
   @Get(':id')
   async getStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Res({ passthrough: true }) res: Response,
     @Query('token') token?: string,
   ) {
-    return this.qrLoginService.getStatus(id, token ?? '');
+    const result = await this.qrLoginService.getStatus(id, token ?? '');
+    if (result.status === 'approved' && result.token) {
+      res.cookie('token', result.token, COOKIE_OPTIONS);
+      if (result.refreshToken) {
+        res.cookie('refresh_token', result.refreshToken, REFRESH_COOKIE_OPTIONS);
+      }
+    }
+    return {
+      id: result.id,
+      status: result.status,
+      expiresAt: result.expiresAt,
+      user: result.user,
+    };
   }
 
   @Get(':id/qr')

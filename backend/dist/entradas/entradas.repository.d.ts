@@ -1,8 +1,10 @@
 import { Pool, PoolClient } from 'pg';
+import { Repository } from 'typeorm';
 import { Entrada, EntradaStatus } from '../common/domain.types';
 export declare class EntradasRepository {
     private readonly pool;
-    constructor(pool: Pool);
+    private readonly ormRepo?;
+    constructor(pool: Pool, ormRepo?: Repository<Entrada> | undefined);
     private query;
     create(evento_id: string, titular_id: string, ttlHours?: number): Promise<Entrada>;
     crearConClient(client: PoolClient, evento_id: string, titular_id: string, ttlHours?: number): Promise<Entrada>;
@@ -14,6 +16,7 @@ export declare class EntradasRepository {
         organizador_id?: string;
         status?: EntradaStatus;
     }): Promise<Entrada[]>;
+    listConEventoByTitular(titularId: string): Promise<Entrada[]>;
     countByEvento(evento_id: string): Promise<{
         emitidas: number;
         validas: number;

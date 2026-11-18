@@ -30,7 +30,9 @@ let EntradasService = class EntradasService {
     async create(user, eventoId) {
         const evento = await this.eventosRepository.findById(eventoId);
         if (evento &&
-            Number(evento.precio) > 0 &&
+            !(typeof evento.esGratuito === 'function'
+                ? evento.esGratuito()
+                : !(Number(evento.precio) > 0)) &&
             !(0, roles_helper_1.canManageEvent)(user, evento.organizador_id)) {
             throw new common_1.ForbiddenException('Este evento requiere pago; inicia el pago en /eventos/:id/pagos');
         }
@@ -102,10 +104,16 @@ let EntradasService = class EntradasService {
         if (!evento) {
             throw new common_1.NotFoundException('Evento no encontrado');
         }
-        if (!(0, roles_helper_1.canManageEvent)(user, evento.organizador_id) && user.rol !== 'staff') {
+        const puedeValidar = typeof user.puedeValidarEntradas === 'function'
+            ? user.puedeValidarEntradas(evento.organizador_id)
+            : (0, roles_helper_1.canManageEvent)(user, evento.organizador_id) || user.rol === 'staff';
+        if (!puedeValidar) {
             throw new common_1.ForbiddenException('No autorizado');
         }
-        if (evento.estado === 'cancelado') {
+        const estaCancelado = typeof evento.estaCancelado === 'function'
+            ? evento.estaCancelado()
+            : evento.estado === 'cancelado';
+        if (estaCancelado) {
             throw new common_1.ConflictException('El evento esta cancelado');
         }
         const { entrada: actualizada } = await this.entradasRepository.marcarUsada(entrada.id, user.id);

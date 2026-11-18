@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
-import { approveQrLoginSession, getToken, login as loginBackend, saveSession } from '../api/client'
+import { approveQrLoginSession, login as loginBackend, saveSession } from '../api/client'
 import './styles/entrance.css'
 import './styles/login.css'
 import './styles/premium.css'
@@ -15,27 +15,26 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
   const [loginBusy, setLoginBusy] = useState(false)
   const mouse = useMouseParallax(8)
 
-  const handleApprove = useCallback(async (overrideJwt) => {
+  const handleApprove = useCallback(async (forceAuthenticated = false) => {
     if (!sessionId || !qrToken) {
       setStatus('error')
       setErrorMsg('El enlace del QR está incompleto o es inválido.')
       return
     }
-    const jwt = overrideJwt || getToken()
-    if (!jwt) {
+    if (!forceAuthenticated && !user) {
       setStatus('idle')
       return
     }
     setStatus('approving')
     setErrorMsg('')
     try {
-      await approveQrLoginSession(sessionId, qrToken, jwt)
+      await approveQrLoginSession(sessionId, qrToken)
       setStatus('approved')
     } catch (err) {
       setStatus('error')
       setErrorMsg(err.message || 'No se pudo aprobar el inicio de sesión')
     }
-  }, [sessionId, qrToken])
+  }, [sessionId, qrToken, user])
 
   useEffect(() => {
     if (!sessionId || !qrToken) {
@@ -55,9 +54,9 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
     setErrorMsg('')
     try {
       const data = await loginBackend(email.trim(), password)
-      saveSession(data.token, data.user)
-      auth?.acceptSession?.(data.token, data.user)
-      await handleApprove(data.token)
+      saveSession(data.user)
+      auth?.acceptSession?.(data.user)
+      await handleApprove(true)
     } catch (err) {
       setErrorMsg(err.message || 'Credenciales inválidas')
     } finally {

@@ -27,7 +27,9 @@ export class EntradasService {
     const evento = await this.eventosRepository.findById(eventoId);
     if (
       evento &&
-      Number(evento.precio) > 0 &&
+      !(typeof evento.esGratuito === 'function'
+        ? evento.esGratuito()
+        : !(Number(evento.precio) > 0)) &&
       !canManageEvent(user, evento.organizador_id)
     ) {
       throw new ForbiddenException(
@@ -112,12 +114,18 @@ export class EntradasService {
     if (!evento) {
       throw new NotFoundException('Evento no encontrado');
     }
-    // Un organizer solo valida entradas de sus propios eventos; el staff
-    // valida en puerta sin pertenencia al evento (no hay asociacion en el modelo).
-    if (!canManageEvent(user, evento.organizador_id) && user.rol !== 'staff') {
+    const puedeValidar =
+      typeof user.puedeValidarEntradas === 'function'
+        ? user.puedeValidarEntradas(evento.organizador_id)
+        : canManageEvent(user, evento.organizador_id) || user.rol === 'staff';
+    if (!puedeValidar) {
       throw new ForbiddenException('No autorizado');
     }
-    if (evento.estado === 'cancelado') {
+    const estaCancelado =
+      typeof evento.estaCancelado === 'function'
+        ? evento.estaCancelado()
+        : evento.estado === 'cancelado';
+    if (estaCancelado) {
       throw new ConflictException('El evento esta cancelado');
     }
     const { entrada: actualizada } = await this.entradasRepository.marcarUsada(

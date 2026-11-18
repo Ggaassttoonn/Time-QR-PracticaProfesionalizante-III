@@ -6,7 +6,7 @@ import { Usuario } from '../domain.types';
 const ORGANIZER_ID = 'bbbbbbbb-0000-0000-0000-00000000000b';
 
 function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
-  return {
+  return Usuario.fromRow({
     id,
     email: 'usuario@example.com',
     password_hash: 'hash',
@@ -15,7 +15,7 @@ function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
     activo: true,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
-  };
+  });
 }
 
 describe('roles.helper', () => {

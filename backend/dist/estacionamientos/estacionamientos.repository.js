@@ -14,11 +14,16 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EstacionamientosRepository = void 0;
 const common_1 = require("@nestjs/common");
+const typeorm_1 = require("@nestjs/typeorm");
 const pg_1 = require("pg");
+const typeorm_2 = require("typeorm");
+const domain_types_1 = require("../common/domain.types");
 let EstacionamientosRepository = class EstacionamientosRepository {
     pool;
-    constructor(pool) {
+    ormRepo;
+    constructor(pool, ormRepo) {
         this.pool = pool;
+        this.ormRepo = ormRepo;
     }
     async onModuleInit() {
         try {
@@ -61,8 +66,29 @@ let EstacionamientosRepository = class EstacionamientosRepository {
         return rows[0];
     }
     async findById(id) {
+        if (this.ormRepo) {
+            return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
+        }
         const rows = await this.query('SELECT * FROM estacionamientos WHERE id = $1', [id]);
-        return rows[0] ?? null;
+        return rows[0] ? domain_types_1.Estacionamiento.fromRow(rows[0]) : null;
+    }
+    async findByIds(ids) {
+        if (ids.length === 0)
+            return [];
+        if (this.ormRepo) {
+            return this.ormRepo.find({ where: { id: (0, typeorm_2.In)(ids) } });
+        }
+        const rows = await this.query('SELECT * FROM estacionamientos WHERE id = ANY($1::uuid[])', [ids]);
+        return rows.map((r) => domain_types_1.Estacionamiento.fromRow(r));
+    }
+    async findByEventoIds(eventoIds) {
+        if (eventoIds.length === 0)
+            return [];
+        if (this.ormRepo) {
+            return this.ormRepo.find({ where: { evento_id: (0, typeorm_2.In)(eventoIds) } });
+        }
+        const rows = await this.query('SELECT * FROM estacionamientos WHERE evento_id = ANY($1::uuid[])', [eventoIds]);
+        return rows.map((r) => domain_types_1.Estacionamiento.fromRow(r));
     }
     async list(filters = {}) {
         const conditions = [];
@@ -145,6 +171,9 @@ exports.EstacionamientosRepository = EstacionamientosRepository;
 exports.EstacionamientosRepository = EstacionamientosRepository = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(1, (0, common_1.Optional)()),
+    __param(1, (0, typeorm_1.InjectRepository)(domain_types_1.Estacionamiento)),
+    __metadata("design:paramtypes", [pg_1.Pool,
+        typeorm_2.Repository])
 ], EstacionamientosRepository);
 //# sourceMappingURL=estacionamientos.repository.js.map

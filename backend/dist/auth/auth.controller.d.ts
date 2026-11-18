@@ -10,18 +10,12 @@ export declare class AuthController {
     private readonly authService;
     constructor(authService: AuthService);
     login(dto: LoginDto, res: Response, ip: string): Promise<{
-        token: string;
-        refreshToken: string;
         user: import("../common/domain.types").UsuarioPublico;
     }>;
     register(dto: RegisterDto, res: Response): Promise<{
-        token: string;
-        refreshToken: string;
         user: import("../common/domain.types").UsuarioPublico;
     }>;
     refresh(bodyRefreshToken: string | undefined, req: Request, res: Response): Promise<{
-        token: string;
-        refreshToken: string;
         user: import("../common/domain.types").UsuarioPublico;
     }>;
     me(user: Usuario): {
@@ -42,8 +36,6 @@ export declare class AuthController {
         redirectEnabled: boolean;
     };
     loginWithGoogle(dto: GoogleLoginDto, res: Response): Promise<{
-        token: string;
-        refreshToken: string;
         user: import("../common/domain.types").UsuarioPublico;
     }>;
     googleRedirect(req: Request, res: Response): void;

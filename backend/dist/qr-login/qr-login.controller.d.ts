@@ -5,33 +5,24 @@ export declare class QrLoginController {
     constructor(qrLoginService: QrLoginService);
     create(req: Request): Promise<{
         id: string;
-        status: import("../common/domain.types").SesionQrStatus;
+        status: import("../database/entities").SesionQrStatus;
         expiresAt: string;
         approveUrl: string;
     }>;
-    getStatus(id: string, token?: string): Promise<{
+    getStatus(id: string, res: Response, token?: string): Promise<{
         id: string;
-        status: "approved";
+        status: "pending" | "approved" | "expired";
         expiresAt: string;
         user: {
             id: string;
             email: string;
             name: string;
-            rol: import("../common/domain.types").Rol;
+            rol: import("../database/entities").Rol;
         } | null;
-        token: string | null;
-        refreshToken: string | null;
-    } | {
-        id: string;
-        status: "pending" | "expired";
-        expiresAt: string;
-        user: null;
-        token: null;
-        refreshToken?: undefined;
     }>;
     getQr(id: string, token: string | undefined, format: string | undefined, req: Request, res: Response): Promise<{
         id: string;
-        status: import("../common/domain.types").SesionQrStatus;
+        status: import("../database/entities").SesionQrStatus;
         expiresAt: string;
         approveUrl: string;
         qrDataUrl: string;
@@ -44,7 +35,7 @@ export declare class QrLoginController {
     } | undefined, req: Request): Promise<{
         ok: boolean;
         id: string;
-        status: import("../common/domain.types").SesionQrStatus;
+        status: import("../database/entities").SesionQrStatus;
         expiresAt: string;
     }>;
 }

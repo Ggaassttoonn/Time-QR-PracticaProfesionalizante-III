@@ -15,7 +15,7 @@ const OTRO_ORGANIZER_ID = 'cccccccc-0000-0000-0000-00000000000c';
 const ADMIN_ID = 'aaaaaaaa-0000-0000-0000-00000000000a';
 
 function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
-  return {
+  return Usuario.fromRow({
     id,
     email: `${rol}@example.com`,
     password_hash: 'hash',
@@ -24,11 +24,11 @@ function buildUsuario(rol: Usuario['rol'], id = ORGANIZER_ID): Usuario {
     activo: true,
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
-  };
+  });
 }
 
 function buildEvento(overrides: Partial<Evento> = {}): Evento {
-  return {
+  return Evento.fromRow({
     id: 'e1111111-0000-0000-0000-000000000001',
     organizador_id: ORGANIZER_ID,
     nombre: 'Evento de prueba',
@@ -45,11 +45,11 @@ function buildEvento(overrides: Partial<Evento> = {}): Evento {
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
-  };
+  });
 }
 
 function buildEntrada(overrides: Partial<Entrada> = {}): Entrada {
-  return {
+  return Entrada.fromRow({
     id: 't1111111-0000-0000-0000-000000000001',
     token: 'token-valido',
     evento_id: buildEvento().id,
@@ -59,7 +59,7 @@ function buildEntrada(overrides: Partial<Entrada> = {}): Entrada {
     expires_at: new Date('2030-01-01T00:00:00Z'),
     used_at: null,
     ...overrides,
-  };
+  });
 }
 
 describe('EntradasService', () => {

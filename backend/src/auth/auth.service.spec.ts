@@ -15,7 +15,7 @@ import { Usuario } from '../common/domain.types';
 const JWT_SECRET = 'test-secret-time-qr';
 
 function buildUsuario(overrides: Partial<Usuario> = {}): Usuario {
-  return {
+  return Usuario.fromRow({
     id: '11111111-1111-1111-1111-111111111111',
     email: 'ana@example.com',
     password_hash: 'hashed',
@@ -25,7 +25,7 @@ function buildUsuario(overrides: Partial<Usuario> = {}): Usuario {
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
-  };
+  });
 }
 
 describe('AuthService', () => {

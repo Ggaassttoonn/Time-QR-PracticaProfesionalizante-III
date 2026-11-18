@@ -1,10 +1,17 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Optional } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { Pool, QueryResultRow } from 'pg';
+import { In, Repository } from 'typeorm';
 import { Catering, Rol } from '../common/domain.types';
 
 @Injectable()
 export class CateringRepository {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+  constructor(
+    @Inject('DATABASE_POOL') private readonly pool: Pool,
+    @Optional()
+    @InjectRepository(Catering)
+    private readonly ormRepo?: Repository<Catering>,
+  ) {}
 
   private async query<T extends QueryResultRow>(
     text: string,
@@ -43,11 +50,26 @@ export class CateringRepository {
   }
 
   async findById(id: string): Promise<Catering | null> {
+    if (this.ormRepo) {
+      return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
+    }
     const rows = await this.query<Catering>(
       'SELECT * FROM catering WHERE id = $1',
       [id],
     );
-    return rows[0] ?? null;
+    return rows[0] ? Catering.fromRow(rows[0]) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<Catering[]> {
+    if (ids.length === 0) return [];
+    if (this.ormRepo) {
+      return this.ormRepo.find({ where: { id: In(ids) } });
+    }
+    const rows = await this.query<Catering>(
+      'SELECT * FROM catering WHERE id = ANY($1::uuid[])',
+      [ids],
+    );
+    return rows.map((r) => Catering.fromRow(r));
   }
 
   async listByEvento(

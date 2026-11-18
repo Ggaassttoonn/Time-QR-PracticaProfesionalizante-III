@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const pagos_service_1 = require("./pagos.service");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 let PagosController = class PagosController {
     pagosService;
     constructor(pagosService) {
@@ -57,7 +58,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "iniciar", null);
 __decorate([
@@ -65,7 +66,7 @@ __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "listarTarjetas", null);
 __decorate([
@@ -74,7 +75,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('cardId')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "eliminarTarjeta", null);
 __decorate([
@@ -83,7 +84,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "obtenerEstado", null);
 __decorate([
@@ -94,7 +95,7 @@ __decorate([
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String, Object]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "procesarTarjeta", null);
 __decorate([
@@ -104,7 +105,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "checkoutDineroEnCuenta", null);
 __decorate([
@@ -114,7 +115,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('token', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "cancelarEntrada", null);
 __decorate([
@@ -124,7 +125,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, String]),
     __metadata("design:returntype", Promise)
 ], PagosController.prototype, "cancelarPago", null);
 __decorate([

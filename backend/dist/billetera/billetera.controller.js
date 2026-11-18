@@ -18,6 +18,7 @@ const public_origin_helper_1 = require("../common/helpers/public-origin.helper")
 const billetera_service_1 = require("./billetera.service");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 let BilleteraController = class BilleteraController {
     billeteraService;
     constructor(billeteraService) {
@@ -34,7 +35,7 @@ __decorate([
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, Object]),
     __metadata("design:returntype", Promise)
 ], BilleteraController.prototype, "obtener", null);
 exports.BilleteraController = BilleteraController = __decorate([

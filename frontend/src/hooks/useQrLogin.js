@@ -105,11 +105,9 @@ export default function useQrLogin({ onApproved } = {}) {
       try {
         const res = await pollQrLoginSession(session.id, session.token)
         if (cancelled) return
-        if (res.status === 'approved' && res.token && res.user) {
+        if (res.status === 'approved' && res.user) {
           setSession((prev) => (prev ? { ...prev, status: 'approved', user: res.user } : prev))
           onApprovedRef.current?.({
-            token: res.token,
-            refreshToken: res.refreshToken ?? null,
             user: res.user,
           })
         } else if (res.status === 'expired') {

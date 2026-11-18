@@ -15,7 +15,22 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.QrLoginController = void 0;
 const common_1 = require("@nestjs/common");
 const public_origin_helper_1 = require("../common/helpers/public-origin.helper");
+const auth_service_1 = require("../auth/auth.service");
 const qr_login_service_1 = require("./qr-login.service");
+const COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 1000,
+    path: '/',
+};
+const REFRESH_COOKIE_OPTIONS = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: auth_service_1.REFRESH_TOKEN_TTL_MS,
+    path: '/',
+};
 const SUCCESS_HTML = `<!doctype html>
 <html lang="es">
 <head>
@@ -57,8 +72,20 @@ let QrLoginController = class QrLoginController {
         const origin = (0, public_origin_helper_1.getPublicOrigin)(req);
         return this.qrLoginService.create(origin);
     }
-    async getStatus(id, token) {
-        return this.qrLoginService.getStatus(id, token ?? '');
+    async getStatus(id, res, token) {
+        const result = await this.qrLoginService.getStatus(id, token ?? '');
+        if (result.status === 'approved' && result.token) {
+            res.cookie('token', result.token, COOKIE_OPTIONS);
+            if (result.refreshToken) {
+                res.cookie('refresh_token', result.refreshToken, REFRESH_COOKIE_OPTIONS);
+            }
+        }
+        return {
+            id: result.id,
+            status: result.status,
+            expiresAt: result.expiresAt,
+            user: result.user,
+        };
     }
     async getQr(id, token, format, req, res) {
         const origin = (0, public_origin_helper_1.getPublicOrigin)(req);
@@ -99,9 +126,10 @@ __decorate([
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
-    __param(1, (0, common_1.Query)('token')),
+    __param(1, (0, common_1.Res)({ passthrough: true })),
+    __param(2, (0, common_1.Query)('token')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, Object, String]),
     __metadata("design:returntype", Promise)
 ], QrLoginController.prototype, "getStatus", null);
 __decorate([

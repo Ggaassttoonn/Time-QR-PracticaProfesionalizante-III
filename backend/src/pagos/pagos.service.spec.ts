@@ -9,7 +9,7 @@ import { EntradasRepository } from '../entradas/entradas.repository';
 import { Pago, Usuario } from '../common/domain.types';
 
 function buildPago(overrides: Partial<Pago> = {}): Pago {
-  return {
+  return Pago.fromRow({
     id: 'p1111111-0000-0000-0000-000000000001',
     concepto: 'evento',
     referencia_id: 'e1111111-0000-0000-0000-000000000001',
@@ -27,7 +27,7 @@ function buildPago(overrides: Partial<Pago> = {}): Pago {
     created_at: new Date('2026-01-01T00:00:00Z'),
     updated_at: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
-  };
+  });
 }
 
 describe('PagosService webhook', () => {

@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PagosRepository } from '../pagos/pagos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
-import { EntradasService } from '../entradas/entradas.service';
 import { CateringRepository } from '../catering/catering.repository';
 import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { QrService } from '../qr/qr.service';
-import { Usuario } from '../common/domain.types';
+import {
+  Catering,
+  Estacionamiento,
+  Usuario,
+} from '../common/domain.types';
 import { isUuid } from '../common/helpers/uuid.helper';
 
 export type TarjetaEntrada = {
@@ -48,14 +51,58 @@ export class BilleteraService {
   constructor(
     private readonly pagosRepository: PagosRepository,
     private readonly entradasRepository: EntradasRepository,
-    private readonly entradasService: EntradasService,
     private readonly cateringRepository: CateringRepository,
     private readonly estacionamientosRepository: EstacionamientosRepository,
     private readonly qrService: QrService,
   ) {}
 
   async obtener(user: Usuario, origin: string) {
-    const pagos = await this.pagosRepository.listAprobadosByUsuario(user.id);
+    // 1. Dos consultas combinadas con relaciones cargadas (ORM QueryBuilder / JOIN)
+    const [pagos, entradasUsuario] = await Promise.all([
+      this.pagosRepository.listAprobadosByUsuarioConRelaciones(user.id),
+      this.entradasRepository.listConEventoByTitular(user.id),
+    ]);
+
+    // 2. Recolectar IDs de catering y estacionamientos para cargarlos en lote (cero N+1)
+    const cateringIds = new Set<string>();
+    const estacionamientoIds = new Set<string>();
+    const estacionamientoEventoIds = new Set<string>();
+
+    for (const pago of pagos) {
+      if (!pago.esConsumoDisponibleEnBilletera() || !pago.referencia_id) {
+        continue;
+      }
+      if (pago.concepto === 'catering' && isUuid(pago.referencia_id)) {
+        cateringIds.add(pago.referencia_id);
+      } else if (pago.concepto === 'estacionamiento') {
+        if (isUuid(pago.referencia_id)) {
+          estacionamientoIds.add(pago.referencia_id);
+        } else if (pago.evento_id) {
+          estacionamientoEventoIds.add(pago.evento_id);
+        }
+      }
+    }
+
+    const [cateringItems, estById, estByEvento] = await Promise.all([
+      this.cateringRepository.findByIds([...cateringIds]),
+      this.estacionamientosRepository.findByIds([...estacionamientoIds]),
+      this.estacionamientosRepository.findByEventoIds([
+        ...estacionamientoEventoIds,
+      ]),
+    ]);
+
+    const cateringMap = new Map<string, Catering>(
+      cateringItems.map((item) => [item.id, item]),
+    );
+    const estByIdMap = new Map<string, Estacionamiento>(
+      estById.map((item) => [item.id, item]),
+    );
+    const estByEventoMap = new Map<string, Estacionamiento>();
+    for (const item of estByEvento) {
+      if (item.evento_id && !estByEventoMap.has(item.evento_id)) {
+        estByEventoMap.set(item.evento_id, item);
+      }
+    }
 
     const entradas: TarjetaEntrada[] = [];
     const catering: TarjetaCatering[] = [];
@@ -63,44 +110,36 @@ export class BilleteraService {
     const entradasIncluidas = new Set<string>();
 
     for (const pago of pagos) {
-      const monto = Number(pago.monto);
+      const monto = pago.getMontoNumerico();
 
       if (pago.concepto === 'evento' && pago.entrada_id) {
-        const entrada = await this.entradasRepository.findById(
-          pago.entrada_id,
-        );
-        if (!entrada || entrada.status === 'cancelada' || entrada.status === 'usada' || entrada.status === 'expirada') continue;
-        const data = await this.entradasService.generarQr(
-          entrada.token,
-          origin,
-        );
+        const entrada = pago.entrada;
+        if (!entrada || !entrada.esMostrableEnBilletera()) continue;
+
+        const url = this.qrService.buildEntradaUrl(origin, entrada.token);
+        const qrDataUrl = await this.qrService.generateDataUrl(url);
         entradasIncluidas.add(entrada.id);
         entradas.push({
           pagoId: pago.id,
           referenciaId: entrada.id,
           eventoId: entrada.evento_id,
           token: entrada.token,
-          nombre: data.eventName || 'Entrada',
+          nombre: entrada.evento?.nombre || pago.evento?.nombre || 'Entrada',
           monto,
           fecha: pago.created_at,
           status: entrada.status,
-          url: data.url,
-          qrDataUrl: data.qrDataUrl,
+          url,
+          qrDataUrl,
         });
         continue;
       }
 
       if (pago.concepto === 'catering' && pago.referencia_id) {
-        // referencia_id es texto y admite codigos propios: solo los pagos
-        // con referencia UUID se pueden resolver a un item de catering.
         if (!isUuid(pago.referencia_id)) continue;
-        if (pago.usado_at) continue;
-        const item = await this.cateringRepository.findById(
-          pago.referencia_id,
-        );
+        if (pago.fueUsado()) continue;
+        const item = cateringMap.get(pago.referencia_id);
         if (!item) continue;
-        // QR ligado al pago puntual: al escanearlo el admin/organizador del
-        // evento lo marca como usado y desaparece de la billetera.
+
         const url = this.qrService.buildCateringConsumoUrl(origin, pago.id);
         const qrDataUrl = await this.qrService.generateDataUrl(url);
         catering.push({
@@ -117,15 +156,16 @@ export class BilleteraService {
       }
 
       if (pago.concepto === 'estacionamiento' && pago.referencia_id) {
+        if (pago.fueUsado()) continue;
+
         if (isUuid(pago.referencia_id)) {
-          if (pago.usado_at) continue;
-          const item = await this.estacionamientosRepository.findById(
-            pago.referencia_id,
-          );
+          const item = estByIdMap.get(pago.referencia_id);
           if (!item) continue;
-          // QR ligado al pago puntual: al escanearlo el admin/organizador del
-          // evento lo marca como usado y desaparece de la billetera.
-          const url = this.qrService.buildEstacionamientoConsumoUrl(origin, pago.id);
+
+          const url = this.qrService.buildEstacionamientoConsumoUrl(
+            origin,
+            pago.id,
+          );
           const qrDataUrl = await this.qrService.generateDataUrl(url);
           estacionamiento.push({
             pagoId: pago.id,
@@ -140,20 +180,10 @@ export class BilleteraService {
           continue;
         }
 
-        // Lugares individuales alquilados desde el mapa interactivo (ej:
-        // "lugar-z9"): no son un estacionamiento con id propio. El QR
-        // identifica el pago puntual (no el lote) para poder validarlo una
-        // sola vez; una vez escaneado por el staff (usado_at), deja de
-        // aparecer aca.
-        if (pago.usado_at) continue;
         const zona = pago.referencia_id.replace(/^lugar-/, '');
         const nombreLugar = /^lugar\b/i.test(zona) ? zona : `Lugar ${zona}`;
         const lote = pago.evento_id
-          ? (
-              await this.estacionamientosRepository.list({
-                evento_id: pago.evento_id,
-              })
-            )[0]
+          ? estByEventoMap.get(pago.evento_id) ?? null
           : null;
         const url = this.qrService.buildEstacionamientoLugarUrl(
           origin,
@@ -174,31 +204,30 @@ export class BilleteraService {
     }
 
     // Incluye entradas gratuitas o emitidas sin pago asociado para que aparezcan en la billetera.
-    const entradasUsuario = await this.entradasRepository.list({
-      titular_id: user.id,
-    });
     for (const entrada of entradasUsuario) {
       if (entradasIncluidas.has(entrada.id)) continue;
-      if (entrada.status === 'cancelada' || entrada.status === 'usada' || entrada.status === 'expirada') continue;
-      const data = await this.entradasService.generarQr(entrada.token, origin);
+      if (!entrada.esMostrableEnBilletera()) continue;
+
+      const url = this.qrService.buildEntradaUrl(origin, entrada.token);
+      const qrDataUrl = await this.qrService.generateDataUrl(url);
       entradas.push({
         pagoId: '',
         referenciaId: entrada.id,
         eventoId: entrada.evento_id,
         token: entrada.token,
-        nombre: data.eventName || 'Entrada',
+        nombre: entrada.evento?.nombre || 'Entrada',
         monto: 0,
         fecha: entrada.created_at,
         status: entrada.status,
-        url: data.url,
-        qrDataUrl: data.qrDataUrl,
+        url,
+        qrDataUrl,
       });
     }
 
     const eventosConTicket = Array.from(
       new Set(
         entradasUsuario
-          .filter((e) => e.status === 'valida' || e.status === 'usada')
+          .filter((e) => e.esMostrableEnBilletera() || e.fueUsada())
           .map((e) => e.evento_id),
       ),
     );
@@ -207,8 +236,6 @@ export class BilleteraService {
       (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
     );
 
-    // El saldo solo cuenta los QR vigentes que se muestran en las tarjetas:
-    // los pagos ya usados (o de entradas usadas/canceladas) se ignoran.
     const saldoTotal = [...entradas, ...catering, ...estacionamiento].reduce(
       (acc, item) => acc + item.monto,
       0,

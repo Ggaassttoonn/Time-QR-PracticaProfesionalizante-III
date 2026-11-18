@@ -5,34 +5,14 @@ const API_BASE = '/api'
 // sesion y llevar al login en vez de dejar la app "logueada" pero rota.
 export const AUTH_EXPIRED_EVENT = 'timeqr:unauthorized'
 
-export function getToken() {
-  try {
-    const session = localStorage.getItem('timeqr_session')
-    return session ? JSON.parse(session).token : null
-  } catch {
-    return null
-  }
-}
-
-export function getRefreshToken() {
-  try {
-    const session = localStorage.getItem('timeqr_session')
-    return session ? JSON.parse(session).refreshToken ?? null : null
-  } catch {
-    return null
-  }
-}
-
-export function saveSession(token, user, refreshToken) {
+// La sesion real vive exclusivamente en cookies httpOnly emitidas por el backend.
+// En localStorage solo se conserva la proyeccion publica del usuario para hidratar la UI.
+export function saveSession(user) {
   const prev = readSession()
-  const resolvedRefreshToken =
-    refreshToken !== undefined ? refreshToken : (prev?.refreshToken ?? null)
   const resolvedUser = user !== undefined ? user : (prev?.user ?? null)
   localStorage.setItem(
     'timeqr_session',
     JSON.stringify({
-      token,
-      refreshToken: resolvedRefreshToken,
       user: resolvedUser,
       savedAt: Date.now(),
     }),
@@ -56,19 +36,17 @@ let refreshInFlight = null
 
 export async function refreshAccessToken() {
   if (refreshInFlight) return refreshInFlight
-  const refreshToken = getRefreshToken()
   refreshInFlight = (async () => {
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
       })
       if (!res.ok) return null
       const data = await res.json().catch(() => null)
-      if (!data?.token) return null
-      saveSession(data.token, data.user, data.refreshToken)
+      if (!data?.user) return null
+      saveSession(data.user)
       return data
     } catch {
       return null
@@ -81,10 +59,9 @@ export async function refreshAccessToken() {
 
 export async function apiRequest(path, options = {}) {
   const url = `${API_BASE}${path}`
-  const token = getToken()
+  const hasLocalUser = Boolean(readSession()?.user)
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
   const headers = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   }
   if (isFormData) {
@@ -117,10 +94,10 @@ export async function apiRequest(path, options = {}) {
     res.status === 401 &&
     !esAuthDirecto &&
     !options._retried &&
-    (token || getRefreshToken())
+    hasLocalUser
   ) {
     const refreshed = await refreshAccessToken()
-    if (refreshed?.token) {
+    if (refreshed?.user) {
       return apiRequest(path, { ...options, _retried: true })
     }
   }
@@ -138,7 +115,7 @@ export async function apiRequest(path, options = {}) {
     // Token vencido o invalido: limpiar la sesion y avisar a la app para que
     // vuelva al login. Se excluye /auth/login para no borrar la sesion cuando
     // el usuario simplemente se equivoca de contrasena.
-    if (res.status === 401 && (token || getRefreshToken()) && !esAuthDirecto) {
+    if (res.status === 401 && hasLocalUser && !esAuthDirecto) {
       clearSession()
       try {
         window.dispatchEvent(
@@ -177,10 +154,8 @@ export async function fetchMe() {
 }
 
 export async function logoutBackend() {
-  const refreshToken = getRefreshToken()
   return apiRequest('/auth/logout', {
     method: 'POST',
-    body: JSON.stringify({ refreshToken }),
   })
 }
 
@@ -306,12 +281,10 @@ export async function fetchQrLoginQr(id, token) {
   return apiRequest(`/qr-login/${id}/qr${qs ? `?${qs}` : ''}`)
 }
 
-export async function approveQrLoginSession(id, token, authToken) {
-  const jwt = authToken || getToken()
+export async function approveQrLoginSession(id, token) {
   return apiRequest(`/qr-login/${id}/approve`, {
     method: 'POST',
-    headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
-    body: JSON.stringify({ token, auth_token: jwt }),
+    body: JSON.stringify({ token }),
   })
 }
 

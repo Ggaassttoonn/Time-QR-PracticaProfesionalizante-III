@@ -67,7 +67,7 @@ export class AuthController {
     );
     res.cookie('token', token, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-    return { token, refreshToken, user };
+    return { user };
   }
 
   @Post('register')
@@ -83,7 +83,7 @@ export class AuthController {
     res.cookie('token', token, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
     res.status(201);
-    return { token, refreshToken, user };
+    return { user };
   }
 
   @Post('refresh')
@@ -98,7 +98,7 @@ export class AuthController {
       await this.authService.refresh(rawRefreshToken);
     res.cookie('token', token, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-    return { token, refreshToken, user };
+    return { user };
   }
 
   @Get('me')
@@ -153,7 +153,7 @@ export class AuthController {
       });
     res.cookie('token', token, COOKIE_OPTIONS);
     res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-    return { token, refreshToken, user };
+    return { user };
   }
 
   @Get('google')
@@ -200,9 +200,7 @@ export class AuthController {
         await this.authService.loginWithGoogleCode(code, redirectUri);
       res.cookie('token', token, COOKIE_OPTIONS);
       res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-      res.redirect(
-        `${origin || ''}/?google_token=${encodeURIComponent(token)}&google_refresh_token=${encodeURIComponent(refreshToken)}`,
-      );
+      res.redirect(`${origin || ''}/dashboard`);
     } catch (err) {
       const msg =
         err instanceof Error

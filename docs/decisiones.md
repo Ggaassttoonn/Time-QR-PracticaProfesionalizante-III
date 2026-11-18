@@ -6,22 +6,22 @@
 ## ADR-001 · Organización del monorepo (npm workspaces)
 
 - **Contexto:** el proyecto necesita un frontend y un backend en un solo repositorio.
-- **Decisión:** monorepo npm workspaces con `frontend/` (React + Vite) y `backend/` (Next.js API).
+- **Decisión:** monorepo npm workspaces con `frontend/` (React + Vite) y `backend/` (NestJS + TypeScript).
 - **Alternativas consideradas:** servidores separados en repos, carpetas en un único servidor.
 
-## ADR-002 · Persistencia PostgreSQL (Sprint 3)
+## ADR-002 · Persistencia PostgreSQL + TypeORM
 
-- **Contexto:** el backend persiste en memoria (`_store.ts`). El modelo de S2 exige integridad, aforo, auditoría y sobrevida al restart.
-- **Decisión:** PostgreSQL como SGBD. Tablas según `docs/modelo-de-datos.md`. Acceso por capa de datos en el backend Next.js (reemplaza los `Map` actuales).
-- **Alternativas consideradas:** seguir en memoria (no cumple RF-19/RF-20 ni el restart); SQLite (simple, peor para el deploy Docker del docente); MongoDB (el dominio es relacional: aforo, FK, estados).
-- **Consecuencia:** S3 incluye migraciones, variables `DATABASE_URL` y semillas de un usuario por rol.
+- **Contexto:** el dominio exige integridad referencial, control estricto de aforo, auditoría y persistencia durable.
+- **Decisión:** PostgreSQL 16 como SGBD con migraciones SQL en `backend/db/migrations/`, combinado con **TypeORM** (`@nestjs/typeorm`) para modelar las entidades como clases con comportamiento propio y relaciones navegables (`@ManyToOne`, `@OneToMany`, `@JoinColumn`), manteniendo transacciones con bloqueo pesimista `FOR UPDATE` en operaciones críticas.
+- **Alternativas consideradas:** almacenamiento en memoria (descartado por no sobrevivir reinicios); SQL crudo sin ORM (descartado porque no modela relaciones navegables como objetos).
+- **Consecuencia:** migraciones versionadas, variables `DATABASE_URL`, seeds por rol y consultas combinadas sin N+1.
 
-## ADR-003 · Autenticación JWT + roles como enum
+## ADR-003 · Autenticación JWT en cookies `httpOnly` + roles como enum
 
-- **Contexto:** el login demo (`password = timeqr`, sesión en `localStorage`) no tiene roles ni expiración (RNF-01, RF-07).
-- **Decisión:** JWT firmado (exp ≤ 60 min) en `Authorization: Bearer`. El rol es enum en `usuarios` (`admin` \| `organizer` \| `staff` \| `participant`), no una tabla `roles`.
-- **Alternativas consideradas:** sesiones server-side (más estado que mantener); tabla `roles` (sobre-diseño: 4 valores fijos sin atributos).
-- **Consecuencia:** middleware de autorización en cada route handler; el frontend solo oculta UI.
+- **Contexto:** la sesión requiere protección frente a XSS (evitando `localStorage` y exposición de tokens en URL o body JSON) y autorización por rol en servidor (RNF-01, RF-07).
+- **Decisión:** JWT firmado (`token` + `refresh_token` rotatorio) entregado exclusivamente mediante cookies `httpOnly` (`SameSite=Lax`). El rol es enum en `usuarios` (`admin` \| `organizer` \| `staff` \| `participant`), no una tabla `roles`.
+- **Alternativas consideradas:** tokens en `localStorage` y `Authorization: Bearer` duplicado (descartado por riesgo XSS); tabla `roles` (sobre-diseño: 4 valores fijos sin atributos).
+- **Consecuencia:** Passport `JwtStrategy` y `RolesGuard` en NestJS validan cada endpoint protegido; el frontend consulta `/api/auth/me` con `credentials: 'include'`.
 
 ## ADR-004 · Token de entrada = UUID v4 en la URL
 

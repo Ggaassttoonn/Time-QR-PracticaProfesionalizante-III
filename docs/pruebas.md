@@ -37,7 +37,7 @@ archivos `.spec.ts` y `.e2e-spec.ts`.
 
 | Caso | Técnica (caja negra) | Entradas | Resultado esperado | Estado |
 |---|---|---|---|---|
-| Login con credenciales válidas | Partición de equivalencia (dominio válido) | email y password de un usuario existente | 200 + JWT en body y cookie `httpOnly` | Cubierto |
+| Login con credenciales válidas | Partición de equivalencia (dominio válido) | email y password de un usuario existente | 200 + `{ user }` en body y cookies `httpOnly` (`token`, `refresh_token`) | Cubierto |
 | Login con password incorrecta | Partición de equivalencia | password que no corresponde | 401 `Credenciales invalidas` | Cubierto |
 | Login con email inexistente | Partición de equivalencia | email no registrado | 401, mismo mensaje que el password incorrecto | Cubierto |
 | Registro con email duplicado | Partición de equivalencia | email ya existente | 409 | Cubierto |

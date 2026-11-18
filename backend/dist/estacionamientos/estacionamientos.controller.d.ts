@@ -39,6 +39,11 @@ export declare class EstacionamientosController {
         pagoId: string;
         preferenceId: string;
         initPoint: string;
+        gratis: boolean;
+    } | {
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
         monto?: undefined;
         publicKey?: undefined;
     } | {
@@ -54,6 +59,11 @@ export declare class EstacionamientosController {
         eventoId?: string;
         nombre?: string;
     }): Promise<{
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
+        gratis: boolean;
+    } | {
         pagoId: string;
         preferenceId: string;
         initPoint: string;

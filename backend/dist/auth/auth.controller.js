@@ -22,6 +22,7 @@ const reset_password_dto_1 = require("./dto/reset-password.dto");
 const google_login_dto_1 = require("./dto/google-login.dto");
 const jwt_auth_guard_1 = require("../common/guards/jwt-auth.guard");
 const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const domain_types_1 = require("../common/domain.types");
 const user_helper_1 = require("../common/helpers/user.helper");
 const public_origin_helper_1 = require("../common/helpers/public-origin.helper");
 const COOKIE_OPTIONS = {
@@ -56,21 +57,21 @@ let AuthController = class AuthController {
         const { token, refreshToken, user } = await this.authService.login(dto.email.trim().toLowerCase(), dto.password, ip);
         res.cookie('token', token, COOKIE_OPTIONS);
         res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-        return { token, refreshToken, user };
+        return { user };
     }
     async register(dto, res) {
         const { token, refreshToken, user } = await this.authService.register(dto.email.trim().toLowerCase(), dto.password, dto.nombre?.trim());
         res.cookie('token', token, COOKIE_OPTIONS);
         res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
         res.status(201);
-        return { token, refreshToken, user };
+        return { user };
     }
     async refresh(bodyRefreshToken, req, res) {
         const rawRefreshToken = extractRefreshToken(req, bodyRefreshToken);
         const { token, refreshToken, user } = await this.authService.refresh(rawRefreshToken);
         res.cookie('token', token, COOKIE_OPTIONS);
         res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-        return { token, refreshToken, user };
+        return { user };
     }
     me(user) {
         return { user: (0, user_helper_1.toPublicUser)(user) };
@@ -98,7 +99,7 @@ let AuthController = class AuthController {
         });
         res.cookie('token', token, COOKIE_OPTIONS);
         res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-        return { token, refreshToken, user };
+        return { user };
     }
     googleRedirect(req, res) {
         const origin = (0, public_origin_helper_1.getPublicOrigin)(req);
@@ -130,7 +131,7 @@ let AuthController = class AuthController {
             const { token, refreshToken } = await this.authService.loginWithGoogleCode(code, redirectUri);
             res.cookie('token', token, COOKIE_OPTIONS);
             res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
-            res.redirect(`${origin || ''}/?google_token=${encodeURIComponent(token)}&google_refresh_token=${encodeURIComponent(refreshToken)}`);
+            res.redirect(`${origin || ''}/dashboard`);
         }
         catch (err) {
             const msg = err instanceof Error
@@ -174,7 +175,7 @@ __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario]),
     __metadata("design:returntype", void 0)
 ], AuthController.prototype, "me", null);
 __decorate([
@@ -186,7 +187,7 @@ __decorate([
     __param(2, (0, common_1.Req)()),
     __param(3, (0, common_1.Res)({ passthrough: true })),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object, Object, Object]),
+    __metadata("design:paramtypes", [domain_types_1.Usuario, Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "logout", null);
 __decorate([

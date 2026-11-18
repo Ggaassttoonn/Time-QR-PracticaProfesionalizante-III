@@ -14,12 +14,17 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EntradasRepository = void 0;
 const common_1 = require("@nestjs/common");
+const typeorm_1 = require("@nestjs/typeorm");
 const pg_1 = require("pg");
+const typeorm_2 = require("typeorm");
+const domain_types_1 = require("../common/domain.types");
 const database_1 = require("../config/database");
 let EntradasRepository = class EntradasRepository {
     pool;
-    constructor(pool) {
+    ormRepo;
+    constructor(pool, ormRepo) {
         this.pool = pool;
+        this.ormRepo = ormRepo;
     }
     async query(text, params) {
         const result = await this.pool.query(text, params);
@@ -77,7 +82,38 @@ let EntradasRepository = class EntradasRepository {
         }
         const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
         const rows = await this.query(`SELECT * FROM entradas ${whereClause} ORDER BY created_at DESC`, values);
-        return rows;
+        return rows.map((r) => domain_types_1.Entrada.fromRow(r));
+    }
+    async listConEventoByTitular(titularId) {
+        if (this.ormRepo) {
+            return this.ormRepo
+                .createQueryBuilder('entrada')
+                .leftJoinAndSelect('entrada.evento', 'evento')
+                .where('entrada.titular_id = :titularId', { titularId })
+                .orderBy('entrada.created_at', 'DESC')
+                .getMany();
+        }
+        const rows = await this.query(`SELECT e.*,
+              ev.id AS ev_id,
+              ev.nombre AS ev_nombre,
+              ev.lugar AS ev_lugar,
+              ev.direccion AS ev_direccion
+       FROM entradas e
+       LEFT JOIN eventos ev ON ev.id = e.evento_id
+       WHERE e.titular_id = $1
+       ORDER BY e.created_at DESC`, [titularId]);
+        return rows.map((row) => {
+            const entrada = domain_types_1.Entrada.fromRow(row);
+            if (row.ev_id && row.ev_nombre) {
+                entrada.evento = domain_types_1.Evento.fromRow({
+                    id: row.ev_id,
+                    nombre: row.ev_nombre,
+                    lugar: row.ev_lugar ?? '',
+                    direccion: row.ev_direccion,
+                });
+            }
+            return entrada;
+        });
     }
     async countByEvento(evento_id) {
         const rows = await this.query(`SELECT
@@ -170,6 +206,9 @@ exports.EntradasRepository = EntradasRepository;
 exports.EntradasRepository = EntradasRepository = __decorate([
     (0, common_1.Injectable)(),
     __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(1, (0, common_1.Optional)()),
+    __param(1, (0, typeorm_1.InjectRepository)(domain_types_1.Entrada)),
+    __metadata("design:paramtypes", [pg_1.Pool,
+        typeorm_2.Repository])
 ], EntradasRepository);
 //# sourceMappingURL=entradas.repository.js.map

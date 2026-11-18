@@ -11,7 +11,7 @@
 | Estilo | REST, JSON (`Content-Type: application/json`) |
 | Prefijo | `/api` |
 | IDs | UUID v4 en path params |
-| Auth | JWT Bearer en `Authorization: Bearer <token>` (RNF-01). Expiración ≤ 60 min |
+| Auth | JWT en cookies `httpOnly` (`token` y `refresh_token`) (RNF-01). Sin exposición de tokens en body JSON ni URLs |
 | Errores | `{ "error": "mensaje legible" }` |
 | Fechas | ISO-8601 UTC |
 | Idempotencia | `POST .../usar` no vuelve a contar un acceso ya usado (RF-17) |
@@ -56,8 +56,8 @@ Leyenda Auth: **Público** · **JWT**. Rol: el mínimo requerido (`*` = cualquie
 
 | Método | Ruta | Auth | Rol | Request | Response | Códigos | RF |
 |---|---|---|---|---|---|---|---|
-| POST | `/api/auth/register` | Público | — | `{ email, password, nombre? }` | `{ token, user }` | 201, 400, 409 | RF-01 |
-| POST | `/api/auth/login` | Público | — | `{ email, password }` | `{ token, user }` | 200, 400, 401, 429 | RF-02 |
+| POST | `/api/auth/register` | Público | — | `{ email, password, nombre? }` | `{ user }` + cookies `httpOnly` | 201, 400, 409 | RF-01 |
+| POST | `/api/auth/login` | Público | — | `{ email, password }` | `{ user }` + cookies `httpOnly` | 200, 400, 401, 429 | RF-02 |
 | POST | `/api/auth/logout` | JWT | * | — | `{ ok: true }` | 200, 401 | RF-03 |
 | GET | `/api/auth/me` | JWT | * | — | `{ user }` | 200, 401 | RF-02 |
 | POST | `/api/auth/forgot-password` | Público | — | `{ email }` | `{ ok: true }` | 200 | RF-05 |

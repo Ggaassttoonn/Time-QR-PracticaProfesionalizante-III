@@ -1,8 +1,10 @@
 import { Pool, PoolClient } from 'pg';
+import { Repository } from 'typeorm';
 import { Pago, PagoEstado } from '../common/domain.types';
 export declare class PagosRepository {
     private readonly pool;
-    constructor(pool: Pool);
+    private readonly ormRepo?;
+    constructor(pool: Pool, ormRepo?: Repository<Pago> | undefined);
     private query;
     create(input: {
         concepto: string;
@@ -19,6 +21,7 @@ export declare class PagosRepository {
     marcarRechazado(id: string, mpPaymentId: string | null, detalle: string | null): Promise<Pago>;
     findByMpPaymentId(mpPaymentId: string): Promise<Pago | null>;
     listAprobadosByUsuario(usuarioId: string): Promise<Pago[]>;
+    listAprobadosByUsuarioConRelaciones(usuarioId: string): Promise<Pago[]>;
     findByEntradaId(entradaId: string): Promise<Pago | null>;
     marcarUsado(id: string): Promise<Pago | null>;
     findLatestByUsuarioYReferencia(usuarioId: string, concepto: string, referenciaId: string): Promise<Pago | null>;

@@ -20,6 +20,11 @@ export declare class PagosService {
         pagoId: string;
         preferenceId: string;
         initPoint: string;
+        gratis: boolean;
+    } | {
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
         monto?: undefined;
         publicKey?: undefined;
     } | {
@@ -61,6 +66,11 @@ export declare class PagosService {
         pagoId: string;
         preferenceId: string;
         initPoint: string;
+        gratis: boolean;
+    } | {
+        pagoId: string;
+        preferenceId: string;
+        initPoint: string;
         monto?: undefined;
         publicKey?: undefined;
     } | {
@@ -70,6 +80,7 @@ export declare class PagosService {
         monto: number;
         publicKey: string | null;
     }>;
+    private aprobarGratisParaAdmin;
     private confirmarPendienteAnterior;
     private iniciarGenerico;
     checkoutDineroEnCuenta(user: Usuario, pagoId: string): Promise<{
@@ -94,6 +105,10 @@ export declare class PagosService {
             created_at: Date;
             expires_at: Date;
             used_at: Date | null;
+            evento?: import("../common/domain.types").Evento;
+            titular?: Usuario;
+            accesos?: import("../common/domain.types").Acceso[];
+            pagos?: Pago[];
         };
         pago: Pago | null;
         reembolsoMpPendiente: boolean;
@@ -109,6 +124,10 @@ export declare class PagosService {
             created_at: Date;
             expires_at: Date;
             used_at: Date | null;
+            evento?: import("../common/domain.types").Evento;
+            titular?: Usuario;
+            accesos?: import("../common/domain.types").Acceso[];
+            pagos?: Pago[];
         };
         pago: Pago | null;
         reembolsoMpPendiente: boolean;

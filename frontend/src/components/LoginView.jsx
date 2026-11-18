@@ -92,8 +92,8 @@ export default function LoginView({
   }, [])
 
   const qrLogin = useQrLogin({
-    onApproved: ({ token, refreshToken, user: approvedUser }) => {
-      auth?.acceptSession?.(token, approvedUser, refreshToken)
+    onApproved: ({ user: approvedUser }) => {
+      auth?.acceptSession?.(approvedUser)
       setCelebrate(true)
       onGoDashboard?.()
     },
