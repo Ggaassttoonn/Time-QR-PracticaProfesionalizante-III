@@ -179,8 +179,9 @@ Selección representativa por técnica de caja negra. La suite completa está en
 - **Archivo:** `.github/workflows/ci.yml`
 - **Disparadores:** `push` y `pull_request` sobre `main` y `master`.
 - **Jobs:**
-  - `backend`: `npm ci` → `npm test -w backend` → `npm run test:e2e -w backend` → `npm run build -w backend`.
-  - `frontend`: `npm ci` → `npm test -w frontend` → `npm run lint -w frontend` → `npm run build -w frontend`.
+  - `backend`: `npm install` → `npm test -w backend` → `npm run test:e2e -w backend` → `npm run build -w backend`.
+  - `frontend`: `npm install` → `npm test -w frontend` → `npm run lint -w frontend` → `npm run build -w frontend`.
+  - Se usa `npm install` (no `npm ci`) para que el runner Linux resuelva el binding nativo opcional de rolldown, que `npm ci` omite por un bug conocido de npm con dependencias opcionales por plataforma.
 - **Última corrida local (2026-11-18, Node v22.15.0 / npm 10.9.2):** 451 pruebas backend en verde (214 unitarias + 237 e2e) y 32 pruebas frontend en 8 archivos, 0 fallidas. Los e2e corren contra el `FakePool` y no requieren PostgreSQL ni credenciales reales.
 - **Histórico base (Sprint 3, 2026-09-30):** 229 pruebas backend (94 unitarias + 135 e2e), 229 aprobadas, 0 fallidas.
 
