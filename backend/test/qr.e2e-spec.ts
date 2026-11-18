@@ -4,6 +4,7 @@ import { FakePool } from './support/fake-pool';
 import {
   authCookie,
   createTestApp,
+  extractCookie,
   TestApp,
   tokenPara,
   usuarioDe,
@@ -149,7 +150,7 @@ describe('Logica de QR en Backend (e2e)', () => {
         .expect(200);
 
       expect(pollRes.body.status).toBe('approved');
-      expect(pollRes.body.token).toEqual(expect.any(String));
+      expect(extractCookie(pollRes, 'token')).toMatch(/^token=.+/);
     });
   });
 

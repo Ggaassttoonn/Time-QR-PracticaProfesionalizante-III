@@ -92,7 +92,7 @@ export class EntradasController {
   @Post('entrada/:token/usar')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'organizer')
+  @Roles('admin', 'organizer', 'staff')
   async usar(
     @CurrentUser() user: Usuario,
     @Param('token', new ParseUUIDPipe({ version: '4' })) token: string,

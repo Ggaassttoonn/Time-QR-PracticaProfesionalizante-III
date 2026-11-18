@@ -142,7 +142,7 @@ __decorate([
 __decorate([
     (0, common_1.Post)('estacionamientos/:id/validar-qr'),
     (0, common_1.HttpCode)(200),
-    (0, roles_decorator_1.Roles)('admin', 'organizer'),
+    (0, roles_decorator_1.Roles)('admin', 'organizer', 'staff'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(2, (0, common_1.Body)()),

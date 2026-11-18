@@ -22,7 +22,7 @@ import { AiModule } from './ai/ai.module';
       envFilePath: ['.env.local', '.env'],
       isGlobal: true,
     }),
-    DatabaseModule,
+    DatabaseModule.register(),
     UsersModule,
     AuthModule,
     EventosModule,

@@ -34,7 +34,7 @@ exports.AppModule = AppModule = __decorate([
                 envFilePath: ['.env.local', '.env'],
                 isGlobal: true,
             }),
-            database_module_1.DatabaseModule,
+            database_module_1.DatabaseModule.register(),
             users_module_1.UsersModule,
             auth_module_1.AuthModule,
             eventos_module_1.EventosModule,

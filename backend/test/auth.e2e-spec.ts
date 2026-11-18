@@ -33,7 +33,13 @@ describe('Auth (e2e)', () => {
         .send(valido)
         .expect(201);
 
-      expect(response.body.token).toEqual(expect.any(String));
+      // Los tokens viajan solo en cookies httpOnly, no en el cuerpo JSON.
+      expect(response.body).not.toHaveProperty('token');
+      expect(response.body).not.toHaveProperty('refreshToken');
+      expect(extractCookie(response, 'token')).toMatch(/^token=.+/);
+      expect(extractCookie(response, 'refresh_token')).toMatch(
+        /^refresh_token=.+/,
+      );
       expect(response.body.user).toEqual({
         id: expect.any(String),
         email: 'nuevo@example.com',
@@ -59,7 +65,7 @@ describe('Auth (e2e)', () => {
       const cookie = extractCookie(response);
       expect(cookie).toBeDefined();
       expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
-      expect(cookie).toBe(`token=${response.body.token}`);
+      expect(cookie).toMatch(/^token=.+/);
     });
 
     it('rechaza un email con formato invalido (400)', async () => {
@@ -172,7 +178,11 @@ describe('Auth (e2e)', () => {
         .send({ email: 'ana@example.com', password: 'clave-segura-123' })
         .expect(200);
 
-      expect(response.body.token).toEqual(expect.any(String));
+      expect(response.body).not.toHaveProperty('token');
+      expect(extractCookie(response, 'token')).toMatch(/^token=.+/);
+      expect(extractCookie(response, 'refresh_token')).toMatch(
+        /^refresh_token=.+/,
+      );
       expect(response.body.user).toEqual({
         id: expect.any(String),
         email: 'ana@example.com',
@@ -180,7 +190,6 @@ describe('Auth (e2e)', () => {
         rol: 'organizer',
       });
       expect(response.body.user).not.toHaveProperty('password_hash');
-      expect(extractCookie(response)).toBe(`token=${response.body.token}`);
     });
 
     it('acepta el email con mayusculas', async () => {
@@ -305,22 +314,29 @@ describe('Auth (e2e)', () => {
         .send({ email: 'ana@example.com', password: 'clave-segura-123' })
         .expect(200);
 
-      expect(loginRes.body.refreshToken).toEqual(expect.any(String));
+      const refreshViejo = (
+        extractCookie(loginRes, 'refresh_token') ?? ''
+      ).replace('refresh_token=', '');
+      expect(refreshViejo).not.toBe('');
 
       const refreshRes = await request(contexto.server)
         .post('/api/auth/refresh')
-        .send({ refreshToken: loginRes.body.refreshToken })
+        .send({ refreshToken: refreshViejo })
         .expect(200);
 
-      expect(refreshRes.body.token).toEqual(expect.any(String));
-      expect(refreshRes.body.refreshToken).toEqual(expect.any(String));
-      expect(refreshRes.body.refreshToken).not.toBe(loginRes.body.refreshToken);
+      const refreshNuevo = (
+        extractCookie(refreshRes, 'refresh_token') ?? ''
+      ).replace('refresh_token=', '');
+      expect(refreshNuevo).not.toBe('');
+      expect(refreshNuevo).not.toBe(refreshViejo);
+      expect(extractCookie(refreshRes, 'token')).toMatch(/^token=.+/);
+      expect(refreshRes.body).not.toHaveProperty('token');
       expect(refreshRes.body.user.email).toBe('ana@example.com');
 
       // Reusar el refresh token viejo falla porque fue revocado al rotar
       await request(contexto.server)
         .post('/api/auth/refresh')
-        .send({ refreshToken: loginRes.body.refreshToken })
+        .send({ refreshToken: refreshViejo })
         .expect(401);
     });
 
@@ -330,15 +346,23 @@ describe('Auth (e2e)', () => {
         .send({ email: 'ana@example.com', password: 'clave-segura-123' })
         .expect(200);
 
+      const accessToken = (extractCookie(loginRes, 'token') ?? '').replace(
+        'token=',
+        '',
+      );
+      const refreshToken = (
+        extractCookie(loginRes, 'refresh_token') ?? ''
+      ).replace('refresh_token=', '');
+
       await request(contexto.server)
         .post('/api/auth/logout')
-        .set('Authorization', `Bearer ${loginRes.body.token}`)
-        .send({ refreshToken: loginRes.body.refreshToken })
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ refreshToken })
         .expect(200);
 
       await request(contexto.server)
         .post('/api/auth/refresh')
-        .send({ refreshToken: loginRes.body.refreshToken })
+        .send({ refreshToken })
         .expect(401);
     });
   });

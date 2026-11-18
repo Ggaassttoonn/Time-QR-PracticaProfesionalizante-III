@@ -204,7 +204,7 @@ export class QrController {
   @Post('escanear')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'organizer')
+  @Roles('admin', 'organizer', 'staff')
   async escanear(@CurrentUser() user: Usuario, @Body() dto: ScanQrDto) {
     const parsed = this.qrService.parseQrCode(dto.code);
 

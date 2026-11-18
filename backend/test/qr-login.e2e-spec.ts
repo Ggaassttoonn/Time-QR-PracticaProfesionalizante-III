@@ -4,6 +4,7 @@ import { FakePool } from './support/fake-pool';
 import {
   authCookie,
   createTestApp,
+  extractCookie,
   JWT_SECRET_TEST,
   TestApp,
   tokenPara,
@@ -106,8 +107,6 @@ describe('QR-login (e2e)', () => {
         status: 'pending',
         expiresAt: expect.any(String),
         user: null,
-        // RF-06: el JWT solo se expide al aprobarse; pendiente viene null.
-        token: null,
       });
     });
 
@@ -207,7 +206,12 @@ describe('QR-login (e2e)', () => {
         .expect(200);
 
       expect(response.body.status).toBe('approved');
-      expect(response.body.token).toEqual(expect.any(String));
+      // El JWT viaja en cookie httpOnly, no en el cuerpo JSON.
+      expect(extractCookie(response, 'token')).toMatch(/^token=.+/);
+      expect(extractCookie(response, 'refresh_token')).toMatch(
+        /^refresh_token=.+/,
+      );
+      expect(response.body).not.toHaveProperty('token');
       expect(response.body.user).toEqual({
         id: participant.id,
         email: 'part@example.com',
@@ -233,8 +237,8 @@ describe('QR-login (e2e)', () => {
         .get(`/api/qr-login/${sesion.id}?token=${sesion.token}`)
         .expect(200);
 
-      expect(primera.body.token).toEqual(expect.any(String));
-      expect(segunda.body.token).toBeNull();
+      expect(extractCookie(primera, 'token')).toMatch(/^token=.+/);
+      expect(extractCookie(segunda, 'token')).toBeUndefined();
       expect(segunda.body.user).toBeNull();
       expect(segunda.body.status).toBe('expired');
     });

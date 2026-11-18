@@ -10,6 +10,22 @@ function normalizar(sql: string): string {
   return sql.replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Mapea los parametros posicionales de un INSERT a las columnas declaradas en
+ * el SQL. Asi el FakePool sigue funcionando cuando se agregan columnas nuevas
+ * (por ejemplo `evento_id` en estacionamientos) sin reescribir cada handler.
+ */
+function filaDeInsert(sql: string, params: unknown[]): Row {
+  const declaracion = sql.match(/INSERT INTO [\w."]+ \(([^)]+)\)/i);
+  const fila: Row = {};
+  if (declaracion) {
+    declaracion[1].split(',').forEach((columna, indice) => {
+      fila[columna.trim()] = params[indice] ?? null;
+    });
+  }
+  return fila;
+}
+
 /** Divide una clausula WHERE en condiciones unidas por AND de nivel superior. */
 function separarPorAnd(condiciones: string): string[] {
   const partes: string[] = [];
@@ -209,7 +225,7 @@ export class FakePool {
     }
 
     if (sql.startsWith('INSERT INTO estacionamientos')) {
-      return { rows: [this.insertEstacionamiento(p)] };
+      return { rows: [this.insertEstacionamiento(sql, p)] };
     }
     if (sql.startsWith('UPDATE estacionamientos SET')) {
       const item = this.updateEstacionamiento(sql, p);
@@ -268,7 +284,7 @@ export class FakePool {
     }
 
     if (sql.startsWith('INSERT INTO eventos')) {
-      return { rows: [this.insertEvento(p)] };
+      return { rows: [this.insertEvento(sql, p)] };
     }
     if (sql.startsWith('UPDATE eventos SET estado')) {
       const evento = this.eventos.find((e) => e.id === p[1]);
@@ -448,19 +464,15 @@ export class FakePool {
     );
   }
 
-  private insertEstacionamiento(p: unknown[]): Row {
+  private insertEstacionamiento(sql: string, p: unknown[]): Row {
     const now = new Date();
-    const item: Row = {
-      id: randomUUID(),
-      nombre: p[0],
-      lugar: p[1],
-      capacidad: p[2],
-      ocupados: p[3] === null || p[3] === undefined ? 0 : p[3],
-      precio: p[4] === null || p[4] === undefined ? 0 : p[4],
-      estado: p[5] === null || p[5] === undefined ? 'disponible' : p[5],
-      created_at: now,
-      updated_at: now,
-    };
+    const item = filaDeInsert(sql, p);
+    item.id = randomUUID();
+    item.ocupados = item.ocupados ?? 0;
+    item.precio = item.precio ?? 0;
+    item.estado = item.estado ?? 'disponible';
+    item.created_at = now;
+    item.updated_at = now;
     this.estacionamientos.push(item);
     return item;
   }
@@ -547,21 +559,23 @@ export class FakePool {
     return user;
   }
 
-  private insertEvento(p: unknown[]): Row {
-    const evento: Row = {
-      id: randomUUID(),
-      organizador_id: p[0],
-      nombre: p[1],
-      descripcion: p[2],
-      lugar: p[3],
-      fecha_hora: p[4],
-      entradas_disponibles: p[5],
-      aforo: p[5],
-      imagen_url: p[6],
-      estado: 'borrador',
-      created_at: new Date(),
-      updated_at: new Date(),
-    };
+  private insertEvento(sql: string, p: unknown[]): Row {
+    const evento = filaDeInsert(sql, p);
+    evento.id = randomUUID();
+    evento.descripcion = evento.descripcion ?? null;
+    evento.direccion = evento.direccion ?? null;
+    evento.fecha_hora = evento.fecha_hora ?? null;
+    evento.imagen_url = evento.imagen_url ?? null;
+    evento.ticket_imagen_url = evento.ticket_imagen_url ?? null;
+    evento.precio = evento.precio ?? 0;
+    evento.tiene_catering = evento.tiene_catering ?? false;
+    evento.tiene_estacionamiento = evento.tiene_estacionamiento ?? false;
+    evento.entradas_disponibles = evento.entradas_disponibles ?? 0;
+    // La API devuelve el aforo como alias de entradas_disponibles.
+    evento.aforo = evento.entradas_disponibles;
+    evento.estado = evento.estado ?? 'borrador';
+    evento.created_at = new Date();
+    evento.updated_at = new Date();
     this.eventos.push(evento);
     return evento;
   }
@@ -743,20 +757,30 @@ export class FakePool {
     organizador_id: string;
     nombre?: string;
     lugar?: string;
+    direccion?: string | null;
     fecha_hora?: string;
     aforo?: number;
     estado?: string;
+    tiene_catering?: boolean;
+    tiene_estacionamiento?: boolean;
   }): Promise<Evento> {
     const { rows } = await this.query(
-      'INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, fecha_hora, entradas_disponibles, imagen_url) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      `INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, direccion, fecha_hora, entradas_disponibles, imagen_url, ticket_imagen_url, precio, tiene_catering, tiene_estacionamiento)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11, false), COALESCE($12, false))
+       RETURNING *`,
       [
         params.organizador_id,
         params.nombre ?? 'Evento de prueba',
         null,
         params.lugar ?? 'Aula 1',
+        params.direccion ?? null,
         new Date(params.fecha_hora ?? '2030-06-01T18:00:00Z'),
         params.aforo ?? 10,
         null,
+        null,
+        0,
+        params.tiene_catering ?? null,
+        params.tiene_estacionamiento ?? null,
       ],
     );
     const evento = rows[0];
@@ -787,6 +811,7 @@ export class FakePool {
   }
 
   async crearEstacionamiento(params: {
+    evento_id?: string;
     nombre?: string;
     lugar?: string;
     capacidad?: number;
@@ -795,8 +820,9 @@ export class FakePool {
     estado?: string;
   }): Promise<Row> {
     const { rows } = await this.query(
-      "INSERT INTO estacionamientos (nombre, lugar, capacidad, ocupados, precio, estado) VALUES ($1, $2, $3, COALESCE($4, 0), COALESCE($5, 0), COALESCE($6, 'disponible')) RETURNING *",
+      "INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado) VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7, 'disponible')) RETURNING *",
       [
+        params.evento_id ?? null,
         params.nombre ?? 'Playa de prueba',
         params.lugar ?? 'Av. Principal 123',
         params.capacidad ?? 100,

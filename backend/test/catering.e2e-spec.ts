@@ -63,16 +63,19 @@ describe('Catering (e2e)', () => {
       organizador_id: organizer.id,
       nombre: 'Show con catering',
       estado: 'publicado',
+      tiene_catering: true,
     });
     eventoBorrador = await pool.crearEvento({
       organizador_id: organizer.id,
       nombre: 'Borrador con catering',
       estado: 'borrador',
+      tiene_catering: true,
     });
     eventoAjeno = await pool.crearEvento({
       organizador_id: otroOrganizer.id,
       nombre: 'Evento ajeno publicado',
       estado: 'publicado',
+      tiene_catering: true,
     });
 
     itemPublicado = (await pool.crearCatering({

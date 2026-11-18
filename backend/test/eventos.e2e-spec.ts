@@ -614,7 +614,9 @@ describe('Eventos (e2e)', () => {
         .set('Cookie', cookieDe(organizer))
         .expect(400);
 
-      expect(response.body.error).toBe('Debe enviar un archivo de imagen');
+      expect(response.body.error).toBe(
+        'Debe enviar un archivo de imagen, GIF o video',
+      );
     });
 
     it('devuelve 400 con un tipo de archivo no permitido', async () => {

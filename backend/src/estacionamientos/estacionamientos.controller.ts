@@ -100,7 +100,7 @@ export class EstacionamientosController {
 
   @Post('estacionamientos/:id/validar-qr')
   @HttpCode(200)
-  @Roles('admin', 'organizer')
+  @Roles('admin', 'organizer', 'staff')
   async validarQr(
     @CurrentUser() user: Usuario,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,

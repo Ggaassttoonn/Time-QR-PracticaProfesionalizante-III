@@ -111,7 +111,7 @@ __decorate([
     (0, common_1.Post)('entrada/:token/usar'),
     (0, common_1.HttpCode)(200),
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
-    (0, roles_decorator_1.Roles)('admin', 'organizer'),
+    (0, roles_decorator_1.Roles)('admin', 'organizer', 'staff'),
     __param(0, (0, current_user_decorator_1.CurrentUser)()),
     __param(1, (0, common_1.Param)('token', new common_1.ParseUUIDPipe({ version: '4' }))),
     __metadata("design:type", Function),

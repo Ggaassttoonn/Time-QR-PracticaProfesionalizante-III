@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: Backend (Jest + Build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests (Jest)
+        run: npm test -w backend
+
+      - name: Run e2e tests (Jest + supertest + FakePool)
+        run: npm run test:e2e -w backend
+
+      - name: Build backend
+        run: npm run build -w backend
+
+  frontend:
+    name: Frontend (Vitest + Lint + Build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run frontend tests (Vitest)
+        run: npm test -w frontend
+
+      - name: Run frontend lint (oxlint)
+        run: npm run lint -w frontend
+
+      - name: Build frontend
+        run: npm run build -w frontend

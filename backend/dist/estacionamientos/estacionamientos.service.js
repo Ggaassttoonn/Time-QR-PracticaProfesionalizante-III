@@ -168,7 +168,7 @@ let EstacionamientosService = class EstacionamientosService {
         return this.qrService.generatePngBuffer(url);
     }
     async validarQr(user, id, accion = 'ingreso') {
-        if (!(0, roles_helper_1.hasRole)(user, 'admin', 'organizer')) {
+        if (!(0, roles_helper_1.hasRole)(user, 'admin', 'organizer', 'staff')) {
             throw new common_1.ForbiddenException('No autorizado');
         }
         const estacionamiento = await this.getById(id);

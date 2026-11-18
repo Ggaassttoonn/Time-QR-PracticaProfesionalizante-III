@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { Estacionamiento, Usuario } from '../src/common/domain.types';
+import { Estacionamiento, Evento, Usuario } from '../src/common/domain.types';
 import { FakePool } from './support/fake-pool';
 import {
   authCookie,
@@ -16,6 +16,7 @@ describe('Estacionamientos (e2e)', () => {
   let organizer: Usuario;
   let participant: Usuario;
   let staff: Usuario;
+  let eventoConEstacionamiento: Evento;
   let playaNorte: Estacionamiento;
   let playaSur: Estacionamiento;
   let subsuelo: Estacionamiento;
@@ -49,6 +50,15 @@ describe('Estacionamientos (e2e)', () => {
     organizer = usuarioDe(pool, 'org@example.com');
     participant = usuarioDe(pool, 'part@example.com');
     staff = usuarioDe(pool, 'staff@example.com');
+
+    // El alta de playas exige anclarlas a un evento con estacionamiento.
+    eventoConEstacionamiento = await pool.crearEvento({
+      organizador_id: organizer.id,
+      nombre: 'Evento con estacionamiento',
+      aforo: 100,
+      estado: 'publicado',
+      tiene_estacionamiento: true,
+    });
 
     playaNorte = (await pool.crearEstacionamiento({
       nombre: 'Playa Norte',
@@ -204,6 +214,7 @@ describe('Estacionamientos (e2e)', () => {
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(organizer))
         .send({
+          evento_id: eventoConEstacionamiento.id,
           nombre: 'Playa Este',
           lugar: 'Ruta 2 km 10',
           capacidad: 50,
@@ -226,6 +237,7 @@ describe('Estacionamientos (e2e)', () => {
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(admin))
         .send({
+          evento_id: eventoConEstacionamiento.id,
           nombre: 'Playa Oeste',
           lugar: 'Av. Oeste 999',
           capacidad: 40,
@@ -248,7 +260,12 @@ describe('Estacionamientos (e2e)', () => {
         const response = await request(contexto.server)
           .post('/api/estacionamientos')
           .set('Cookie', cookieDe(organizer))
-          .send({ nombre: 'Invalida', lugar: 'Aqui', capacidad });
+          .send({
+            evento_id: eventoConEstacionamiento.id,
+            nombre: 'Invalida',
+            lugar: 'Aqui',
+            capacidad,
+          });
 
         expect(response.status).toBe(400);
       }
@@ -259,6 +276,7 @@ describe('Estacionamientos (e2e)', () => {
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(organizer))
         .send({
+          evento_id: eventoConEstacionamiento.id,
           nombre: 'Sobreocupada',
           lugar: 'Aqui',
           capacidad: 10,
@@ -272,7 +290,13 @@ describe('Estacionamientos (e2e)', () => {
       const response = await request(contexto.server)
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(organizer))
-        .send({ nombre: 'Gratis', lugar: 'Aqui', capacidad: 10, precio: -1 });
+        .send({
+          evento_id: eventoConEstacionamiento.id,
+          nombre: 'Gratis',
+          lugar: 'Aqui',
+          capacidad: 10,
+          precio: -1,
+        });
 
       expect(response.status).toBe(400);
     });
@@ -282,6 +306,7 @@ describe('Estacionamientos (e2e)', () => {
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(organizer))
         .send({
+          evento_id: eventoConEstacionamiento.id,
           nombre: 'Rara',
           lugar: 'Aqui',
           capacidad: 10,
@@ -403,7 +428,12 @@ describe('Estacionamientos (e2e)', () => {
       const creado = await request(contexto.server)
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(organizer))
-        .send({ nombre: 'Temporal', lugar: 'Aqui', capacidad: 10 });
+        .send({
+          evento_id: eventoConEstacionamiento.id,
+          nombre: 'Temporal',
+          lugar: 'Aqui',
+          capacidad: 10,
+        });
 
       const id = creado.body.estacionamiento.id as string;
 
@@ -448,7 +478,12 @@ describe('Estacionamientos (e2e)', () => {
       const creado = await request(contexto.server)
         .post('/api/estacionamientos')
         .set('Cookie', cookieDe(admin))
-        .send({ nombre: 'Efimera', lugar: 'Aqui', capacidad: 5 });
+        .send({
+          evento_id: eventoConEstacionamiento.id,
+          nombre: 'Efimera',
+          lugar: 'Aqui',
+          capacidad: 5,
+        });
 
       const id = creado.body.estacionamiento.id as string;
 
