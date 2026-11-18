@@ -1,6 +1,6 @@
 # Sprint 3 — Cimientos (persistencia + auth)
 
-> Estado: **en curso** · objetivo: backend real con PostgreSQL, JWT, roles y primeros endpoints.
+> Estado: **cerrado** · objetivo cumplido: backend real con PostgreSQL, JWT, roles y primeros endpoints (migrados posteriormente a la arquitectura modular de NestJS en `backend/src/`).
 
 ## Entregables
 
