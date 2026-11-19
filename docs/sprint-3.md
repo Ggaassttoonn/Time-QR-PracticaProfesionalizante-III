@@ -8,22 +8,22 @@
 |---|---|
 | Configuracion de BD y Docker Compose | `docker-compose.yml`, `.env.example` |
 | Migraciones y semilla SQL | `backend/db/migrations/001_schema.sql`, `002_seed.sql` |
-| Script de migracion manual | `backend/scripts/migrate.js`, `backend/package.json` |
-| Capa de acceso a datos | `backend/lib/db.ts`, `backend/lib/repositories/*.ts` |
-| Auth (JWT, bcrypt, helpers) | `backend/lib/auth.ts`, `backend/lib/roles.ts`, `backend/lib/api-helpers.ts` |
-| Endpoints de autenticacion | `backend/app/api/auth/{login,register,logout,me}/route.ts` |
-| Endpoints de eventos | `backend/app/api/eventos/**/route.ts` |
-| Endpoints de entradas | `backend/app/api/entrada/**/route.ts`, `backend/app/api/entradas/route.ts` |
-| QR-login persistente | `backend/app/api/qr-login/**/route.ts` |
-| Diagnostico | `backend/app/api/time/route.ts` |
+| Script de migracion manual | `backend/scripts/migrate.mjs`, `backend/package.json` |
+| Capa de acceso a datos | `backend/src/config/database.ts`, `backend/src/database/`, `backend/src/*/*.repository.ts` |
+| Auth (JWT, bcrypt, guards, estrategias) | `backend/src/auth/`, `backend/src/common/guards/` |
+| Endpoints de autenticacion | `backend/src/auth/auth.controller.ts` (`/api/auth/{login,register,logout,me,refresh}`) |
+| Endpoints de eventos | `backend/src/eventos/eventos.controller.ts` (`/api/eventos/**`) |
+| Endpoints de entradas | `backend/src/entradas/entradas.controller.ts` (`/api/entrada/**`, `/api/entradas`) |
+| QR-login persistente | `backend/src/qr-login/qr-login.controller.ts` (`/api/qr-login/**`) |
+| Diagnostico | `backend/src/time/time.controller.ts` (`/api/time`) |
 
 ## Dependencias agregadas
 
 - `pg` — driver PostgreSQL.
 - `bcryptjs` — hash de contrasenas.
-- `jsonwebtoken` — tokens JWT.
+- `jsonwebtoken` / `passport-jwt` — tokens JWT y estrategia Passport.
 - `uuid` — utilidad para UUID (aunque PostgreSQL genera la mayoria con `gen_random_uuid`).
-- `dotenv` — carga de variables para scripts fuera de Next.js.
+- `dotenv` — carga de variables para scripts de migración (`backend/scripts/migrate.mjs`).
 
 ## Usuarios de prueba
 
@@ -52,8 +52,8 @@
 
 ## Notas
 
-- Los `_store.ts` en memoria fueron reemplazados por repositorios PostgreSQL.
-- El token JWT se devuelve en el body y se setea en una cookie `httpOnly`.
+- Los `_store.ts` en memoria fueron reemplazados por repositorios PostgreSQL en NestJS (`backend/src/*/*.repository.ts`).
+- Los tokens JWT (`token` y `refresh_token`) se entregan exclusivamente en cookies `httpOnly`, sin exponerse en el cuerpo de la respuesta ni en `localStorage`.
 - La autorizacion por rol se aplica en cada endpoint protegido.
 - QR-login ahora vincula la sesion a un usuario real mediante `auth_token`.
 - Recuperacion de contrasena (tokens_recuperacion) queda para el Sprint 6 (US-05); no se crea tabla ni repositorio muerto en este sprint.

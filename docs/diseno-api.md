@@ -19,28 +19,31 @@
 ## Esquema de autenticación
 
 ```
-┌──────────┐  POST /api/auth/login     ┌──────────┐
-│ Cliente  │ ─────────────────────────►│ Backend  │
-│          │  { email, password }      │          │
-│          │ ◄─────────────────────────│          │
-│          │  { token, user }          │          │
-│          │                           │          │
-│          │  Authorization: Bearer    │          │
-│          │  GET /api/eventos ───────►│  valida  │
-└──────────┘                           └──────────┘
+┌──────────┐  POST /api/auth/login       ┌──────────┐
+│ Cliente  │ ───────────────────────────►│ Backend  │
+│          │  { email, password }        │  NestJS  │
+│          │ ◄───────────────────────────│          │
+│          │  { user } + Set-Cookie      │          │
+│          │  (token, refresh_token)     │          │
+│          │                             │          │
+│          │  Cookie: token=...          │          │
+│          │  GET /api/eventos ─────────►│  valida  │
+└──────────┘                             └──────────┘
 ```
 
 **Flujos:**
 
-1. **Email/contraseña (RF-02):** `POST /api/auth/login` → JWT + datos de usuario.
-2. **Registro (RF-01):** `POST /api/auth/register` → crea cuenta `participant` e inicia sesión.
-3. **Logout (RF-03):** el cliente descarta el token; `POST /api/auth/logout` lo invalida si hay denylist.
-4. **QR-login (RF-06):**
+1. **Email/contraseña (RF-02):** `POST /api/auth/login` → cookies `httpOnly` (`token` + `refresh_token`) + `{ user }`.
+2. **Registro (RF-01):** `POST /api/auth/register` → crea cuenta `participant` e inicia sesión con cookies `httpOnly`.
+3. **Refresh (RNF-01):** `POST /api/auth/refresh` → rota `refresh_token` y renueva la cookie `token`.
+4. **Logout (RF-03):** `POST /api/auth/logout` → revoca `refresh_token` y limpia las cookies de sesión.
+5. **QR-login (RF-06):**
    - PC: `POST /api/qr-login` → `{ id, approveUrl, expiresAt }`
    - PC: polling `GET /api/qr-login/:id` cada 1–2 s
    - Móvil: abre `GET /api/qr-login/:id/approve?token=`
-   - Al pasar a `approved`, la PC recibe `user` y pide un JWT (o lo incluye en la respuesta).
-5. **Recuperación (RF-05):** `POST /api/auth/forgot-password` (respuesta uniforme) y `POST /api/auth/reset-password`.
+   - Al pasar a `approved`, la PC recibe `user` y las cookies `httpOnly` de sesión.
+6. **Google OAuth 2.0:** `GET /api/auth/google` / `GET /api/auth/google/callback` y `POST /api/auth/google` → emiten cookies `httpOnly` y redirigen a `/dashboard` (sin exponer tokens en la URL).
+7. **Recuperación (RF-05):** `POST /api/auth/forgot-password` (respuesta uniforme) y `POST /api/auth/reset-password`.
 
 **Protección:** todo endpoint salvo los marcados **Público** exige JWT. El rol se valida en servidor (RF-07, RNF-04). Sin permiso → `403`. Token inválido/vencido → `401`.
 
@@ -120,7 +123,7 @@ El QR en el cliente representa la URL `{origin}/entrada/{token}` (RF-15). No se 
 
 **Body de alta:** `{ categoria, nombre, descripcion?, precio, activo? }`. `PATCH` acepta los mismos campos, todos opcionales.
 
-`catering` = `{ id, evento_id, categoria, nombre, descripcion, precio, activo, created_at, updated_at }`. `precio` es un precio de referencia en pesos por persona; **no hay cobro ni tabla de pagos** (ver `modelo-de-datos.md`).
+`catering` = `{ id, evento_id, categoria, nombre, descripcion, precio, activo, created_at, updated_at }`. `precio` es el precio unitario en pesos (puede adquirirse mediante `POST /api/catering/:id/pagos`, ver `modelo-de-datos.md`).
 
 **Visibilidad.** Cada item pertenece a un evento y hereda su regla de lectura, más el flag `activo`:
 
@@ -158,10 +161,11 @@ Content-Type: application/json
 
 ```json
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": { "id": "…", "email": "ana@timeqr.app", "name": "ana", "rol": "organizer" }
 }
 ```
+
+Además responde `Set-Cookie: token=...; HttpOnly; SameSite=Lax` y `Set-Cookie: refresh_token=...; HttpOnly; SameSite=Lax`.
 
 Credenciales inválidas → `401 { "error": "Credenciales inválidas" }` (mensaje genérico, RF-02).
 
@@ -169,7 +173,7 @@ Credenciales inválidas → `401 { "error": "Credenciales inválidas" }` (mensaj
 
 ```http
 POST /api/eventos/3c9e…/entradas
-Authorization: Bearer eyJ…
+Cookie: token=eyJ…
 ```
 
 ```json
@@ -192,7 +196,7 @@ Aforo completo → `409 { "error": "El evento alcanzó el aforo" }`.
 
 ```http
 POST /api/entrada/7f3c-4e21-9aa0-…/usar
-Authorization: Bearer eyJ…
+Cookie: token=eyJ…
 ```
 
 Primera vez (`valida`) → `200` con `status: "usada"`.
@@ -210,19 +214,17 @@ Rol `participant` → `403`.
 
 ---
 
-## Estado actual vs. contrato objetivo
+## Estado de implementación (NestJS + PostgreSQL)
 
-| Endpoint actual | Estado | Brecha Sprint 3–5 |
-|---|---|---|
-| `POST /api/auth/login` | Demo: cualquier email + password `timeqr`. Sin JWT ni roles | Auth real, hash, JWT, RF-01/02/07 |
-| `POST /api/entrada` | Crea entrada demo sin evento ni titular | Reemplazar por `POST /api/eventos/:id/entradas` |
-| `GET /api/entrada/:token` | Implementado (memoria) | Persistir en PostgreSQL |
-| `POST /api/entrada/:token/usar` | Implementado, sin auth | Exigir JWT + rol staff/organizer/admin |
-| `POST /api/entrada/:token/expirar` | Implementado, sin auth | Exigir JWT + rol |
-| `GET /api/entradas` | Listado + stats en memoria | Filtros por evento/estado + auth |
-| `POST/GET /api/qr-login…` | Implementado (memoria, usuario fijo) | Vincular a usuario real |
-| `GET /api/time` | Implementado | Sin cambios |
-| Eventos, usuarios, accesos, stats por evento | No existen | Alta en S3–S5 |
-| `/api/eventos/:id/catering`, `/api/catering` | Implementados con JWT, roles y PostgreSQL | Sin brecha |
+Todos los endpoints del contrato están implementados en los 14 módulos de `backend/src/` sobre NestJS 11 + TypeORM + PostgreSQL (`pg`), con autenticación por cookies `httpOnly`, autorización por rol (`JwtAuthGuard` + `RolesGuard`) y validación de DTOs (`ValidationPipe`):
 
-Los endpoints actuales se mantienen como base; se endurecen (auth/roles) y se agregan los de eventos/usuarios sin romper el flujo `/entrada/:token` ya usado por el frontend.
+| Módulo / grupo | Estado |
+|---|---|
+| `AuthModule` (`/api/auth/*`) | Implementado: registro, login, refresh rotatorio, logout, Google OAuth 2.0, forgot/reset password |
+| `UsersModule` (`/api/usuarios/*`) | Implementado con control de rol `admin` |
+| `EventosModule` (`/api/eventos/*`) | Implementado: CRUD, publicar/cancelar, carga de imagen y ticket-imagen, control de aforo `FOR UPDATE` |
+| `EntradasModule` (`/api/entrada/*`, `/api/entradas`) | Implementado: emisión, consulta pública por token, validación idempotente (`usar`), expiración y cancelación |
+| `QrLoginModule` (`/api/qr-login/*`) | Implementado y persistido en PostgreSQL (`sesiones_qr`) |
+| `CateringModule` y `EstacionamientosModule` | Implementados con gestión por propietario/`admin`, cupos y validación QR |
+| `PagosModule` y `BilleteraModule` | Implementados: checkout Mercado Pago + webhook HMAC y billetera unificada sin N+1 |
+| `QrModule`, `StatsModule`, `GeoModule`, `AiModule`, `TimeModule` | Implementados y cubiertos por pruebas unitarias y e2e (`FakePool`) |

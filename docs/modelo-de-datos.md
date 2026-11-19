@@ -11,7 +11,7 @@
 | Fechas | `timestamptz` (UTC) |
 | Nombres | `snake_case`, plural para tablas (`catering` queda en singular: es un sustantivo massivo) |
 | Borrado | Lógico en `usuarios.activo`; físico no se usa en el MVP |
-| Moneda / pagos | Fuera de alcance (no hay tablas de cobro). `catering.precio` es un **precio de referencia** en pesos por persona, no un cobro |
+| Moneda / pagos | Pesos (`numeric(12,2)`); pagos procesados mediante `pagos` (Mercado Pago + webhook HMAC) |
 
 ## Diagrama entidad-relación
 
@@ -26,6 +26,10 @@ erDiagram
     USUARIOS ||--o{ SESIONES_QR : aprueba
     USUARIOS ||--o{ TOKENS_RECUPERACION : solicita
     EVENTOS ||--o{ CATERING : ofrece
+    EVENTOS ||--o{ ESTACIONAMIENTOS : habilita
+    USUARIOS ||--o{ PAGOS : realiza
+    EVENTOS ||--o{ PAGOS : origina
+    ENTRADAS ||--o{ PAGOS : respalda
 
     USUARIOS {
         uuid id PK
@@ -98,7 +102,41 @@ erDiagram
         varchar nombre
         text descripcion
         numeric precio
+        varchar imagen_url
         boolean activo
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    ESTACIONAMIENTOS {
+        uuid id PK
+        uuid evento_id FK
+        varchar nombre
+        varchar lugar
+        integer capacidad
+        integer ocupados
+        numeric precio
+        enum estado
+        jsonb zonas
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    PAGOS {
+        uuid id PK
+        varchar concepto
+        text referencia_id
+        uuid evento_id FK
+        uuid usuario_id FK
+        uuid entrada_id FK
+        numeric monto
+        enum estado
+        varchar mp_preference_id
+        varchar mp_payment_id
+        varchar mp_refund_id
+        timestamptz reembolsado_at
+        text detalle
+        timestamptz usado_at
         timestamptz created_at
         timestamptz updated_at
     }
@@ -116,6 +154,9 @@ erDiagram
 | Usuario → Sesiones QR | 1:N | Sesión de login por QR, TTL 2 min (RF-06). |
 | Usuario → Tokens recuperación | 1:N | Token de un solo uso para reset de contraseña (RF-05). |
 | Evento → Catering | 1:N | Cada evento define su propio menú; el catálogo de `/catering` es la unión de todos. |
+| Evento → Estacionamientos | 1:N | Cada evento puede habilitar lotes de estacionamiento con capacidad y ocupación controlada. |
+| Usuario → Pagos | 1:N | Un participante registra pagos por entradas, catering o estacionamiento. |
+| Entrada → Pagos | 1:N | Un pago aprobado de concepto `evento` se vincula a la `entrada` emitida. |
 
 El **rol** vive como enumeración en `usuarios` (no hay tabla `roles`): los cuatro valores son fijos
 (`admin`, `organizer`, `staff`, `participant`) y no tienen atributos propios (RF-07).
@@ -214,7 +255,7 @@ Menú que ofrece **un** evento. No se comparte entre eventos: cada uno define su
 - La lectura hereda la visibilidad del evento: evento `publicado` para todos, cualquier estado para el owner y el admin.
 - Un item `activo = false` solo lo ve quien gestiona el evento (para poder reactivarlo).
 - Se puede cargar catering en un evento `borrador`; no requiere `publicado`.
-- `precio` es informativo: no hay cobro, ni reservas, ni tabla de pagos.
+- `precio` representa el valor unitario en pesos y puede abonarse mediante `PagosModule`.
 
 ### Entidad: `accesos`
 
@@ -266,6 +307,47 @@ Reset de contraseña. RF-05.
 
 **Reglas:** respuesta uniforme exista o no el email (no enumerar cuentas). Un token usado o vencido se rechaza.
 
+### Entidad: `estacionamientos`
+
+Lotes y zonas de estacionamiento asociados a eventos (`EstacionamientoEntity`).
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| id | uuid | Sí (PK) | Identificador del lote. |
+| evento_id | uuid | No (FK → eventos.id) | Evento asociado (`ON DELETE SET NULL`). |
+| nombre | varchar(160) | Sí | Nombre del sector o lote. |
+| lugar | varchar(200) | Sí | Ubicación física. |
+| capacidad | integer | Sí | Cupo total disponible. |
+| ocupados | integer | Sí | Cupo ocupado actualmente (`0` por defecto). |
+| precio | numeric(12,2) | Sí | Tarifa del pase (`0` por defecto). |
+| estado | enum | Sí | `disponible` \| `lleno` \| `cerrado`. |
+| zonas | jsonb | No | Definición opcional de zonas/lugares. |
+| created_at | timestamptz | Sí | Alta. |
+| updated_at | timestamptz | Sí | Última actualización. |
+
+### Entidad: `pagos`
+
+Transacciones de cobro (entradas, catering y estacionamiento) vía Mercado Pago (`PagoEntity`).
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| id | uuid | Sí (PK) | Identificador del pago. |
+| concepto | varchar(60) | Sí | `evento` \| `catering` \| `estacionamiento`. |
+| referencia_id | text | No | Identificador del recurso adquirido (evento, item o lugar). |
+| evento_id | uuid | No (FK → eventos.id) | Evento relacionado (`ON DELETE SET NULL`). |
+| usuario_id | uuid | Sí (FK → usuarios.id) | Comprador (`ON DELETE RESTRICT`). |
+| entrada_id | uuid | No (FK → entradas.id) | Entrada emitida si `concepto = 'evento'` (`ON DELETE SET NULL`). |
+| monto | numeric(12,2) | Sí | Importe total en pesos. |
+| estado | enum | Sí | `pendiente` \| `aprobado` \| `rechazado` \| `reembolsado`. |
+| mp_preference_id | varchar(255) | No | ID de preferencia en Mercado Pago. |
+| mp_payment_id | varchar(255) | No | ID de pago confirmado en Mercado Pago. |
+| mp_refund_id | varchar(255) | No | ID de reembolso en Mercado Pago. |
+| reembolsado_at | timestamptz | No | Fecha de reembolso. |
+| detalle | text | No | Detalle o motivo de rechazo. |
+| usado_at | timestamptz | No | Marca de consumo en puerta (catering / estacionamiento). |
+| created_at | timestamptz | Sí | Alta. |
+| updated_at | timestamptz | Sí | Última actualización. |
+
 ---
 
 ## Enumeraciones
@@ -274,9 +356,11 @@ Reset de contraseña. RF-05.
 |---|---|---|
 | `rol` | `admin`, `organizer`, `staff`, `participant` | `usuarios.rol` |
 | `evento_estado` | `borrador`, `publicado`, `cancelado` | `eventos.estado` |
-| `entrada_status` | `valida`, `usada`, `expirada` | `entradas.status` |
+| `entrada_status` | `valida`, `usada`, `expirada`, `cancelada` | `entradas.status` |
 | `acceso_resultado` | `aceptada`, `rechazada`, `usada`, `expirada` | `accesos.resultado` |
 | `sesion_qr_status` | `pending`, `approved`, `expired` | `sesiones_qr.status` |
+| `estacionamiento_estado` | `disponible`, `lleno`, `cerrado` | `estacionamientos.estado` |
+| `pago_estado` | `pendiente`, `aprobado`, `rechazado`, `reembolsado` | `pagos.estado` |
 
 ## Integridad referencial
 
@@ -297,21 +381,17 @@ Se calculan por consulta (RF-20), no se persisten:
 | Eventos activos | `COUNT(eventos WHERE estado = 'publicado' AND fecha_hora >= now())` |
 | % asistencia | `usadas / emitidas * 100` por evento |
 
-## Mapeo al código actual (Sprint 2)
+## Mapeo al código real (NestJS + TypeORM + PostgreSQL)
 
-| Modelo objetivo | Código actual |
-|---|---|
-| `entradas` | `backend/app/api/entrada/_store.ts` (`Entrada`, Map en memoria) |
-| `sesiones_qr` | `backend/app/api/qr-login/_store.ts` (`QrSession`) |
-| `usuarios` | No existe. Login demo con contraseña fija `timeqr` |
-| `eventos` | Mock en `frontend/src/data/eventos.js` (sin persistencia) |
-| `accesos` | No existe |
-| `tokens_recuperacion` | No existe |
-| `catering` | No existía en el modelo; hoy `backend/db/migrations/004_catering.sql` + `backend/src/catering/` |
+| Tabla | Entidad TypeORM (`backend/src/database/entities/`) | Módulo / Repositorio |
+|---|---|---|
+| `usuarios` | `UsuarioEntity` (`usuario.entity.ts`) | `UsersModule` / `UsersRepository`, `AuthModule` |
+| `eventos` | `EventoEntity` (`evento.entity.ts`) | `EventosModule` / `EventosRepository` |
+| `entradas` | `EntradaEntity` (`entrada.entity.ts`) | `EntradasModule` / `EntradasRepository` |
+| `accesos` | `AccesoEntity` (`acceso.entity.ts`) | `EntradasModule`, `StatsModule` |
+| `sesiones_qr` | `SesionQrEntity` (`sesion-qr.entity.ts`) | `QrLoginModule` / `QrLoginRepository` |
+| `catering` | `CateringEntity` (`catering.entity.ts`) | `CateringModule` / `CateringRepository` |
+| `estacionamientos` | `EstacionamientoEntity` (`estacionamiento.entity.ts`) | `EstacionamientosModule` / `EstacionamientosRepository` |
+| `pagos` | `PagoEntity` (`pago.entity.ts`) | `PagosModule` / `PagosRepository`, `BilleteraModule` |
 
-La migración a PostgreSQL (y el reemplazo de `_store.ts`) se ejecuta en el Sprint 3. Ver ADR-002 y ADR-003 en `decisiones.md`.
-
-El esquema real se construye con los `.sql` de `backend/db/migrations/` (`001_schema.sql`,
-`002_seed.sql`, `003_demo_eventos.sql`, `004_catering.sql`, `005_catering_demo.sql`), que se aplican
-con `npm run db:migrate -w backend`. Cada migración es idempotente porque **no hay tabla de control**:
-se reejecutan todas en orden en cada corrida.
+El esquema real se construye con los archivos `.sql` de `backend/db/migrations/` (aplicados con `npm run db:migrate -w backend`, `runAutoMigrations` en `DatabaseModule` y al inicializar el contenedor `db` en Docker). Cada migración es idempotente y se ejecuta en orden en cada corrida. Ver `ADR-002` en [decisiones.md](decisiones.md).
