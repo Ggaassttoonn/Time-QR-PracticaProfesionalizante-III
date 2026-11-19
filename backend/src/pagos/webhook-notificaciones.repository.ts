@@ -1,5 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
-import { Pool, QueryResultRow } from 'pg';
+import { Pool } from 'pg';
 
 @Injectable()
 export class WebhookNotificacionesRepository {
@@ -13,7 +13,11 @@ export class WebhookNotificacionesRepository {
     try {
       await this.pool.query(
         `INSERT INTO webhook_notificaciones (tipo, payment_id, payload) VALUES ($1, $2, $3)`,
-        [input.tipo ?? null, input.paymentId ?? null, JSON.stringify(input.payload)],
+        [
+          input.tipo ?? null,
+          input.paymentId ?? null,
+          JSON.stringify(input.payload),
+        ],
       );
     } catch {
       // No bloquear el webhook si falla el registro.

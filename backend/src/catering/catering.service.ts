@@ -142,7 +142,11 @@ export class CateringService {
     };
   }
 
-  async getQrBuffer(user: Usuario, id: string, origin: string): Promise<Buffer> {
+  async getQrBuffer(
+    user: Usuario,
+    id: string,
+    origin: string,
+  ): Promise<Buffer> {
     const { catering } = await this.getById(user, id);
     const url = this.qrService.buildCateringUrl(origin, catering.id);
     return this.qrService.generatePngBuffer(url);

@@ -44,7 +44,12 @@ describe('AuthController (cookies httpOnly sin duplicacion de tokens)', () => {
   });
 
   it('login envia tokens solo por cookies httpOnly y no en el body JSON', async () => {
-    const user = { id: 'u1', email: 'a@b.com', name: 'Ana', rol: 'participant' };
+    const user = {
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'Ana',
+      rol: 'participant',
+    };
     authService.login.mockResolvedValue({
       token: 'jwt-secret',
       refreshToken: 'ref-secret',
@@ -98,7 +103,9 @@ describe('AuthController (cookies httpOnly sin duplicacion de tokens)', () => {
       'jwt-google',
       expect.objectContaining({ httpOnly: true }),
     );
-    expect(mockRes.redirect).toHaveBeenCalledWith('http://localhost:3000/dashboard');
+    expect(mockRes.redirect).toHaveBeenCalledWith(
+      'http://localhost:3000/dashboard',
+    );
     const redirectTarget = mockRes.redirect.mock.calls[0][0] as string;
     expect(redirectTarget).not.toContain('google_token');
     expect(redirectTarget).not.toContain('google_refresh_token');

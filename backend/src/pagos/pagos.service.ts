@@ -15,6 +15,11 @@ import { EntradasRepository } from '../entradas/entradas.repository';
 import { Entrada, Pago, Usuario } from '../common/domain.types';
 import { canManageEvent, isAdmin } from '../common/helpers/roles.helper';
 
+/** Convierte un valor no tipado del cliente a texto (solo strings y numeros). */
+function textoDe(v: unknown): string {
+  return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+}
+
 type MpPayment = {
   id: number | string;
   status: string;
@@ -36,6 +41,39 @@ type MpCard = {
   };
   issuer?: { id?: number | string };
   security_code?: { length?: number };
+};
+
+type MpPreference = {
+  id?: string;
+  init_point?: string;
+  sandbox_init_point?: string;
+};
+
+type MpPaymentResponse = MpPayment & {
+  status_detail?: string;
+  message?: string;
+};
+
+export type ProcesarTarjetaBody = {
+  token?: unknown;
+  payment_method_id?: unknown;
+  issuer_id?: unknown;
+  installments?: unknown;
+  card_id?: unknown;
+  guardar?: unknown;
+  payer?: {
+    email?: unknown;
+    identification?: { type?: unknown; number?: unknown };
+  };
+};
+
+export type WebhookBody = {
+  id?: unknown;
+  type?: unknown;
+  topic?: unknown;
+  action?: unknown;
+  resource?: unknown;
+  data?: { id?: unknown };
 };
 
 @Injectable()
@@ -196,17 +234,20 @@ export class PagosService {
         : {}),
     };
 
-    let data: { id?: string; init_point?: string; sandbox_init_point?: string };
+    let data: MpPreference;
     try {
-      const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.accessToken}`,
+      const res = await fetch(
+        'https://api.mercadopago.com/checkout/preferences',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.accessToken}`,
+          },
+          body: JSON.stringify(preferenceBody),
         },
-        body: JSON.stringify(preferenceBody),
-      });
-      data = await res.json();
+      );
+      data = (await res.json()) as MpPreference;
       if (!res.ok || !data.id) {
         throw new Error(
           `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`,
@@ -238,7 +279,11 @@ export class PagosService {
    * embebido (Card Payment Brick), sin sacar al comprador del sitio. El
    * importe sale siempre del pago guardado, nunca de lo que mande el cliente.
    */
-  async procesarTarjeta(user: Usuario, pagoId: string, body: any) {
+  async procesarTarjeta(
+    user: Usuario,
+    pagoId: string,
+    body: ProcesarTarjetaBody,
+  ) {
     const pago = await this.pagosRepository.findById(pagoId);
     if (!pago) {
       throw new NotFoundException('Pago no encontrado');
@@ -265,13 +310,16 @@ export class PagosService {
       typeof body?.payer?.email === 'string' && body.payer.email.trim()
         ? body.payer.email.trim()
         : user.email;
-    const installments = Math.max(1, Math.trunc(Number(body?.installments)) || 1);
+    const installments = Math.max(
+      1,
+      Math.trunc(Number(body?.installments)) || 1,
+    );
     const identification = body?.payer?.identification;
 
     // Pago con una tarjeta guardada: el token solo lleva el codigo de
     // seguridad; la tarjeta tiene que ser del customer de este usuario.
     const cardId =
-      body?.card_id != null && body.card_id !== '' ? String(body.card_id) : '';
+      body?.card_id != null && body.card_id !== '' ? textoDe(body.card_id) : '';
     let payer: Record<string, unknown>;
     if (cardId) {
       const customerId = await this.pagosRepository.getMpCustomerId(user.id);
@@ -292,8 +340,8 @@ export class PagosService {
         ...(identification?.type && identification?.number
           ? {
               identification: {
-                type: String(identification.type),
-                number: String(identification.number),
+                type: textoDe(identification.type),
+                number: textoDe(identification.number),
               },
             }
           : {}),
@@ -308,7 +356,7 @@ export class PagosService {
       token,
       installments,
       payment_method_id: paymentMethodId,
-      ...(issuerId != null && issuerId !== ''
+      ...(typeof issuerId === 'string' || typeof issuerId === 'number'
         ? { issuer_id: Number(issuerId) || String(issuerId) }
         : {}),
       description: `Pago ${pago.concepto}`,
@@ -326,7 +374,7 @@ export class PagosService {
       .digest('hex')
       .slice(0, 48);
 
-    let mpPayment: MpPayment & { status_detail?: string; message?: string };
+    let mpPayment: MpPaymentResponse;
     try {
       const res = await fetch('https://api.mercadopago.com/v1/payments', {
         method: 'POST',
@@ -337,7 +385,7 @@ export class PagosService {
         },
         body: JSON.stringify(paymentBody),
       });
-      mpPayment = await res.json();
+      mpPayment = (await res.json()) as MpPaymentResponse;
       if (!res.ok || !mpPayment?.id) {
         throw new Error(
           `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(mpPayment)}`,
@@ -365,7 +413,9 @@ export class PagosService {
 
     let entrada: { token: string; status: string } | null = null;
     if (actualizado.entrada_id) {
-      const found = await this.entradasRepository.findById(actualizado.entrada_id);
+      const found = await this.entradasRepository.findById(
+        actualizado.entrada_id,
+      );
       if (found) entrada = { token: found.token, status: found.status };
     }
 
@@ -386,7 +436,10 @@ export class PagosService {
   // con una tarjeta guardada igual se pide el codigo de seguridad.
   // ---------------------------------------------------------------------
 
-  private async mpJson<T>(path: string, init: RequestInit = {}): Promise<T | null> {
+  private async mpJson<T>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<T | null> {
     try {
       const res = await fetch(`https://api.mercadopago.com${path}`, {
         ...init,
@@ -395,7 +448,7 @@ export class PagosService {
           Authorization: `Bearer ${this.accessToken}`,
         },
       });
-      const data = await res.json().catch(() => null);
+      const data = (await res.json().catch(() => null)) as unknown;
       if (!res.ok) {
         console.error(
           `[pagos] Mercado Pago respondio ${res.status} en ${init.method ?? 'GET'} ${path.split('?')[0]}`,
@@ -551,7 +604,14 @@ export class PagosService {
       }
     }
     // delega al flujo generico
-    return this.iniciarGenerico(user, concepto, referenciaId, titulo, precio, eventoId);
+    return this.iniciarGenerico(
+      user,
+      concepto,
+      referenciaId,
+      titulo,
+      precio,
+      eventoId,
+    );
   }
 
   /**
@@ -659,7 +719,9 @@ export class PagosService {
     const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
 
     const preferenceBody = {
-      items: [{ title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' }],
+      items: [
+        { title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' },
+      ],
       ...(isTestBuyerEmail
         ? { payer: { name: user.nombre, email: user.email } }
         : {}),
@@ -675,17 +737,20 @@ export class PagosService {
         : {}),
     };
 
-    let data: { id?: string; init_point?: string; sandbox_init_point?: string };
+    let data: MpPreference;
     try {
-      const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.accessToken}`,
+      const res = await fetch(
+        'https://api.mercadopago.com/checkout/preferences',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.accessToken}`,
+          },
+          body: JSON.stringify(preferenceBody),
         },
-        body: JSON.stringify(preferenceBody),
-      });
-      data = await res.json();
+      );
+      data = (await res.json()) as MpPreference;
       if (!res.ok || !data.id) {
         throw new Error(
           `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`,
@@ -696,7 +761,9 @@ export class PagosService {
         '[pagos] error creando preferencia en Mercado Pago:',
         error instanceof Error ? error.message : error,
       );
-      throw new BadRequestException('No se pudo iniciar el pago con Mercado Pago');
+      throw new BadRequestException(
+        'No se pudo iniciar el pago con Mercado Pago',
+      );
     }
 
     await this.pagosRepository.setPreference(pago.id, data.id ?? '');
@@ -768,17 +835,20 @@ export class PagosService {
         : {}),
     };
 
-    let data: { id?: string; init_point?: string; sandbox_init_point?: string };
+    let data: MpPreference;
     try {
-      const res = await fetch('https://api.mercadopago.com/checkout/preferences', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.accessToken}`,
+      const res = await fetch(
+        'https://api.mercadopago.com/checkout/preferences',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.accessToken}`,
+          },
+          body: JSON.stringify(preferenceBody),
         },
-        body: JSON.stringify(preferenceBody),
-      });
-      data = await res.json();
+      );
+      data = (await res.json()) as MpPreference;
       if (!res.ok || !data.id) {
         throw new Error(
           `respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`,
@@ -991,7 +1061,9 @@ export class PagosService {
       );
       const actual = pagoLock.rows[0];
       if (!actual) {
-        throw new ConflictException('El pago ya no esta disponible para cancelar');
+        throw new ConflictException(
+          'El pago ya no esta disponible para cancelar',
+        );
       }
       if (actual.usado_at) {
         throw new ConflictException(
@@ -1037,9 +1109,12 @@ export class PagosService {
           },
         },
       );
-      const data = (await res.json().catch(() => null)) as
-        | { id?: number | string; message?: string; error?: string; cause?: unknown }
-        | null;
+      const data = (await res.json().catch(() => null)) as {
+        id?: number | string;
+        message?: string;
+        error?: string;
+        cause?: unknown;
+      } | null;
       if (!res.ok) {
         console.error(
           `[pagos] error reembolsando en Mercado Pago (payment ${paymentId}, status ${res.status})`,
@@ -1057,7 +1132,7 @@ export class PagosService {
   }
 
   async webhook(
-    body: any,
+    body: WebhookBody,
     headers: Record<string, string | string[] | undefined> = {},
     query: Record<string, string | string[] | undefined> = {},
   ) {
@@ -1076,7 +1151,9 @@ export class PagosService {
       (typeof body?.resource === 'string'
         ? body.resource.split('/').pop()
         : undefined);
-    const paymentId = this.isValidMpId(rawPaymentId) ? String(rawPaymentId) : undefined;
+    const paymentId = this.isValidMpId(rawPaymentId)
+      ? String(rawPaymentId)
+      : undefined;
     const tipo =
       typeof (body?.type ?? body?.topic ?? body?.action) === 'string'
         ? String(body?.type ?? body?.topic ?? body?.action).slice(0, 64)
@@ -1091,7 +1168,7 @@ export class PagosService {
 
     // Responder rapido: procesar de forma sincrona pero sin bloquear mas de 22s.
     try {
-      await this.procesarWebhook(body, headers, paymentId, tipo);
+      await this.procesarWebhook(body, headers, paymentId);
     } catch (err) {
       console.error('[webhook] error procesando notificacion:', err);
     }
@@ -1102,10 +1179,9 @@ export class PagosService {
   }
 
   private async procesarWebhook(
-    body: any,
+    body: WebhookBody,
     headers: Record<string, string | string[] | undefined>,
     paymentId?: string | number,
-    tipo?: string,
   ) {
     if (this.sandboxMode) {
       return;
@@ -1124,7 +1200,9 @@ export class PagosService {
       return;
     }
 
-    const pago = await this.pagosRepository.findById(mpPayment.external_reference);
+    const pago = await this.pagosRepository.findById(
+      mpPayment.external_reference,
+    );
     if (!pago) {
       return;
     }
@@ -1169,14 +1247,13 @@ export class PagosService {
       ? rawDataId.toLowerCase()
       : rawDataId;
 
-    const parts = signature.split(',').reduce<Record<string, string>>(
-      (acc, part) => {
+    const parts = signature
+      .split(',')
+      .reduce<Record<string, string>>((acc, part) => {
         const [k, v] = part.split('=');
         if (k && v) acc[k.trim()] = v.trim();
         return acc;
-      },
-      {},
-    );
+      }, {});
     const ts = parts.ts;
     const v1 = parts.v1;
     if (!ts || !v1) return false;
@@ -1283,24 +1360,26 @@ export class PagosService {
             );
             entradaId = entrada.id;
           }
-          const actualizado = await this.pagosRepository.marcarAprobadoConClient(
-            client,
-            actual.id,
-            entradaId,
-            String(mpPayment.id),
-          );
+          const actualizado =
+            await this.pagosRepository.marcarAprobadoConClient(
+              client,
+              actual.id,
+              entradaId,
+              String(mpPayment.id),
+            );
           return actualizado ?? actual;
         } catch (error) {
           const detalle =
             error instanceof Error && error.message === 'AFORO_COMPLETO'
               ? 'El evento alcanzo el aforo luego del pago; contactar soporte'
               : 'No se pudo emitir la entrada luego del pago';
-          const actualizado = await this.pagosRepository.marcarRechazadoConClient(
-            client,
-            actual.id,
-            String(mpPayment.id),
-            detalle,
-          );
+          const actualizado =
+            await this.pagosRepository.marcarRechazadoConClient(
+              client,
+              actual.id,
+              String(mpPayment.id),
+              detalle,
+            );
           return actualizado ?? actual;
         }
       }

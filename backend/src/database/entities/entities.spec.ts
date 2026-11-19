@@ -38,8 +38,16 @@ describe('Entidades de dominio (POO y relaciones)', () => {
   });
 
   it('Evento encapsula publicacion, cupo, gratuidad y visibilidad', () => {
-    const org = Usuario.fromRow({ id: 'u-org', rol: 'organizer', activo: true });
-    const otro = Usuario.fromRow({ id: 'u-part', rol: 'participant', activo: true });
+    const org = Usuario.fromRow({
+      id: 'u-org',
+      rol: 'organizer',
+      activo: true,
+    });
+    const otro = Usuario.fromRow({
+      id: 'u-part',
+      rol: 'participant',
+      activo: true,
+    });
 
     const evento = Evento.fromRow({
       id: 'ev-1',

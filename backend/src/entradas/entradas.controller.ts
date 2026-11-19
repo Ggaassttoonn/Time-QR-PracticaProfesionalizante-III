@@ -111,4 +111,3 @@ export class EntradasController {
     return this.entradasService.expirar(user, token);
   }
 }
-

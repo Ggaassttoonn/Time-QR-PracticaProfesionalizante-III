@@ -75,7 +75,14 @@ function serveFrontend(app: NestExpressApplication): void {
  * `origin: true` (reflejar cualquier origen con credenciales) dejaba a la
  * API expuesta a cualquier sitio.
  */
-function resolveCorsOrigin(): boolean | string | string[] | ((origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => void) {
+function resolveCorsOrigin():
+  | boolean
+  | string
+  | string[]
+  | ((
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => void) {
   const raw = process.env.CORS_ORIGIN ?? process.env.FRONTEND_URL;
   if (raw && raw.trim()) {
     const allowed = raw
@@ -108,8 +115,10 @@ function uploadsAuth(req: Request, res: Response, next: NextFunction): void {
       : null;
   const cookies = req.cookies as Record<string, unknown> | undefined;
   const fromCookie = cookies?.token;
-  const fromQuery = typeof req.query?.token === 'string' ? req.query.token : null;
-  const token = bearer ?? (typeof fromCookie === 'string' ? fromCookie : null) ?? fromQuery;
+  const fromQuery =
+    typeof req.query?.token === 'string' ? req.query.token : null;
+  const token =
+    bearer ?? (typeof fromCookie === 'string' ? fromCookie : null) ?? fromQuery;
 
   if (!secret || !token) {
     res.status(401).json({ error: 'No autenticado' });

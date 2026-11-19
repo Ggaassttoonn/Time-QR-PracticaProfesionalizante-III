@@ -11,7 +11,11 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { PagosService } from './pagos.service';
+import {
+  PagosService,
+  ProcesarTarjetaBody,
+  WebhookBody,
+} from './pagos.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario } from '../common/domain.types';
@@ -59,7 +63,7 @@ export class PagosController {
   async procesarTarjeta(
     @CurrentUser() user: Usuario,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-    @Body() body: any,
+    @Body() body: ProcesarTarjetaBody,
   ) {
     return this.pagosService.procesarTarjeta(user, id, body);
   }
@@ -97,7 +101,7 @@ export class PagosController {
   @Post('pagos/webhook')
   @HttpCode(200)
   async webhook(
-    @Body() body: any,
+    @Body() body: WebhookBody,
     @Headers() headers: Record<string, string>,
     @Query() query: Record<string, string>,
   ) {

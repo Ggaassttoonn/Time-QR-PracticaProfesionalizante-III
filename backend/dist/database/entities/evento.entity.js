@@ -44,7 +44,8 @@ let EventoEntity = EventoEntity_1 = class EventoEntity {
     accesos;
     static fromRow(row) {
         const entity = Object.assign(new EventoEntity_1(), row);
-        if (entity.aforo === undefined && entity.entradas_disponibles !== undefined) {
+        if (entity.aforo === undefined &&
+            entity.entradas_disponibles !== undefined) {
             entity.aforo = entity.entradas_disponibles;
         }
         return entity;

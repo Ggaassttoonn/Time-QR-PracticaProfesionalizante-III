@@ -159,7 +159,9 @@ export class QrController {
       if (!pago || pago.concepto !== 'catering' || !pago.referencia_id) {
         throw new NotFoundException('Pago de catering no encontrado');
       }
-      const catering = await this.cateringRepository.findById(pago.referencia_id);
+      const catering = await this.cateringRepository.findById(
+        pago.referencia_id,
+      );
       if (!catering) {
         throw new NotFoundException('Catering no encontrado');
       }
@@ -301,11 +303,16 @@ export class QrController {
       if (!evento) {
         throw new NotFoundException('Evento no encontrado');
       }
-      if (!hasRole(user, 'admin') && !canManageEvent(user, evento.organizador_id)) {
+      if (
+        !hasRole(user, 'admin') &&
+        !canManageEvent(user, evento.organizador_id)
+      ) {
         throw new ForbiddenException('No autorizado');
       }
       if (pago.estado !== 'aprobado') {
-        throw new BadRequestException('Este estacionamiento no tiene un pago aprobado');
+        throw new BadRequestException(
+          'Este estacionamiento no tiene un pago aprobado',
+        );
       }
       if (pago.usado_at) {
         throw new ConflictException('Este QR ya fue validado');
@@ -329,7 +336,9 @@ export class QrController {
       if (!pago || pago.concepto !== 'catering' || !pago.referencia_id) {
         throw new NotFoundException('Pago de catering no encontrado');
       }
-      const catering = await this.cateringRepository.findById(pago.referencia_id);
+      const catering = await this.cateringRepository.findById(
+        pago.referencia_id,
+      );
       if (!catering) {
         throw new NotFoundException('Catering no encontrado');
       }
@@ -337,11 +346,16 @@ export class QrController {
       if (!evento) {
         throw new NotFoundException('Evento no encontrado');
       }
-      if (!hasRole(user, 'admin') && !canManageEvent(user, evento.organizador_id)) {
+      if (
+        !hasRole(user, 'admin') &&
+        !canManageEvent(user, evento.organizador_id)
+      ) {
         throw new ForbiddenException('No autorizado');
       }
       if (pago.estado !== 'aprobado') {
-        throw new BadRequestException('Este catering no tiene un pago aprobado');
+        throw new BadRequestException(
+          'Este catering no tiene un pago aprobado',
+        );
       }
       if (pago.usado_at) {
         throw new ConflictException('Este QR ya fue validado');

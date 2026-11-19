@@ -13,13 +13,18 @@ const FAQ_ITEMS = [
   },
 ];
 
+type GeminiResponse = {
+  candidates?: { content?: { parts?: { text?: string }[] } }[];
+};
+
 @Injectable()
 export class AiService {
-  async chat(query: string, context?: any) {
+  async chat(query: string) {
     if (!query || !query.trim()) {
       return { answer: '' };
     }
-    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    const apiKey =
+      process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
     if (apiKey) {
       try {
         const res = await fetch(
@@ -40,17 +45,24 @@ export class AiService {
             }),
           },
         );
-        const data = await res.json();
+        const data = (await res.json()) as GeminiResponse;
         if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          return { answer: data.candidates[0].content.parts[0].text };
+          return {
+            answer: data.candidates?.[0]?.content?.parts?.[0]?.text ?? '',
+          };
         }
-      } catch (e) {
+      } catch {
         // fall through to fallback
       }
     }
     // Fallback
     const q = query.toLowerCase().trim();
-    if (q === 'hola' || q === 'hola!' || q.includes('buen') || q.startsWith('hol')) {
+    if (
+      q === 'hola' ||
+      q === 'hola!' ||
+      q.includes('buen') ||
+      q.startsWith('hol')
+    ) {
       return {
         answer:
           '¡Hola! Soy el asistente de TimeQR. Puedo ayudarte con compras, entradas, códigos QR, estacionamiento o catering. ¿De qué querés hablar?',

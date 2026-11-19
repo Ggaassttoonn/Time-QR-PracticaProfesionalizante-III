@@ -100,7 +100,10 @@ export class EventoEntity {
 
   static fromRow(row: Partial<EventoEntity>): EventoEntity {
     const entity = Object.assign(new EventoEntity(), row);
-    if (entity.aforo === undefined && entity.entradas_disponibles !== undefined) {
+    if (
+      entity.aforo === undefined &&
+      entity.entradas_disponibles !== undefined
+    ) {
       entity.aforo = entity.entradas_disponibles;
     }
     return entity;

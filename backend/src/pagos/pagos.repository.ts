@@ -33,7 +33,13 @@ export class PagosRepository {
       `INSERT INTO pagos (concepto, referencia_id, evento_id, usuario_id, monto)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [input.concepto, input.referencia_id, input.evento_id ?? null, input.usuario_id, input.monto],
+      [
+        input.concepto,
+        input.referencia_id,
+        input.evento_id ?? null,
+        input.usuario_id,
+        input.monto,
+      ],
     );
     return rows[0];
   }
@@ -122,7 +128,9 @@ export class PagosRepository {
    * (entrada -> evento y evento directo) en una sola consulta combinada via ORM,
    * evitando consultas N+1 en la billetera.
    */
-  async listAprobadosByUsuarioConRelaciones(usuarioId: string): Promise<Pago[]> {
+  async listAprobadosByUsuarioConRelaciones(
+    usuarioId: string,
+  ): Promise<Pago[]> {
     if (this.ormRepo) {
       return this.ormRepo
         .createQueryBuilder('pago')
@@ -170,7 +178,13 @@ export class PagosRepository {
 
     return rows.map((row) => {
       const pago = Pago.fromRow(row);
-      if (row.e_id && row.e_token && row.e_evento_id && row.e_titular_id && row.e_status) {
+      if (
+        row.e_id &&
+        row.e_token &&
+        row.e_evento_id &&
+        row.e_titular_id &&
+        row.e_status
+      ) {
         const entrada = Entrada.fromRow({
           id: row.e_id,
           token: row.e_token,

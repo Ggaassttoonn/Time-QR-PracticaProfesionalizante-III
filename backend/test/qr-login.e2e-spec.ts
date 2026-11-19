@@ -99,7 +99,8 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`).set('X-QR-Login-Token', `${sesion.token}`)
+        .get(`/api/qr-login/${sesion.id}`)
+        .set('X-QR-Login-Token', `${sesion.token}`)
         .expect(200);
 
       expect(response.body).toEqual({
@@ -112,7 +113,8 @@ describe('QR-login (e2e)', () => {
 
     it('devuelve 404 si la sesion no existe', async () => {
       const response = await request(contexto.server)
-        .get('/api/qr-login/11111111-1111-4111-8111-111111111111').set('X-QR-Login-Token', 'abc')
+        .get('/api/qr-login/11111111-1111-4111-8111-111111111111')
+        .set('X-QR-Login-Token', 'abc')
         .expect(404);
 
       expect(response.body.error).toBe('Sesion no encontrada');
@@ -132,7 +134,8 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`).set('X-QR-Login-Token', 'token-que-no-corresponde')
+        .get(`/api/qr-login/${sesion.id}`)
+        .set('X-QR-Login-Token', 'token-que-no-corresponde')
         .expect(404);
 
       expect(response.body.error).toBe('Sesion no encontrada');
@@ -141,7 +144,8 @@ describe('QR-login (e2e)', () => {
     it('devuelve 400 con un id mal formado', async () => {
       // ParseUUIDPipe rechaza el id antes de llegar al service.
       await request(contexto.server)
-        .get('/api/qr-login/abc').set('X-QR-Login-Token', 'x')
+        .get('/api/qr-login/abc')
+        .set('X-QR-Login-Token', 'x')
         .expect(400);
     });
   });
@@ -171,7 +175,8 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`).set('Authorization', 'Bearer invalido')
+        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`)
+        .set('Authorization', 'Bearer invalido')
         .expect(401);
 
       expect(response.body.error).toBe('Token de autenticacion invalido');
@@ -181,7 +186,8 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`).set('Authorization', `Bearer ${tokenPara(participant)}`)
+        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`)
+        .set('Authorization', `Bearer ${tokenPara(participant)}`)
         .expect(200);
 
       expect(response.headers['content-type']).toContain('text/html');
@@ -192,11 +198,13 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`).set('Authorization', `Bearer ${tokenPara(participant)}`)
+        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`)
+        .set('Authorization', `Bearer ${tokenPara(participant)}`)
         .expect(200);
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`).set('X-QR-Login-Token', `${sesion.token}`)
+        .get(`/api/qr-login/${sesion.id}`)
+        .set('X-QR-Login-Token', `${sesion.token}`)
         .expect(200);
 
       expect(response.body.status).toBe('approved');
@@ -219,14 +227,17 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`).set('Authorization', `Bearer ${tokenPara(participant)}`)
+        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`)
+        .set('Authorization', `Bearer ${tokenPara(participant)}`)
         .expect(200);
 
       const primera = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`).set('X-QR-Login-Token', `${sesion.token}`)
+        .get(`/api/qr-login/${sesion.id}`)
+        .set('X-QR-Login-Token', `${sesion.token}`)
         .expect(200);
       const segunda = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}`).set('X-QR-Login-Token', `${sesion.token}`)
+        .get(`/api/qr-login/${sesion.id}`)
+        .set('X-QR-Login-Token', `${sesion.token}`)
         .expect(200);
 
       expect(extractCookie(primera, 'token')).toMatch(/^token=.+/);
@@ -239,7 +250,10 @@ describe('QR-login (e2e)', () => {
       const sesion = await crearSesion();
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=token-que-no-corresponde`).set('Authorization', `Bearer ${tokenPara(participant)}`)
+        .get(
+          `/api/qr-login/${sesion.id}/approve?token=token-que-no-corresponde`,
+        )
+        .set('Authorization', `Bearer ${tokenPara(participant)}`)
         .expect(200);
 
       expect(response.text).toContain('Codigo invalido o expirado');
@@ -250,8 +264,14 @@ describe('QR-login (e2e)', () => {
       const url = `/api/qr-login/${sesion.id}/approve?token=${sesion.token}`;
       const auth = `Bearer ${tokenPara(participant)}`;
 
-      await request(contexto.server).get(url).set('Authorization', auth).expect(200);
-      const segunda = await request(contexto.server).get(url).set('Authorization', auth).expect(200);
+      await request(contexto.server)
+        .get(url)
+        .set('Authorization', auth)
+        .expect(200);
+      const segunda = await request(contexto.server)
+        .get(url)
+        .set('Authorization', auth)
+        .expect(200);
 
       expect(segunda.text).toContain('Codigo invalido o expirado');
     });
@@ -265,7 +285,8 @@ describe('QR-login (e2e)', () => {
       });
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`).set('Authorization', `Bearer ${tokenFantasma}`)
+        .get(`/api/qr-login/${sesion.id}/approve?token=${sesion.token}`)
+        .set('Authorization', `Bearer ${tokenFantasma}`)
         .expect(404);
 
       expect(response.body.error).toBe('Usuario no encontrado');
@@ -293,7 +314,8 @@ describe('QR-login (e2e)', () => {
       sesion!.expires_at = new Date(Date.now() - 1000);
 
       const response = await request(contexto.server)
-        .get(`/api/qr-login/${creada.body.id}`).set('X-QR-Login-Token', `${token}`)
+        .get(`/api/qr-login/${creada.body.id}`)
+        .set('X-QR-Login-Token', `${token}`)
         .expect(200);
 
       expect(response.body.status).toBe('expired');

@@ -146,7 +146,7 @@ let BilleteraService = class BilleteraService {
                 const zona = pago.referencia_id.replace(/^lugar-/, '');
                 const nombreLugar = /^lugar\b/i.test(zona) ? zona : `Lugar ${zona}`;
                 const lote = pago.evento_id
-                    ? estByEventoMap.get(pago.evento_id) ?? null
+                    ? (estByEventoMap.get(pago.evento_id) ?? null)
                     : null;
                 const url = this.qrService.buildEstacionamientoLugarUrl(origin, pago.id);
                 estacionamiento.push(conQr({

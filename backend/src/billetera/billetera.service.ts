@@ -4,11 +4,7 @@ import { EntradasRepository } from '../entradas/entradas.repository';
 import { CateringRepository } from '../catering/catering.repository';
 import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { QrService } from '../qr/qr.service';
-import {
-  Catering,
-  Estacionamiento,
-  Usuario,
-} from '../common/domain.types';
+import { Catering, Estacionamiento, Usuario } from '../common/domain.types';
 import { isUuid } from '../common/helpers/uuid.helper';
 
 export type TarjetaEntrada = {
@@ -200,7 +196,7 @@ export class BilleteraService {
         const zona = pago.referencia_id.replace(/^lugar-/, '');
         const nombreLugar = /^lugar\b/i.test(zona) ? zona : `Lugar ${zona}`;
         const lote = pago.evento_id
-          ? estByEventoMap.get(pago.evento_id) ?? null
+          ? (estByEventoMap.get(pago.evento_id) ?? null)
           : null;
         const url = this.qrService.buildEstacionamientoLugarUrl(
           origin,

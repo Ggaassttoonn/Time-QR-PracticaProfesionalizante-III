@@ -26,9 +26,13 @@ export async function runAutoMigrations(pool: Pool): Promise<void> {
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
       await pool.query(sql);
     }
-    console.log(`[migrations] ${files.length} migraciones verificadas/aplicadas correctamente.`);
+    console.log(
+      `[migrations] ${files.length} migraciones verificadas/aplicadas correctamente.`,
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[migrations] Error ejecutando migraciones automaticas: ${message}`);
+    console.error(
+      `[migrations] Error ejecutando migraciones automaticas: ${message}`,
+    );
   }
 }

@@ -111,8 +111,13 @@ describe('EntradasService', () => {
     });
 
     it('permite emitir una entrada a un staff', async () => {
-      const usuario = buildUsuario('staff', 'dddddddd-0000-0000-0000-00000000000d');
-      entradasRepo.create.mockResolvedValue(buildEntrada({ titular_id: usuario.id }));
+      const usuario = buildUsuario(
+        'staff',
+        'dddddddd-0000-0000-0000-00000000000d',
+      );
+      entradasRepo.create.mockResolvedValue(
+        buildEntrada({ titular_id: usuario.id }),
+      );
 
       const entrada = await service.create(usuario, buildEvento().id);
 

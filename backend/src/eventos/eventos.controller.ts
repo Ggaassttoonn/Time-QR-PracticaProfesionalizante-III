@@ -147,7 +147,9 @@ export class EventosController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
-      throw new BadRequestException('Debe enviar un archivo de imagen, GIF o video');
+      throw new BadRequestException(
+        'Debe enviar un archivo de imagen, GIF o video',
+      );
     }
     const evento = await this.eventosService.updateImagen(
       user,
@@ -189,7 +191,9 @@ export class EventosController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
-      throw new BadRequestException('Debe enviar un archivo de imagen, GIF o video');
+      throw new BadRequestException(
+        'Debe enviar un archivo de imagen, GIF o video',
+      );
     }
     const evento = await this.eventosService.updateTicketImagen(
       user,

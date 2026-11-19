@@ -11,4 +11,3 @@ async function bootstrap() {
   console.log(`Backend Time QR corriendo en ${await app.getUrl()}/api`);
 }
 void bootstrap();
-

@@ -21,9 +21,10 @@ let AiController = class AiController {
         this.aiService = aiService;
     }
     async chat(body) {
-        const { prompt, question, context } = body || {};
-        const query = question || prompt || '';
-        return this.aiService.chat(query, context);
+        const { prompt, question } = body || {};
+        const pick = (v) => (typeof v === 'string' ? v : '');
+        const query = pick(question) || pick(prompt);
+        return this.aiService.chat(query);
     }
 };
 exports.AiController = AiController;

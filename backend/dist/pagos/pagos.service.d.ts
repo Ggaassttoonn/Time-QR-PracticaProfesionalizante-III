@@ -3,6 +3,31 @@ import { WebhookNotificacionesRepository } from './webhook-notificaciones.reposi
 import { EventosRepository } from '../eventos/eventos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
 import { Pago, Usuario } from '../common/domain.types';
+export type ProcesarTarjetaBody = {
+    token?: unknown;
+    payment_method_id?: unknown;
+    issuer_id?: unknown;
+    installments?: unknown;
+    card_id?: unknown;
+    guardar?: unknown;
+    payer?: {
+        email?: unknown;
+        identification?: {
+            type?: unknown;
+            number?: unknown;
+        };
+    };
+};
+export type WebhookBody = {
+    id?: unknown;
+    type?: unknown;
+    topic?: unknown;
+    action?: unknown;
+    resource?: unknown;
+    data?: {
+        id?: unknown;
+    };
+};
 export declare class PagosService {
     private readonly pagosRepository;
     private readonly webhookNotificacionesRepository;
@@ -34,7 +59,7 @@ export declare class PagosService {
         monto: number;
         publicKey: string | null;
     }>;
-    procesarTarjeta(user: Usuario, pagoId: string, body: any): Promise<{
+    procesarTarjeta(user: Usuario, pagoId: string, body: ProcesarTarjetaBody): Promise<{
         pago: Pago;
         entrada: {
             token: string;
@@ -139,7 +164,7 @@ export declare class PagosService {
     private static readonly SAFE_MP_ID_RE;
     private isValidMpId;
     private reembolsarEnMp;
-    webhook(body: any, headers?: Record<string, string | string[] | undefined>, query?: Record<string, string | string[] | undefined>): Promise<{
+    webhook(body: WebhookBody, headers?: Record<string, string | string[] | undefined>, query?: Record<string, string | string[] | undefined>): Promise<{
         ok: boolean;
     }>;
     private procesarWebhook;

@@ -43,7 +43,7 @@ function extractRefreshToken(req: Request, bodyToken?: string): string {
   if (typeof bodyToken === 'string' && bodyToken.trim()) {
     return bodyToken.trim();
   }
-  const cookies = (req as Request & { cookies?: Record<string, unknown> })
+  const cookies = (req as unknown as { cookies?: Record<string, unknown> })
     .cookies;
   const cookieVal = cookies?.refresh_token;
   return typeof cookieVal === 'string' ? cookieVal.trim() : '';

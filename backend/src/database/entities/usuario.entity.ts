@@ -84,7 +84,9 @@ export class UsuarioEntity {
   }
 
   puedeGestionarEvento(organizadorId: string): boolean {
-    return this.esAdmin() || (this.esOrganizador() && this.id === organizadorId);
+    return (
+      this.esAdmin() || (this.esOrganizador() && this.id === organizadorId)
+    );
   }
 
   puedeValidarEntradas(organizadorId?: string): boolean {

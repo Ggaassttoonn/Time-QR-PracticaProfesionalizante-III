@@ -19,7 +19,7 @@ const FAQ_ITEMS = [
     },
 ];
 let AiService = class AiService {
-    async chat(query, context) {
+    async chat(query) {
         if (!query || !query.trim()) {
             return { answer: '' };
         }
@@ -41,16 +41,21 @@ let AiService = class AiService {
                         ],
                     }),
                 });
-                const data = await res.json();
+                const data = (await res.json());
                 if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-                    return { answer: data.candidates[0].content.parts[0].text };
+                    return {
+                        answer: data.candidates?.[0]?.content?.parts?.[0]?.text ?? '',
+                    };
                 }
             }
-            catch (e) {
+            catch {
             }
         }
         const q = query.toLowerCase().trim();
-        if (q === 'hola' || q === 'hola!' || q.includes('buen') || q.startsWith('hol')) {
+        if (q === 'hola' ||
+            q === 'hola!' ||
+            q.includes('buen') ||
+            q.startsWith('hol')) {
             return {
                 answer: '¡Hola! Soy el asistente de TimeQR. Puedo ayudarte con compras, entradas, códigos QR, estacionamiento o catering. ¿De qué querés hablar?',
             };

@@ -5,7 +5,9 @@ exports.isOrganizer = isOrganizer;
 exports.canManageEvent = canManageEvent;
 exports.hasRole = hasRole;
 function isAdmin(user) {
-    return typeof user.esAdmin === 'function' ? user.esAdmin() : user.rol === 'admin';
+    return typeof user.esAdmin === 'function'
+        ? user.esAdmin()
+        : user.rol === 'admin';
 }
 function isOrganizer(user) {
     return typeof user.esOrganizador === 'function'

@@ -1,4 +1,10 @@
-import { IsString, IsNotEmpty, MaxLength, IsOptional, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  MaxLength,
+  IsOptional,
+  IsIn,
+} from 'class-validator';
 
 export type EstacionamientoAccion = 'ingreso' | 'egreso';
 

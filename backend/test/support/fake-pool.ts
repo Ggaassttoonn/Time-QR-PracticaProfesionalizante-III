@@ -257,7 +257,9 @@ export class FakePool {
     }
     if (sql.startsWith('UPDATE pagos SET')) {
       const id = p[p.length - 1];
-      const pago = this.pagos.find((x) => x.id === id && x.estado === 'pendiente');
+      const pago = this.pagos.find(
+        (x) => x.id === id && x.estado === 'pendiente',
+      );
       if (!pago) return { rows: [] };
       if (sql.includes("estado = 'aprobado'")) {
         pago.estado = 'aprobado';
@@ -293,12 +295,14 @@ export class FakePool {
     }
     if (sql.includes('entradas_disponibles = entradas_disponibles - 1')) {
       const evento = this.eventos.find((e) => e.id === p[0]);
-      if (evento) evento.entradas_disponibles = Number(evento.entradas_disponibles) - 1;
+      if (evento)
+        evento.entradas_disponibles = Number(evento.entradas_disponibles) - 1;
       return { rows: evento ? [evento] : [] };
     }
     if (sql.includes('entradas_disponibles = entradas_disponibles + 1')) {
       const evento = this.eventos.find((e) => e.id === p[0]);
-      if (evento) evento.entradas_disponibles = Number(evento.entradas_disponibles) + 1;
+      if (evento)
+        evento.entradas_disponibles = Number(evento.entradas_disponibles) + 1;
       return { rows: evento ? [evento] : [] };
     }
     if (sql.startsWith('UPDATE eventos SET')) {
@@ -587,7 +591,8 @@ export class FakePool {
 
     for (const [, columna, indice] of sql.matchAll(/(\w+) = \$(\d+)/g)) {
       evento[columna] = p[Number(indice) - 1];
-      if (columna === 'entradas_disponibles') evento.aforo = p[Number(indice) - 1];
+      if (columna === 'entradas_disponibles')
+        evento.aforo = p[Number(indice) - 1];
     }
     evento.updated_at = new Date();
     return evento;

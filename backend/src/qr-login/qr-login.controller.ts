@@ -65,7 +65,7 @@ function extractBearerOrCookie(req: Request): string {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
   }
-  const cookieToken = (req as Request & { cookies?: Record<string, string> })
+  const cookieToken = (req as unknown as { cookies?: Record<string, string> })
     .cookies?.token;
   return cookieToken ?? '';
 }
@@ -90,7 +90,11 @@ export class QrLoginController {
     if (result.status === 'approved' && result.token) {
       res.cookie('token', result.token, COOKIE_OPTIONS);
       if (result.refreshToken) {
-        res.cookie('refresh_token', result.refreshToken, REFRESH_COOKIE_OPTIONS);
+        res.cookie(
+          'refresh_token',
+          result.refreshToken,
+          REFRESH_COOKIE_OPTIONS,
+        );
       }
     }
     return {
@@ -152,7 +156,10 @@ export class QrLoginController {
     @Req() req: Request,
   ) {
     const token = body?.token ?? '';
-    return this.qrLoginService.approveJson(id, token, extractBearerOrCookie(req));
+    return this.qrLoginService.approveJson(
+      id,
+      token,
+      extractBearerOrCookie(req),
+    );
   }
 }
-

@@ -34,9 +34,7 @@ let EntradasRepository = class EntradasRepository {
         return (0, database_1.transaction)(this.pool, (client) => this.crearConClient(client, evento_id, titular_id, ttlHours));
     }
     async crearConClient(client, evento_id, titular_id, ttlHours = 24) {
-        const evento = await client.query('SELECT entradas_disponibles, estado FROM eventos WHERE id = $1 FOR UPDATE', [
-            evento_id,
-        ]);
+        const evento = await client.query('SELECT entradas_disponibles, estado FROM eventos WHERE id = $1 FOR UPDATE', [evento_id]);
         if (evento.rows.length === 0) {
             throw new Error('EVENTO_NO_ENCONTRADO');
         }

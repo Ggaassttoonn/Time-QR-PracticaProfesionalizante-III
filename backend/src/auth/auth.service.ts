@@ -41,7 +41,8 @@ export class AuthService {
     private readonly usersRepository: UsersRepository,
     private readonly passwordResetRepository: PasswordResetRepository,
     private readonly configService: ConfigService,
-    @Optional() private readonly refreshTokenRepository?: RefreshTokenRepository,
+    @Optional()
+    private readonly refreshTokenRepository?: RefreshTokenRepository,
   ) {
     this.jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
     this.jwtExpiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '15m');

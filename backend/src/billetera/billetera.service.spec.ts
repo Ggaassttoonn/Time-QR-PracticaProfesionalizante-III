@@ -46,7 +46,9 @@ describe('BilleteraService', () => {
               `${origin}/est/${id}`,
             buildEstacionamientoLugarUrl: (origin: string, id: string) =>
               `${origin}/lugar/${id}`,
-            generateDataUrl: jest.fn().mockResolvedValue('data:image/png;base64,QR'),
+            generateDataUrl: jest
+              .fn()
+              .mockResolvedValue('data:image/png;base64,QR'),
           },
         },
       ],
@@ -56,7 +58,11 @@ describe('BilleteraService', () => {
   });
 
   it('resuelve entradas, catering y estacionamientos en consultas en lote sin N+1', async () => {
-    const user = Usuario.fromRow({ id: 'u-1', rol: 'participant', activo: true });
+    const user = Usuario.fromRow({
+      id: 'u-1',
+      rol: 'participant',
+      activo: true,
+    });
     const evento = Evento.fromRow({ id: 'ev-1', nombre: 'Tech Conf' });
     const entrada1 = Entrada.fromRow({
       id: 'en-1',
@@ -114,16 +120,26 @@ describe('BilleteraService', () => {
     ]);
     entradasRepo.listConEventoByTitular.mockResolvedValue([entrada1]);
     cateringRepo.findByIds.mockResolvedValue([
-      Catering.fromRow({ id: catId, nombre: 'Combo VIP', categoria: 'Bebidas' }),
+      Catering.fromRow({
+        id: catId,
+        nombre: 'Combo VIP',
+        categoria: 'Bebidas',
+      }),
     ]);
     estRepo.findByIds.mockResolvedValue([
-      Estacionamiento.fromRow({ id: estId, nombre: 'Sector A', lugar: 'Subsuelo' }),
+      Estacionamiento.fromRow({
+        id: estId,
+        nombre: 'Sector A',
+        lugar: 'Subsuelo',
+      }),
     ]);
     estRepo.findByEventoIds.mockResolvedValue([]);
 
     const res = await service.obtener(user, 'http://localhost:5173');
 
-    expect(pagosRepo.listAprobadosByUsuarioConRelaciones).toHaveBeenCalledTimes(1);
+    expect(pagosRepo.listAprobadosByUsuarioConRelaciones).toHaveBeenCalledTimes(
+      1,
+    );
     expect(entradasRepo.listConEventoByTitular).toHaveBeenCalledTimes(1);
     expect(cateringRepo.findByIds).toHaveBeenCalledTimes(1);
     expect(cateringRepo.findByIds).toHaveBeenCalledWith([catId]);

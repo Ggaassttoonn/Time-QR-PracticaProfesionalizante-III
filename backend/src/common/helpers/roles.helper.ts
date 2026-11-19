@@ -1,7 +1,9 @@
 import { Rol, Usuario } from '../domain.types';
 
 export function isAdmin(user: Usuario): boolean {
-  return typeof user.esAdmin === 'function' ? user.esAdmin() : user.rol === 'admin';
+  return typeof user.esAdmin === 'function'
+    ? user.esAdmin()
+    : user.rol === 'admin';
 }
 
 export function isOrganizer(user: Usuario): boolean {

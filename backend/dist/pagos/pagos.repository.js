@@ -33,7 +33,13 @@ let PagosRepository = class PagosRepository {
     async create(input) {
         const rows = await this.query(`INSERT INTO pagos (concepto, referencia_id, evento_id, usuario_id, monto)
        VALUES ($1, $2, $3, $4, $5)
-       RETURNING *`, [input.concepto, input.referencia_id, input.evento_id ?? null, input.usuario_id, input.monto]);
+       RETURNING *`, [
+            input.concepto,
+            input.referencia_id,
+            input.evento_id ?? null,
+            input.usuario_id,
+            input.monto,
+        ]);
         return rows[0];
     }
     async findById(id) {
@@ -108,7 +114,11 @@ let PagosRepository = class PagosRepository {
        ORDER BY p.created_at DESC`, [usuarioId]);
         return rows.map((row) => {
             const pago = domain_types_1.Pago.fromRow(row);
-            if (row.e_id && row.e_token && row.e_evento_id && row.e_titular_id && row.e_status) {
+            if (row.e_id &&
+                row.e_token &&
+                row.e_evento_id &&
+                row.e_titular_id &&
+                row.e_status) {
                 const entrada = domain_types_1.Entrada.fromRow({
                     id: row.e_id,
                     token: row.e_token,

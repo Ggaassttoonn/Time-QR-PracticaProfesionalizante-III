@@ -22,7 +22,11 @@ export class EstacionamientosService {
     @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
-  async list(estado?: EstacionamientoEstado, search?: string, eventoId?: string) {
+  async list(
+    estado?: EstacionamientoEstado,
+    search?: string,
+    eventoId?: string,
+  ) {
     return this.estacionamientosRepository.list({
       estado,
       search,
@@ -98,7 +102,10 @@ export class EstacionamientosService {
       throw new NotFoundException('Estacionamiento no encontrado');
     }
     if (dto.evento_id !== undefined) {
-      const eventoDestino = await this.getEventoParaGestion(user, dto.evento_id);
+      const eventoDestino = await this.getEventoParaGestion(
+        user,
+        dto.evento_id,
+      );
       if (!eventoDestino.tiene_estacionamiento) {
         throw new ConflictException(
           'Este evento no tiene estacionamiento habilitado',

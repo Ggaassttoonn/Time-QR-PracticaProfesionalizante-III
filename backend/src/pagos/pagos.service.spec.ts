@@ -6,7 +6,7 @@ import { PagosRepository } from './pagos.repository';
 import { WebhookNotificacionesRepository } from './webhook-notificaciones.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
-import { Pago, Usuario } from '../common/domain.types';
+import { Pago } from '../common/domain.types';
 
 function buildPago(overrides: Partial<Pago> = {}): Pago {
   return Pago.fromRow({
@@ -36,13 +36,21 @@ describe('PagosService webhook', () => {
   let webhookRepo: jest.Mocked<WebhookNotificacionesRepository>;
   let eventosRepo: jest.Mocked<EventosRepository>;
   let entradasRepo: jest.Mocked<EntradasRepository>;
+  let marcarAprobadoMock: jest.Mock;
+  let marcarRechazadoMock: jest.Mock;
+  let entradaCreateMock: jest.Mock;
 
   beforeEach(async () => {
+    marcarAprobadoMock = jest.fn();
+    marcarRechazadoMock = jest.fn();
+    entradaCreateMock = jest
+      .fn()
+      .mockResolvedValue({ id: 'ent-1', token: 'tok-1', status: 'valida' });
     pagosRepo = {
       findById: jest.fn(),
       setPreference: jest.fn(),
-      marcarAprobado: jest.fn(),
-      marcarRechazado: jest.fn(),
+      marcarAprobado: marcarAprobadoMock,
+      marcarRechazado: marcarRechazadoMock,
       create: jest.fn(),
       findByMpPaymentId: jest.fn(),
       findLatestByUsuarioYReferencia: jest.fn().mockResolvedValue(null),
@@ -55,16 +63,24 @@ describe('PagosService webhook', () => {
     // (ver PagosService.finalizar); en los tests delegamos a los mocks
     // "sin client" para no tener que simular un PoolClient real.
     (pagosRepo as any).transaction = jest.fn((fn: any) => fn({} as any));
-    (pagosRepo as any).lockPendienteConClient = jest.fn((_client: any, id: string) =>
-      pagosRepo.findById(id),
+    (pagosRepo as any).lockPendienteConClient = jest.fn(
+      (_client: any, id: string) => pagosRepo.findById(id),
     );
     (pagosRepo as any).marcarAprobadoConClient = jest.fn(
-      (_client: any, id: string, entradaId: string | null, mpPaymentId: string | null) =>
-        pagosRepo.marcarAprobado(id, entradaId as any, mpPaymentId),
+      (
+        _client: any,
+        id: string,
+        entradaId: string | null,
+        mpPaymentId: string | null,
+      ) => pagosRepo.marcarAprobado(id, entradaId as any, mpPaymentId),
     );
     (pagosRepo as any).marcarRechazadoConClient = jest.fn(
-      (_client: any, id: string, mpPaymentId: string | null, detalle: string | null) =>
-        pagosRepo.marcarRechazado(id, mpPaymentId, detalle),
+      (
+        _client: any,
+        id: string,
+        mpPaymentId: string | null,
+        detalle: string | null,
+      ) => pagosRepo.marcarRechazado(id, mpPaymentId, detalle),
     );
     webhookRepo = {
       registrar: jest.fn().mockResolvedValue(undefined),
@@ -72,7 +88,7 @@ describe('PagosService webhook', () => {
     } as any;
     eventosRepo = {} as any;
     entradasRepo = {
-      create: jest.fn().mockResolvedValue({ id: 'ent-1', token: 'tok-1', status: 'valida' }),
+      create: entradaCreateMock,
       findById: jest.fn(),
     } as any;
     (entradasRepo as any).crearConClient = jest.fn(
@@ -106,7 +122,10 @@ describe('PagosService webhook', () => {
   it('responde ok en sandbox', async () => {
     process.env.MP_MODE = 'sandbox';
     delete process.env.MP_ACCESS_TOKEN;
-    const res = await service.webhook({ type: 'payment', data: { id: '123' } }, {});
+    const res = await service.webhook(
+      { type: 'payment', data: { id: '123' } },
+      {},
+    );
     expect(res).toEqual({ ok: true });
   });
 
@@ -130,16 +149,22 @@ describe('PagosService webhook', () => {
         currency_id: 'ARS',
       }),
     });
-    const res = await service.webhook({ type: 'payment', data: { id: '999' } }, {});
+    const res = await service.webhook(
+      { type: 'payment', data: { id: '999' } },
+      {},
+    );
     expect(res).toEqual({ ok: true });
-    expect(entradasRepo.create).not.toHaveBeenCalled();
-    expect(pagosRepo.marcarAprobado).not.toHaveBeenCalled();
+    expect(entradaCreateMock).not.toHaveBeenCalled();
+    expect(marcarAprobadoMock).not.toHaveBeenCalled();
   });
 
   it('aprueba y crea entrada cuando todo coincide', async () => {
     const pago = buildPago();
     pagosRepo.findById.mockResolvedValue(pago);
-    pagosRepo.marcarAprobado.mockResolvedValue({ ...pago, estado: 'aprobado' } as any);
+    pagosRepo.marcarAprobado.mockResolvedValue({
+      ...pago,
+      estado: 'aprobado',
+    } as any);
     (global as any).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -150,16 +175,25 @@ describe('PagosService webhook', () => {
         currency_id: 'ARS',
       }),
     });
-    const res = await service.webhook({ type: 'payment', data: { id: '999' } }, {});
+    const res = await service.webhook(
+      { type: 'payment', data: { id: '999' } },
+      {},
+    );
     expect(res).toEqual({ ok: true });
-    expect(entradasRepo.create).toHaveBeenCalledWith(pago.evento_id, pago.usuario_id);
-    expect(pagosRepo.marcarAprobado).toHaveBeenCalled();
+    expect(entradaCreateMock).toHaveBeenCalledWith(
+      pago.evento_id,
+      pago.usuario_id,
+    );
+    expect(marcarAprobadoMock).toHaveBeenCalled();
   });
 
   it('rechaza si importe no coincide', async () => {
     const pago = buildPago();
     pagosRepo.findById.mockResolvedValue(pago);
-    pagosRepo.marcarRechazado.mockResolvedValue({ ...pago, estado: 'rechazado' } as any);
+    pagosRepo.marcarRechazado.mockResolvedValue({
+      ...pago,
+      estado: 'rechazado',
+    } as any);
     (global as any).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -170,10 +204,13 @@ describe('PagosService webhook', () => {
         currency_id: 'ARS',
       }),
     });
-    const res = await service.webhook({ type: 'payment', data: { id: '999' } }, {});
+    const res = await service.webhook(
+      { type: 'payment', data: { id: '999' } },
+      {},
+    );
     expect(res).toEqual({ ok: true });
-    expect(pagosRepo.marcarRechazado).toHaveBeenCalled();
-    expect(entradasRepo.create).not.toHaveBeenCalled();
+    expect(marcarRechazadoMock).toHaveBeenCalled();
+    expect(entradaCreateMock).not.toHaveBeenCalled();
   });
 
   it('valida firma estricta cuando hay secreto', async () => {
@@ -190,7 +227,10 @@ describe('PagosService webhook', () => {
     process.env.MP_WEBHOOK_SECRET = 'secret123';
     const pago = buildPago();
     pagosRepo.findById.mockResolvedValue(pago);
-    pagosRepo.marcarAprobado.mockResolvedValue({ ...pago, estado: 'aprobado' } as any);
+    pagosRepo.marcarAprobado.mockResolvedValue({
+      ...pago,
+      estado: 'aprobado',
+    } as any);
     (global as any).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -213,7 +253,7 @@ describe('PagosService webhook', () => {
       { 'data.id': '999' },
     );
     expect(res).toEqual({ ok: true });
-    expect(pagosRepo.marcarAprobado).toHaveBeenCalled();
+    expect(marcarAprobadoMock).toHaveBeenCalled();
   });
 
   it('rechaza firma calculada con el id del body si no coincide con data.id de la query', async () => {

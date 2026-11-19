@@ -258,7 +258,8 @@ let QrController = class QrController {
             if (!evento) {
                 throw new common_1.NotFoundException('Evento no encontrado');
             }
-            if (!(0, roles_helper_1.hasRole)(user, 'admin') && !(0, roles_helper_1.canManageEvent)(user, evento.organizador_id)) {
+            if (!(0, roles_helper_1.hasRole)(user, 'admin') &&
+                !(0, roles_helper_1.canManageEvent)(user, evento.organizador_id)) {
                 throw new common_1.ForbiddenException('No autorizado');
             }
             if (pago.estado !== 'aprobado') {
@@ -293,7 +294,8 @@ let QrController = class QrController {
             if (!evento) {
                 throw new common_1.NotFoundException('Evento no encontrado');
             }
-            if (!(0, roles_helper_1.hasRole)(user, 'admin') && !(0, roles_helper_1.canManageEvent)(user, evento.organizador_id)) {
+            if (!(0, roles_helper_1.hasRole)(user, 'admin') &&
+                !(0, roles_helper_1.canManageEvent)(user, evento.organizador_id)) {
                 throw new common_1.ForbiddenException('No autorizado');
             }
             if (pago.estado !== 'aprobado') {

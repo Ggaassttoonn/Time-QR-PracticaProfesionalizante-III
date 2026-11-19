@@ -1,4 +1,12 @@
-import { IsString, IsOptional, IsInt, IsNumber, IsBoolean, Min, IsISO8601 } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsInt,
+  IsNumber,
+  IsBoolean,
+  Min,
+  IsISO8601,
+} from 'class-validator';
 
 export class UpdateEventoDto {
   @IsOptional()

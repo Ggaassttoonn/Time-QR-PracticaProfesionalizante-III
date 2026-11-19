@@ -22,7 +22,11 @@ let WebhookNotificacionesRepository = class WebhookNotificacionesRepository {
     }
     async registrar(input) {
         try {
-            await this.pool.query(`INSERT INTO webhook_notificaciones (tipo, payment_id, payload) VALUES ($1, $2, $3)`, [input.tipo ?? null, input.paymentId ?? null, JSON.stringify(input.payload)]);
+            await this.pool.query(`INSERT INTO webhook_notificaciones (tipo, payment_id, payload) VALUES ($1, $2, $3)`, [
+                input.tipo ?? null,
+                input.paymentId ?? null,
+                JSON.stringify(input.payload),
+            ]);
         }
         catch {
         }

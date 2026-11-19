@@ -44,8 +44,12 @@ let EventosService = class EventosService {
             entradas_disponibles: entradas,
             imagen_url: dto.imagen_url ?? null,
             precio: dto.precio ?? 0,
-            tiene_catering: ((0, roles_helper_1.isAdmin)(user) || user.rol === 'organizer') ? dto.tiene_catering : undefined,
-            tiene_estacionamiento: ((0, roles_helper_1.isAdmin)(user) || user.rol === 'organizer') ? dto.tiene_estacionamiento : undefined,
+            tiene_catering: (0, roles_helper_1.isAdmin)(user) || user.rol === 'organizer'
+                ? dto.tiene_catering
+                : undefined,
+            tiene_estacionamiento: (0, roles_helper_1.isAdmin)(user) || user.rol === 'organizer'
+                ? dto.tiene_estacionamiento
+                : undefined,
         });
     }
     async getById(user, id) {

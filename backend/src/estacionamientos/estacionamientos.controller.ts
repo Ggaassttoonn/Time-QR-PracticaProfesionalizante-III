@@ -107,9 +107,7 @@ export class EstacionamientosController {
     @Body() body?: { accion?: string },
   ) {
     const accionRaw = body?.accion ?? 'ingreso';
-    if (
-      !ACCIONES_QR.includes(accionRaw as (typeof ACCIONES_QR)[number])
-    ) {
+    if (!ACCIONES_QR.includes(accionRaw as (typeof ACCIONES_QR)[number])) {
       throw new BadRequestException('accion invalida');
     }
     return this.estacionamientosService.validarQr(
@@ -218,4 +216,3 @@ export class EstacionamientosController {
     return result;
   }
 }
-

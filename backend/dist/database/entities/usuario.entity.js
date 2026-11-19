@@ -47,7 +47,7 @@ let UsuarioEntity = UsuarioEntity_1 = class UsuarioEntity {
         return roles.includes(this.rol);
     }
     puedeGestionarEvento(organizadorId) {
-        return this.esAdmin() || (this.esOrganizador() && this.id === organizadorId);
+        return (this.esAdmin() || (this.esOrganizador() && this.id === organizadorId));
     }
     puedeValidarEntradas(organizadorId) {
         if (this.esAdmin() || this.rol === 'staff') {

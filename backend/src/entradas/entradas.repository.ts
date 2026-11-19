@@ -47,9 +47,10 @@ export class EntradasRepository {
     const evento = await client.query<{
       entradas_disponibles: number;
       estado: string;
-    }>('SELECT entradas_disponibles, estado FROM eventos WHERE id = $1 FOR UPDATE', [
-      evento_id,
-    ]);
+    }>(
+      'SELECT entradas_disponibles, estado FROM eventos WHERE id = $1 FOR UPDATE',
+      [evento_id],
+    );
     if (evento.rows.length === 0) {
       throw new Error('EVENTO_NO_ENCONTRADO');
     }

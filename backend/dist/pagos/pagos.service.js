@@ -18,6 +18,9 @@ const webhook_notificaciones_repository_1 = require("./webhook-notificaciones.re
 const eventos_repository_1 = require("../eventos/eventos.repository");
 const entradas_repository_1 = require("../entradas/entradas.repository");
 const roles_helper_1 = require("../common/helpers/roles.helper");
+function textoDe(v) {
+    return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+}
 let PagosService = class PagosService {
     static { PagosService_1 = this; }
     pagosRepository;
@@ -145,7 +148,7 @@ let PagosService = class PagosService {
                 },
                 body: JSON.stringify(preferenceBody),
             });
-            data = await res.json();
+            data = (await res.json());
             if (!res.ok || !data.id) {
                 throw new Error(`respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`);
             }
@@ -187,7 +190,7 @@ let PagosService = class PagosService {
             : user.email;
         const installments = Math.max(1, Math.trunc(Number(body?.installments)) || 1);
         const identification = body?.payer?.identification;
-        const cardId = body?.card_id != null && body.card_id !== '' ? String(body.card_id) : '';
+        const cardId = body?.card_id != null && body.card_id !== '' ? textoDe(body.card_id) : '';
         let payer;
         if (cardId) {
             const customerId = await this.pagosRepository.getMpCustomerId(user.id);
@@ -207,8 +210,8 @@ let PagosService = class PagosService {
                 ...(identification?.type && identification?.number
                     ? {
                         identification: {
-                            type: String(identification.type),
-                            number: String(identification.number),
+                            type: textoDe(identification.type),
+                            number: textoDe(identification.number),
                         },
                     }
                     : {}),
@@ -222,7 +225,7 @@ let PagosService = class PagosService {
             token,
             installments,
             payment_method_id: paymentMethodId,
-            ...(issuerId != null && issuerId !== ''
+            ...(typeof issuerId === 'string' || typeof issuerId === 'number'
                 ? { issuer_id: Number(issuerId) || String(issuerId) }
                 : {}),
             description: `Pago ${pago.concepto}`,
@@ -247,7 +250,7 @@ let PagosService = class PagosService {
                 },
                 body: JSON.stringify(paymentBody),
             });
-            mpPayment = await res.json();
+            mpPayment = (await res.json());
             if (!res.ok || !mpPayment?.id) {
                 throw new Error(`respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(mpPayment)}`);
             }
@@ -284,7 +287,7 @@ let PagosService = class PagosService {
                     Authorization: `Bearer ${this.accessToken}`,
                 },
             });
-            const data = await res.json().catch(() => null);
+            const data = (await res.json().catch(() => null));
             if (!res.ok) {
                 console.error(`[pagos] Mercado Pago respondio ${res.status} en ${init.method ?? 'GET'} ${path.split('?')[0]}`);
                 return null;
@@ -464,7 +467,9 @@ let PagosService = class PagosService {
         const canAutoReturn = /^https:\/\//i.test(this.frontendUrl);
         const isTestBuyerEmail = /@testuser\.com$/i.test(user.email ?? '');
         const preferenceBody = {
-            items: [{ title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' }],
+            items: [
+                { title: titulo, quantity: 1, unit_price: precio, currency_id: 'ARS' },
+            ],
             ...(isTestBuyerEmail
                 ? { payer: { name: user.nombre, email: user.email } }
                 : {}),
@@ -489,7 +494,7 @@ let PagosService = class PagosService {
                 },
                 body: JSON.stringify(preferenceBody),
             });
-            data = await res.json();
+            data = (await res.json());
             if (!res.ok || !data.id) {
                 throw new Error(`respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`);
             }
@@ -564,7 +569,7 @@ let PagosService = class PagosService {
                 },
                 body: JSON.stringify(preferenceBody),
             });
-            data = await res.json();
+            data = (await res.json());
             if (!res.ok || !data.id) {
                 throw new Error(`respuesta invalida de Mercado Pago (status ${res.status}): ${JSON.stringify(data)}`);
             }
@@ -777,7 +782,9 @@ let PagosService = class PagosService {
             (typeof body?.resource === 'string'
                 ? body.resource.split('/').pop()
                 : undefined);
-        const paymentId = this.isValidMpId(rawPaymentId) ? String(rawPaymentId) : undefined;
+        const paymentId = this.isValidMpId(rawPaymentId)
+            ? String(rawPaymentId)
+            : undefined;
         const tipo = typeof (body?.type ?? body?.topic ?? body?.action) === 'string'
             ? String(body?.type ?? body?.topic ?? body?.action).slice(0, 64)
             : undefined;
@@ -787,7 +794,7 @@ let PagosService = class PagosService {
             payload: body,
         });
         try {
-            await this.procesarWebhook(body, headers, paymentId, tipo);
+            await this.procesarWebhook(body, headers, paymentId);
         }
         catch (err) {
             console.error('[webhook] error procesando notificacion:', err);
@@ -797,7 +804,7 @@ let PagosService = class PagosService {
         }
         return { ok: true };
     }
-    async procesarWebhook(body, headers, paymentId, tipo) {
+    async procesarWebhook(body, headers, paymentId) {
         if (this.sandboxMode) {
             return;
         }
@@ -839,7 +846,9 @@ let PagosService = class PagosService {
         const dataId = /[a-zA-Z]/.test(rawDataId)
             ? rawDataId.toLowerCase()
             : rawDataId;
-        const parts = signature.split(',').reduce((acc, part) => {
+        const parts = signature
+            .split(',')
+            .reduce((acc, part) => {
             const [k, v] = part.split('=');
             if (k && v)
                 acc[k.trim()] = v.trim();

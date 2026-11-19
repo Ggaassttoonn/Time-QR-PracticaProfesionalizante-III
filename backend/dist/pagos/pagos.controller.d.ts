@@ -1,4 +1,4 @@
-import { PagosService } from './pagos.service';
+import { PagosService, ProcesarTarjetaBody, WebhookBody } from './pagos.service';
 import { Usuario } from '../common/domain.types';
 export declare class PagosController {
     private readonly pagosService;
@@ -42,7 +42,7 @@ export declare class PagosController {
             status: string;
         } | null;
     }>;
-    procesarTarjeta(user: Usuario, id: string, body: any): Promise<{
+    procesarTarjeta(user: Usuario, id: string, body: ProcesarTarjetaBody): Promise<{
         pago: import("../common/domain.types").Pago;
         entrada: {
             token: string;
@@ -98,7 +98,7 @@ export declare class PagosController {
         entrada: null;
         reembolsoMpPendiente: boolean;
     }>;
-    webhook(body: any, headers: Record<string, string>, query: Record<string, string>): Promise<{
+    webhook(body: WebhookBody, headers: Record<string, string>, query: Record<string, string>): Promise<{
         ok: boolean;
     }>;
 }

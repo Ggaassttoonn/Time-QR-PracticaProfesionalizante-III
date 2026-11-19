@@ -369,9 +369,13 @@ describe('EstacionamientosService', () => {
         buildEstacionamiento({ evento_id: OTRO_EVENTO_ID }),
       );
 
-      await service.update(buildUsuario('organizer'), buildEstacionamiento().id, {
-        evento_id: OTRO_EVENTO_ID,
-      });
+      await service.update(
+        buildUsuario('organizer'),
+        buildEstacionamiento().id,
+        {
+          evento_id: OTRO_EVENTO_ID,
+        },
+      );
 
       expect(repo.update).toHaveBeenCalledWith(buildEstacionamiento().id, {
         evento_id: OTRO_EVENTO_ID,

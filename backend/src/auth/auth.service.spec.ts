@@ -388,7 +388,12 @@ describe('AuthService', () => {
     it('crea un usuario participant si no existe previamente', async () => {
       usersRepository.findByEmail.mockResolvedValue(null);
       usersRepository.create.mockImplementation(
-        async (email: string, passwordHash: string, nombre: string, rol: string) =>
+        async (
+          email: string,
+          passwordHash: string,
+          nombre: string,
+          rol: string,
+        ) =>
           buildUsuario({
             email,
             password_hash: passwordHash,
