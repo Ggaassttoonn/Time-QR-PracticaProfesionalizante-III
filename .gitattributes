@@ -1,0 +1,4 @@
+# El template se copia tal cual a frontend/dist/index.html. Forzar LF evita
+# que el chequeo de CI (Linux) falle por diferencias de fin de linea con
+# checkouts de Windows.
+frontend/index.html text eol=lf

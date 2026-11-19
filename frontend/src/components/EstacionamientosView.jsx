@@ -471,7 +471,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
     } catch {
       // mantiene el estado local
     }
-  }, [eventoId, eventoIdVolver, user?.id, user?.rol])
+  }, [eventoId, eventoIdVolver, user])
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect

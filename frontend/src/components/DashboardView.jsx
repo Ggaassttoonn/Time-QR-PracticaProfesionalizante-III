@@ -564,7 +564,7 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
         const stage = ticket.querySelector('.lolla-stage-img')
         if (stage) stage.style.backgroundImage = `url(${src})`
         const id = currentPanelEventoIdRef.current
-        const ev = (eventos || []).find((e) => String(e.id) === String(id))
+        const ev = (latestRef.current.eventos || []).find((e) => String(e.id) === String(id))
         const tImg = ev?.ticket_imagen_url
         const barcode = ticket.querySelector('.lolla-barcode')
         const timg = ticket.querySelector('.lolla-ticket-img')

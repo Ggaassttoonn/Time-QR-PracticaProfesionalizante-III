@@ -671,7 +671,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
 
   const [detail, setDetail] = useState(null)
   const [wallet, setWallet] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!puedeEscanear)
   const [error, setError] = useState('')
 
   const navItems = NAV.filter((item) => !item.roles || item.roles.includes(user?.rol)).map((item) => ({
@@ -695,10 +695,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
   }, [])
 
   useEffect(() => {
-    if (puedeEscanear) {
-      setLoading(false)
-      return
-    }
+    if (puedeEscanear) return
     // oxlint-disable-next-line react/set-state-in-effect
     load()
   }, [load, puedeEscanear])

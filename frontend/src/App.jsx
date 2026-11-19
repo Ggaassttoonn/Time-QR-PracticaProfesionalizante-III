@@ -129,7 +129,7 @@ function App() {
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [auth.user])
+  }, [auth])
 
   let view
   if (route.name === 'entrada') {

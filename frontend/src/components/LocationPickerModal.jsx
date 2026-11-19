@@ -31,6 +31,7 @@ export default function LocationPickerModal({ open, initialQuery = '', onClose, 
         mapRef.current = null
         markerRef.current = null
       }
+      // oxlint-disable-next-line react/set-state-in-effect
       setSelected(null)
       setAddress('')
       setReady(false)
@@ -107,14 +108,16 @@ export default function LocationPickerModal({ open, initialQuery = '', onClose, 
   useEffect(() => {
     if (!selected) return
     let cancelled = false
-    setResolving(true)
-    direccionDesdeCoords(selected.lat, selected.lon)
-      .then((addr) => {
+    const run = async () => {
+      setResolving(true)
+      try {
+        const addr = await direccionDesdeCoords(selected.lat, selected.lon)
         if (!cancelled) setAddress(addr)
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setResolving(false)
-      })
+      }
+    }
+    run()
     return () => {
       cancelled = true
     }

@@ -157,6 +157,14 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
   // Vista previa de evento(s) del día.
   const [preview, setPreview] = useState(null)
   const [checkoutEv, setCheckoutEv] = useState(null)
+  // Fecha de referencia estable: evita llamar a Date durante el render.
+  const [today] = useState(() => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const limit = new Date(start)
+    limit.setDate(limit.getDate() + 7)
+    return { date: start, startMs: start.getTime(), limitMs: limit.getTime() }
+  })
 
   // Limpieza: versiones viejas guardaban imágenes por día en localStorage y
   // podían tapar la imagen publicada del evento.
@@ -182,7 +190,7 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
     const evs = Array.isArray(ev) ? ev.filter(Boolean) : [ev]
     if (!evs.length) return
     const items = evs.map(toPreviewItem)
-    const ref = parseLocal(evs[0]?.fecha_hora) || new Date()
+    const ref = parseLocal(evs[0]?.fecha_hora) || today.date
     setPreview({
       items,
       day: ref.getDate(),
@@ -275,15 +283,11 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
 
   const monthCount = cells.filter((c) => c.inMonth && byDay.has(c.key)).reduce((acc, c) => acc + byDay.get(c.key).length, 0)
   const upcoming = useMemo(() => {
-    const t = new Date()
-    t.setHours(0, 0, 0, 0)
-    const limit = new Date(t)
-    limit.setDate(limit.getDate() + 7)
     return eventos.filter((ev) => {
       const d = parseLocal(ev.fecha_hora)
-      return d && d >= t && d <= limit
+      return d && d.getTime() >= today.startMs && d.getTime() <= today.limitMs
     }).length
-  }, [eventos])
+  }, [eventos, today])
 
   // ── Tarjetas para el Hero Slider / Stacked Cards / Acordeón Visual ──
   // Toma primero los eventos reales del mes visible; si faltan para armar

@@ -24,13 +24,12 @@ export default function CheckoutResultView({ status, onNavigate }) {
   const [entrada, setEntrada] = useState(null)
   const [qr, setQr] = useState(null)
   const [error, setError] = useState('')
-  const [exhausted, setExhausted] = useState(false)
+  const [exhausted, setExhausted] = useState(() => !getQueryParam('pagoId'))
   const attemptsRef = useRef(0)
   const pagoId = getQueryParam('pagoId')
 
   useEffect(() => {
     if (!pagoId) {
-      setExhausted(true)
       return
     }
     let cancelled = false

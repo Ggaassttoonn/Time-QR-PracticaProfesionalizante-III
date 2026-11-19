@@ -21,10 +21,19 @@ describe('Migraciones sobre base existente (e2e)', () => {
     const url = new URL(urlBaseDePruebas());
     url.pathname = '/postgres';
     admin = createPool(url.toString());
+    // El DROP DATABASE ... WITH (FORCE) del afterAll cierra conexiones
+    // inactivas; sin listener, pg emite un 'error' no manejado y Jest falla
+    // la suite aunque el test haya pasado.
+    admin.on('error', () => {
+      // Cierre esperado al eliminar la base temporal con FORCE.
+    });
     await admin.query(`CREATE DATABASE ${nombreTemporal}`);
 
     url.pathname = `/${nombreTemporal}`;
     pool = createPool(url.toString());
+    pool.on('error', () => {
+      // Cierre esperado al eliminar la base temporal con FORCE.
+    });
     const dir = path.join(process.cwd(), 'db', 'migrations');
     for (const file of fs
       .readdirSync(dir)

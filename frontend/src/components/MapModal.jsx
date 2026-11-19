@@ -54,11 +54,12 @@ export default function MapModal() {
   useEffect(() => {
     if (!state.open) return
     if (!state.query) {
-      setStatus('no-address')
       return
     }
     let cancelled = false
-    setStatus('loading')
+    queueMicrotask(() => {
+      if (!cancelled) setStatus('loading')
+    })
 
     geocodeDireccion(state.query)
       .then(({ point }) => {
@@ -114,6 +115,7 @@ export default function MapModal() {
   if (!state.open) return null
 
   const externalQuery = state.query || state.label
+  const displayStatus = state.query ? status : 'no-address'
 
   return (
     <div
@@ -154,11 +156,11 @@ export default function MapModal() {
         </div>
         <div className="map-modal__frame-wrap">
           <div ref={containerRef} className="map-modal__frame" />
-          {status === 'loading' && <div className="map-modal__status">Cargando mapa…</div>}
-          {status === 'error' && (
+          {displayStatus === 'loading' && <div className="map-modal__status">Cargando mapa…</div>}
+          {displayStatus === 'error' && (
             <div className="map-modal__status">No se pudo ubicar “{state.query}” en el mapa.</div>
           )}
-          {status === 'no-address' && (
+          {displayStatus === 'no-address' && (
             <div className="map-modal__status">
               El organizador no cargó una dirección exacta para «{state.label}». Probá «Abrir en Google Maps» para
               buscarla por nombre.

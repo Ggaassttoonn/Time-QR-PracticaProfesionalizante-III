@@ -200,7 +200,7 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
     } finally {
       setLoading(false)
     }
-  }, [user?.id, user?.rol])
+  }, [user])
 
   useEffect(() => {
     // Carga inicial de datos desde la API: setState ocurre tras el await,

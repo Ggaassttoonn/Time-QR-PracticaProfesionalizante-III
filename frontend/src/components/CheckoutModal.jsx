@@ -96,7 +96,6 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   const [pagandoGuardada, setPagandoGuardada] = useState(false);
   const [guardar, setGuardar] = useState(true);
   const guardarRef = useRef(true);
-  guardarRef.current = guardar;
   const mpGuardadaRef = useRef(null);
   // Pago con dinero en cuenta: link del checkout de Mercado Pago abierto en
   // otra pestaña (se guarda para poder reabrirlo mientras se espera).
@@ -107,6 +106,10 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   // crear pagos/preferencias duplicadas en Mercado Pago.
   const pagoAbiertoRef = useRef(null);
 
+  useEffect(() => {
+    guardarRef.current = guardar;
+  }, [guardar]);
+
   const showToast = (msg) => {
     setToast(msg);
     setToastVisible(true);
@@ -115,6 +118,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
 
   useEffect(() => {
     if (!open) {
+      // oxlint-disable-next-line react/set-state-in-effect
       setBusy(false);
       setError("");
       setPayQr(null);
@@ -189,7 +193,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   // Cobra con la tarjeta que tokenizo el formulario embebido. Nunca rechaza
   // la promesa: ante cualquier resultado se desmonta el formulario (el token
   // de la tarjeta es de un solo uso) y se muestra el estado en el modal.
-  submitCardRef.current = async (formData) => {
+  const submitCard = async (formData) => {
     const pagoId = cardForm?.pagoId;
     if (!pagoId) return;
     setError("");
@@ -224,6 +228,10 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     }
   };
 
+  useEffect(() => {
+    submitCardRef.current = submitCard;
+  });
+
   // Monta el campo del codigo de seguridad para pagar con una tarjeta guardada.
   useEffect(() => {
     if (!open || !cardForm || cardForm.modo !== "guardada") return;
@@ -235,6 +243,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       mpGuardadaRef.current = mp;
     } catch (err) {
       console.error("[checkout] no se pudo montar el campo de codigo de seguridad:", err);
+      // oxlint-disable-next-line react/set-state-in-effect
       setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev));
     }
     return () => {
@@ -252,8 +261,8 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     if (!open || !cardForm || cardForm.modo !== "nueva") return;
     let cancelled = false;
     let controller = null;
-    setCardReady(false);
     (async () => {
+      setCardReady(false);
       try {
         const mp = new window.MercadoPago(cardForm.publicKey, { locale: "es-AR" });
         const created = await mp.bricks().create("cardPayment", CARD_BRICK_CONTAINER, {
