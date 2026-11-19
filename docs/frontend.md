@@ -41,23 +41,22 @@ frontend/
     │   ├── LoginView.jsx
     │   ├── DashboardView.jsx
     │   ├── CateringView.jsx
-    │   ├── EntradasView.jsx
+    │   ├── BilleteraView.jsx
     │   ├── EstacionamientosView.jsx
     │   ├── CalendarioView.jsx
     │   ├── UsuariosView.jsx
     │   ├── EntranceView.jsx
-    │   ├── CommandPalette.jsx
+    │   ├── QrApproveView.jsx
+    │   ├── CheckoutModal.jsx
     │   ├── EventPreviewPanel.jsx
-    │   ├── EventoCard.jsx
     │   ├── BentoGrid.jsx
     │   └── styles/        # CSS por feature
-    └── data/
-        └── eventos.js      # Datos mock/auxiliares
+    └── (sin carpeta data: los datos vienen de la API)
 ```
 
 ## Enrutamiento
 
-El enrutamiento es **manual** (sin react-router). `App.jsx` lee `window.location.pathname` con `getRoute()` y renderiza la vista correspondiente. La navegación se hace con `history.pushState` mediante `navigate(path)`.
+El enrutamiento es **manual** (sin react-router). `App.jsx` llama a `getRoute()` (en `src/routes.js`, función pura sobre `window.location`) y renderiza la vista correspondiente. La navegación se hace con `history.pushState` mediante `navigate(path)`.
 
 Rutas disponibles:
 
@@ -66,19 +65,24 @@ Rutas disponibles:
 | `/` | LoginView | No |
 | `/dashboard` | DashboardView | Sí |
 | `/catering` | CateringView | Sí |
-| `/entradas` | EntradasView | Sí |
+| `/billetera` (alias `/entradas`) | BilleteraView | Sí |
 | `/estacionamientos` | EstacionamientosView | Sí |
+| `/estacionamientos/:id` | EstacionamientosView (destino del QR de la playa) | Sí |
 | `/calendario` | CalendarioView | Sí |
 | `/usuarios` | UsuariosView (solo admin) | Sí (admin) |
 | `/entrada/:token` | EntranceView | No |
+| `/qr-login/:id?token=` | QrApproveView | No (aprueba con sesión) |
+| `/checkout/{success,failure,pending}` | CheckoutResultView | No |
 
-También se soporta `popstate` para back/forward del navegador y `Ctrl+K` para abrir la paleta de comandos global.
+Las carpetas de assets del build (`catering/`, `estacionamientos/`, etc.) no deben capturar rutas de la SPA: el servidor desactiva la redirección de directorios (`redirect: false` en `setup-app.ts`).
+
+Se soporta `popstate` para back/forward del navegador. No hay atajo de teclado global.
 
 ## Autenticación
 
 - Hook `useAuth` gestiona login, logout y restauración de sesión.
-- Sesión persistida en `localStorage` bajo la clave `timeqr_session` (`{ token, user, savedAt }`).
-- El cliente HTTP adjunta `Authorization: Bearer <token>` automáticamente.
+- La sesión real vive en cookies httpOnly emitidas por el backend. El cliente usa `credentials: 'include'`; no hay token en JavaScript ni cabecera `Authorization`.
+- En `localStorage` solo se guarda la proyección pública del usuario para hidratar la UI, bajo la clave `timeqr_session` (`{ user, savedAt }`).
 
 ## Cliente API (`src/api/client.js`)
 
