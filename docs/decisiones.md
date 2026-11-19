@@ -123,8 +123,16 @@
 
 - **Contexto:** en la devolución de Testing e Ingeniería de Software II se señaló la falta de cierre del circuito de gestión de configuración (tracking formal de defectos en GitHub Issues y plantillas estandarizadas).
 - **Decisión:**
-  - Registrar y cerrar cada defecto detectado por las pruebas como **GitHub Issue** referenciado en `docs/pruebas.md` y `docs/backlog.md` (Issues `#71` a `#76` ya abiertos y cerrados).
+  - Registrar y cerrar cada defecto detectado por las pruebas como **GitHub Issue** referenciado en `docs/pruebas.md` y `docs/backlog.md` (Issues `#71` a `#77`, todos cerrados).
   - Incorporar plantillas en `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `user_story.md`) y `.github/pull_request_template.md`.
   - Mantener secretos fuera del repositorio mediante `.env.example` y documentar el circuito completo en `docs/gestion-configuracion.md` y `docs/definicion-de-terminado.md`.
 - **Alternativas consideradas:** registrar bugs únicamente en una tabla markdown local (se desincroniza del código y no deja trazabilidad de commits/PRs).
 - **Consecuencia:** trazabilidad completa entre historia/defecto → issue → commit/PR → corrida de CI → documentación.
+
+## ADR-013 · Excepciones deliberadas: referencia polimórfica en pagos y token del QR-login en la URL
+
+- **Contexto:** en la devolución de Programación III se señaló que `pagos.referencia_id` no tiene clave foránea ni índice, y que el token del QR-login viaja en la URL.
+- **Decisión 1: `pagos.referencia_id` es texto sin FK a propósito.** Un pago apunta a distintos tipos de ítem según `concepto`: un evento (UUID), un catálogo de catering o estacionamiento (UUID) o un lote de estacionamiento (`lugar-z9`, que no es UUID). Una FK no puede cubrir esos destinos, así que la integridad se garantiza en la capa de servicios: el `referencia_id` se toma de un evento o de un catálogo ya validado (`pagos.service.ts`) y la billetera ignora los valores que no son UUID válidos (`isUuid`). No se agrega índice porque ninguna consulta filtra por `referencia_id`; las búsquedas se hacen por `pagos.id`, `usuario_id` y `evento_id`, que sí están indexados.
+- **Decisión 2: el token del QR-login viaja en la URL de aprobación.** Ese link es el contenido que escanea el celular, igual que el token de entrada del ADR-004. Las protecciones son: vence a los 2 minutos (`TTL_MINUTES`), la sesión se aprueba una sola vez (`status = 'pending'` en una consulta atómica), la aprobación exige el JWT del aprobador por cookie o Bearer, y el JWT de la sesión nunca va en la URL: la PC lo recibe por cookie httpOnly. El estado y la imagen del QR se consultan con el header `x-qr-login-token`, fuera de la URL.
+- **Alternativas consideradas:** agregar un índice sobre `referencia_id` (descartado: sin consultas que lo usen, solo costo de escritura); mover el token a un fragmento `#` del link (descartado: el QR se genera con el link completo y el aprobador ya usa el token como query).
+- **Consecuencia:** cualquier cambio en el uso de `referencia_id` en un filtro o JOIN debe volver a evaluar este ADR y agregar índice o FK según corresponda.

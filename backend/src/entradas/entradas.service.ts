@@ -114,18 +114,11 @@ export class EntradasService {
     if (!evento) {
       throw new NotFoundException('Evento no encontrado');
     }
-    const puedeValidar =
-      typeof user.puedeValidarEntradas === 'function'
-        ? user.puedeValidarEntradas(evento.organizador_id)
-        : canManageEvent(user, evento.organizador_id) || user.rol === 'staff';
+    const puedeValidar = user.puedeValidarEntradas(evento.organizador_id);
     if (!puedeValidar) {
       throw new ForbiddenException('No autorizado');
     }
-    const estaCancelado =
-      typeof evento.estaCancelado === 'function'
-        ? evento.estaCancelado()
-        : evento.estado === 'cancelado';
-    if (estaCancelado) {
+    if (evento.estaCancelado()) {
       throw new ConflictException('El evento esta cancelado');
     }
     const { entrada: actualizada } = await this.entradasRepository.marcarUsada(

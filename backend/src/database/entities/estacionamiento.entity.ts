@@ -75,4 +75,42 @@ export class EstacionamientoEntity {
   getPrecioNumerico(): number {
     return Number(this.precio) || 0;
   }
+
+  estaCerrado(): boolean {
+    return this.estado === 'cerrado';
+  }
+
+  /**
+   * Registra un vehiculo que entra. Devuelve la nueva ocupacion o null si no
+   * hay lugar (cerrado, lleno o sin cupo libre).
+   */
+  registrarIngreso(): OcupacionEstacionamiento | null {
+    if (this.estaCerrado() || this.estado === 'lleno') return null;
+    if (this.lugaresDisponibles() <= 0) return null;
+    return this.ocupacionCon(Number(this.ocupados) + 1);
+  }
+
+  /**
+   * Registra un vehiculo que sale. Devuelve la nueva ocupacion o null si no
+   * hay vehiculos registrados.
+   */
+  registrarEgreso(): OcupacionEstacionamiento | null {
+    if (Number(this.ocupados) <= 0) return null;
+    return this.ocupacionCon(Number(this.ocupados) - 1);
+  }
+
+  private ocupacionCon(ocupados: number): OcupacionEstacionamiento {
+    const capacidad = Number(this.capacidad);
+    return {
+      ocupados,
+      estado: ocupados >= capacidad ? 'lleno' : 'disponible',
+      libres: Math.max(capacidad - ocupados, 0),
+    };
+  }
 }
+
+export type OcupacionEstacionamiento = {
+  ocupados: number;
+  estado: EstacionamientoEstado;
+  libres: number;
+};

@@ -156,7 +156,7 @@ let CateringService = class CateringService {
         if (!(0, roles_helper_1.canManageEvent)(user, evento.organizador_id) && user.rol !== 'staff') {
             throw new common_1.ForbiddenException('No autorizado');
         }
-        if (evento.estado === 'cancelado') {
+        if (evento.estaCancelado()) {
             throw new common_1.ConflictException('El evento esta cancelado');
         }
         if (evento.estado !== 'publicado') {

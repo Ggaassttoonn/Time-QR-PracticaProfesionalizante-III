@@ -98,4 +98,45 @@ describe('Entidades de dominio (POO y relaciones)', () => {
     expect(est.lugaresDisponibles()).toBe(0);
     expect(est.estaDisponible()).toBe(false);
   });
+
+  it('Estacionamiento registra ingresos y egresos con su ocupacion', () => {
+    const est = Estacionamiento.fromRow({
+      capacidad: 2,
+      ocupados: 1,
+      estado: 'disponible',
+    });
+
+    expect(est.registrarIngreso()).toEqual({
+      ocupados: 2,
+      estado: 'lleno',
+      libres: 0,
+    });
+    expect(est.registrarEgreso()).toEqual({
+      ocupados: 0,
+      estado: 'disponible',
+      libres: 2,
+    });
+  });
+
+  it('Estacionamiento rechaza ingreso si esta cerrado o lleno, y egreso si esta vacio', () => {
+    const cerrado = Estacionamiento.fromRow({
+      capacidad: 5,
+      ocupados: 0,
+      estado: 'cerrado',
+    });
+    const lleno = Estacionamiento.fromRow({
+      capacidad: 2,
+      ocupados: 2,
+      estado: 'lleno',
+    });
+    const vacio = Estacionamiento.fromRow({
+      capacidad: 5,
+      ocupados: 0,
+      estado: 'disponible',
+    });
+
+    expect(cerrado.registrarIngreso()).toBeNull();
+    expect(lleno.registrarIngreso()).toBeNull();
+    expect(vacio.registrarEgreso()).toBeNull();
+  });
 });

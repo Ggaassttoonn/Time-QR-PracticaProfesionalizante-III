@@ -17,4 +17,13 @@ export declare class EstacionamientoEntity {
     lugaresDisponibles(): number;
     estaDisponible(): boolean;
     getPrecioNumerico(): number;
+    estaCerrado(): boolean;
+    registrarIngreso(): OcupacionEstacionamiento | null;
+    registrarEgreso(): OcupacionEstacionamiento | null;
+    private ocupacionCon;
 }
+export type OcupacionEstacionamiento = {
+    ocupados: number;
+    estado: EstacionamientoEstado;
+    libres: number;
+};

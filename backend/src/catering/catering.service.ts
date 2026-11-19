@@ -167,7 +167,7 @@ export class CateringService {
     if (!canManageEvent(user, evento.organizador_id) && user.rol !== 'staff') {
       throw new ForbiddenException('No autorizado');
     }
-    if (evento.estado === 'cancelado') {
+    if (evento.estaCancelado()) {
       throw new ConflictException('El evento esta cancelado');
     }
     if (evento.estado !== 'publicado') {

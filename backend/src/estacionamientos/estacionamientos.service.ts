@@ -201,47 +201,40 @@ export class EstacionamientosService {
       throw new ForbiddenException('No autorizado');
     }
     const estacionamiento = await this.getById(id);
-    if (estacionamiento.estado === 'cerrado') {
+    if (estacionamiento.estaCerrado()) {
       throw new ConflictException('El estacionamiento esta cerrado');
     }
 
-    const capacidad = Number(estacionamiento.capacidad);
-    const ocupados = Number(estacionamiento.ocupados);
-
     if (accion === 'ingreso') {
-      if (estacionamiento.estado === 'lleno' || ocupados >= capacidad) {
+      const ocupacion = estacionamiento.registrarIngreso();
+      if (!ocupacion) {
         throw new ConflictException(
           'El estacionamiento no tiene lugares disponibles',
         );
       }
-      const nuevosOcupados = ocupados + 1;
-      const nuevoEstado: EstacionamientoEstado =
-        nuevosOcupados >= capacidad ? 'lleno' : 'disponible';
       const actualizado = await this.estacionamientosRepository.update(id, {
-        ocupados: nuevosOcupados,
-        estado: nuevoEstado,
+        ocupados: ocupacion.ocupados,
+        estado: ocupacion.estado,
       });
       return {
         estacionamiento: actualizado,
         accion: 'ingreso' as const,
-        libres: Math.max(capacidad - nuevosOcupados, 0),
+        libres: ocupacion.libres,
       };
     }
 
-    if (ocupados <= 0) {
+    const ocupacion = estacionamiento.registrarEgreso();
+    if (!ocupacion) {
       throw new ConflictException('No hay vehiculos registrados para egreso');
     }
-    const nuevosOcupados = ocupados - 1;
-    const nuevoEstado: EstacionamientoEstado =
-      nuevosOcupados >= capacidad ? 'lleno' : 'disponible';
     const actualizado = await this.estacionamientosRepository.update(id, {
-      ocupados: nuevosOcupados,
-      estado: nuevoEstado,
+      ocupados: ocupacion.ocupados,
+      estado: ocupacion.estado,
     });
     return {
       estacionamiento: actualizado,
       accion: 'egreso' as const,
-      libres: Math.max(capacidad - nuevosOcupados, 0),
+      libres: ocupacion.libres,
     };
   }
 }

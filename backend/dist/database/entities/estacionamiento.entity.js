@@ -38,6 +38,29 @@ let EstacionamientoEntity = EstacionamientoEntity_1 = class EstacionamientoEntit
     getPrecioNumerico() {
         return Number(this.precio) || 0;
     }
+    estaCerrado() {
+        return this.estado === 'cerrado';
+    }
+    registrarIngreso() {
+        if (this.estaCerrado() || this.estado === 'lleno')
+            return null;
+        if (this.lugaresDisponibles() <= 0)
+            return null;
+        return this.ocupacionCon(Number(this.ocupados) + 1);
+    }
+    registrarEgreso() {
+        if (Number(this.ocupados) <= 0)
+            return null;
+        return this.ocupacionCon(Number(this.ocupados) - 1);
+    }
+    ocupacionCon(ocupados) {
+        const capacidad = Number(this.capacidad);
+        return {
+            ocupados,
+            estado: ocupados >= capacidad ? 'lleno' : 'disponible',
+            libres: Math.max(capacidad - ocupados, 0),
+        };
+    }
 };
 exports.EstacionamientoEntity = EstacionamientoEntity;
 __decorate([
