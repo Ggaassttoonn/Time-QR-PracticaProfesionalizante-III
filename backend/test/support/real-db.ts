@@ -204,3 +204,47 @@ export async function tabla(
   const { rows } = await pool.query<Row>(`SELECT * FROM ${nombre}`);
   return rows;
 }
+
+export async function crearEntrada(
+  pool: Pool,
+  params: {
+    evento_id: string;
+    titular_id: string;
+    status?: string;
+  },
+): Promise<Row> {
+  const { rows } = await pool.query<Row>(
+    `INSERT INTO entradas (token, evento_id, titular_id, status, expires_at)
+     VALUES (gen_random_uuid(), $1, $2, COALESCE($3::entrada_status, 'valida'::entrada_status), NOW() + interval '1 day')
+     RETURNING *`,
+    [params.evento_id, params.titular_id, params.status ?? null],
+  );
+  return rows[0];
+}
+
+export async function crearPago(
+  pool: Pool,
+  params: {
+    usuario_id: string;
+    concepto: 'evento' | 'catering' | 'estacionamiento';
+    monto: number;
+    referencia_id?: string | null;
+    evento_id?: string | null;
+    entrada_id?: string | null;
+  },
+): Promise<Row> {
+  const { rows } = await pool.query<Row>(
+    `INSERT INTO pagos (usuario_id, concepto, monto, referencia_id, evento_id, entrada_id, estado)
+     VALUES ($1, $2, $3, $4, $5, $6, 'aprobado')
+     RETURNING *`,
+    [
+      params.usuario_id,
+      params.concepto,
+      params.monto,
+      params.referencia_id ?? null,
+      params.evento_id ?? null,
+      params.entrada_id ?? null,
+    ],
+  );
+  return rows[0];
+}
