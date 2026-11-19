@@ -1,4 +1,8 @@
-import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { Pool, PoolClient, QueryResult, QueryResultRow, types } from 'pg';
+
+// NUMERIC (precios, montos) llega como string desde PostgreSQL; se convierte a
+// number para que la API devuelva importes como numeros en JSON.
+types.setTypeParser(1700, (value: string) => parseFloat(value));
 
 export function resolveDatabaseUrl(raw: string): string {
   // Si esta corriendo dentro de un contenedor Docker donde 'localhost:5433' fallaria,

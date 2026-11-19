@@ -1,6 +1,14 @@
 import request from 'supertest';
 import { Catering, Evento, Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import { Pool } from 'pg';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  crearEvento,
+  crearCatering,
+  tabla,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -11,7 +19,7 @@ import {
 
 describe('Catering (e2e)', () => {
   let contexto: TestApp;
-  let pool: FakePool;
+  let pool: Pool;
   let admin: Usuario;
   let organizer: Usuario;
   let otroOrganizer: Usuario;
@@ -24,85 +32,85 @@ describe('Catering (e2e)', () => {
   let itemInactivo: Catering;
 
   beforeAll(async () => {
-    pool = new FakePool();
+    pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org2@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       rol: 'participant',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'staff@example.com',
       password: 'clave-segura-123',
       rol: 'staff',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    organizer = usuarioDe(pool, 'org@example.com');
-    otroOrganizer = usuarioDe(pool, 'org2@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
-    staff = usuarioDe(pool, 'staff@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    organizer = await usuarioDe(pool, 'org@example.com');
+    otroOrganizer = await usuarioDe(pool, 'org2@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
+    staff = await usuarioDe(pool, 'staff@example.com');
 
-    eventoPublicado = await pool.crearEvento({
+    eventoPublicado = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Show con catering',
       estado: 'publicado',
       tiene_catering: true,
     });
-    eventoBorrador = await pool.crearEvento({
+    eventoBorrador = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Borrador con catering',
       estado: 'borrador',
       tiene_catering: true,
     });
-    eventoAjeno = await pool.crearEvento({
+    eventoAjeno = await crearEvento(pool, {
       organizador_id: otroOrganizer.id,
       nombre: 'Evento ajeno publicado',
       estado: 'publicado',
       tiene_catering: true,
     });
 
-    itemPublicado = (await pool.crearCatering({
+    itemPublicado = (await crearCatering(pool, {
       evento_id: eventoPublicado.id,
       categoria: 'Platos',
       nombre: 'Milanesas con pure',
       precio: 4500,
     })) as unknown as Catering;
-    itemInactivo = (await pool.crearCatering({
+    itemInactivo = (await crearCatering(pool, {
       evento_id: eventoPublicado.id,
       categoria: 'Postres',
       nombre: 'Flan casero',
       precio: 2200,
       activo: false,
     })) as unknown as Catering;
-    await pool.crearCatering({
+    await crearCatering(pool, {
       evento_id: eventoBorrador.id,
       nombre: 'Empanadas de carne',
       precio: 3500,
     });
-    await pool.crearCatering({
+    await crearCatering(pool, {
       evento_id: eventoAjeno.id,
       nombre: 'Cerveza artesanal',
       precio: 6000,
     });
     // Item inactivo de un evento ajeno: solo el admin debe verlo en el catalogo.
-    await pool.crearCatering({
+    await crearCatering(pool, {
       evento_id: eventoAjeno.id,
       nombre: 'Barra premium',
       precio: 12000,
@@ -112,6 +120,7 @@ describe('Catering (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   const cookieDe = (usuario: Usuario) => authCookie(tokenPara(usuario));
@@ -445,7 +454,9 @@ describe('Catering (e2e)', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ id });
-      expect(pool.catering.find((c) => c.id === id)).toBeUndefined();
+      expect(
+        (await tabla(pool, 'catering')).find((c) => c.id === id),
+      ).toBeUndefined();
     });
 
     it('un organizador ajeno no borra', async () => {
@@ -455,7 +466,7 @@ describe('Catering (e2e)', () => {
 
       expect(response.status).toBe(403);
       expect(
-        pool.catering.find((c) => c.id === itemPublicado.id),
+        (await tabla(pool, 'catering')).find((c) => c.id === itemPublicado.id),
       ).toBeDefined();
     });
 
@@ -477,18 +488,14 @@ describe('Catering (e2e)', () => {
     });
 
     it('da 404 si el item ya fue borrado', async () => {
-      const id = '22222222-2222-4222-8222-222222222222';
-      pool.catering.push({
-        id,
+      const creado = await crearCatering(pool, {
         evento_id: eventoPublicado.id,
         categoria: 'Platos',
         nombre: 'Temporal',
-        descripcion: null,
         precio: 1000,
         activo: true,
-        created_at: new Date(),
-        updated_at: new Date(),
       });
+      const id = creado.id as string;
 
       const response = await request(contexto.server)
         .delete(`/api/catering/${id}`)

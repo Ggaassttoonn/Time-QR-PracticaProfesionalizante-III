@@ -1,6 +1,10 @@
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -16,19 +20,20 @@ describe('QR-login (e2e)', () => {
   let participant: Usuario;
 
   beforeAll(async () => {
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       nombre: 'Participante',
     });
-    participant = usuarioDe(pool, 'part@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
   });
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   describe('POST /api/qr-login', () => {
@@ -308,10 +313,10 @@ describe('QR-login (e2e)', () => {
       const token = new URL(creada.body.approveUrl).searchParams.get(
         'token',
       ) as string;
-      const sesion = contexto.pool.sesiones_qr.find(
-        (s) => s.id === creada.body.id,
+      await contexto.pool.query(
+        'UPDATE sesiones_qr SET expires_at = $1 WHERE id = $2',
+        [new Date(Date.now() - 1000), creada.body.id],
       );
-      sesion!.expires_at = new Date(Date.now() - 1000);
 
       const response = await request(contexto.server)
         .get(`/api/qr-login/${creada.body.id}`)

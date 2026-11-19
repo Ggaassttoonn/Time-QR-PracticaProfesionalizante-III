@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersRepository = void 0;
 const common_1 = require("@nestjs/common");
 const pg_1 = require("pg");
+const uuid_helper_1 = require("../common/helpers/uuid.helper");
 let UsersRepository = class UsersRepository {
     pool;
     constructor(pool) {
@@ -33,6 +34,8 @@ let UsersRepository = class UsersRepository {
         return rows[0] ?? null;
     }
     async findById(id) {
+        if (!(0, uuid_helper_1.isUuid)(id))
+            return null;
         const rows = await this.query('SELECT * FROM usuarios WHERE id = $1 AND activo = true', [id]);
         return rows[0] ?? null;
     }

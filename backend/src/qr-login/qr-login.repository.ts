@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Pool, QueryResultRow } from 'pg';
 import { SesionQr } from '../common/domain.types';
+import { isUuid } from '../common/helpers/uuid.helper';
 
 const TTL_MINUTES = 2;
 
@@ -51,6 +52,8 @@ export class QrLoginRepository {
     token: string,
     usuario_id: string,
   ): Promise<SesionQr | null> {
+    // El token es UUID: uno con otro formato no puede coincidir (evita un error de tipo en PostgreSQL).
+    if (!isUuid(token)) return null;
     const rows = await this.query<SesionQr>(
       `UPDATE sesiones_qr
        SET status = 'approved', usuario_id = $1
@@ -67,6 +70,7 @@ export class QrLoginRepository {
    * obtiene null.
    */
   async consumeApproved(id: string, token: string): Promise<SesionQr | null> {
+    if (!isUuid(token)) return null;
     const rows = await this.query<SesionQr>(
       `UPDATE sesiones_qr
        SET status = 'expired'

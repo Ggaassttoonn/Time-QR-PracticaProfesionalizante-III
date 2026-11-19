@@ -1,6 +1,13 @@
 import request from 'supertest';
 import { Evento, Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  crearEvento,
+  crearCatering,
+  crearEstacionamiento,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -19,36 +26,36 @@ describe('Logica de QR en Backend (e2e)', () => {
   let eventoPublicado: Evento;
 
   beforeAll(async () => {
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'staff@example.com',
       password: 'clave-segura-123',
       rol: 'staff',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       rol: 'participant',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    organizer = usuarioDe(pool, 'org@example.com');
-    staff = usuarioDe(pool, 'staff@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    organizer = await usuarioDe(pool, 'org@example.com');
+    staff = await usuarioDe(pool, 'staff@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
 
-    eventoPublicado = await pool.crearEvento({
+    eventoPublicado = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Festival Time QR',
       aforo: 20,
@@ -58,6 +65,7 @@ describe('Logica de QR en Backend (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   const cookieDe = (usuario: Usuario) => authCookie(tokenPara(usuario));
@@ -160,7 +168,7 @@ describe('Logica de QR en Backend (e2e)', () => {
     let playaId: string;
 
     beforeAll(async () => {
-      const playa = await contexto.pool.crearEstacionamiento({
+      const playa = await crearEstacionamiento(contexto.pool, {
         nombre: 'Playa Central',
         lugar: 'Acceso 1',
         capacidad: 2,
@@ -222,7 +230,7 @@ describe('Logica de QR en Backend (e2e)', () => {
     let cateringId: string;
 
     beforeAll(async () => {
-      const item = await contexto.pool.crearCatering({
+      const item = await crearCatering(contexto.pool, {
         evento_id: eventoPublicado.id,
         categoria: 'Bebidas',
         nombre: 'Combo Hidratacion',

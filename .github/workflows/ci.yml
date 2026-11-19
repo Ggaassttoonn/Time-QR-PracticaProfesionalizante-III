@@ -8,8 +8,24 @@ on:
 
 jobs:
   backend:
-    name: Backend (Jest + Build)
+    name: Backend (Jest + e2e PostgreSQL + Lint + Build)
     runs-on: ubuntu-latest
+
+    # Base de pruebas real para los e2e (ver docs/pruebas.md). Solo se usa en el runner.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: verify
+          POSTGRES_DB: timeqr_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout repository
@@ -30,7 +46,14 @@ jobs:
       - name: Run unit tests (Jest)
         run: npm test -w backend
 
-      - name: Run e2e tests (Jest + supertest + FakePool)
+      - name: Lint backend (ESLint + Prettier)
+        run: |
+          npm run lint:check -w backend
+          npm run format:check -w backend
+
+      - name: Run e2e tests (Jest + supertest + PostgreSQL real)
+        env:
+          E2E_DATABASE_URL: postgres://postgres:verify@localhost:5432/timeqr_test
         run: npm run test:e2e -w backend
 
       - name: Build backend

@@ -1,6 +1,12 @@
 import request from 'supertest';
 import { Evento, Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  crearEvento,
+  tabla,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -20,48 +26,48 @@ describe('Entradas (e2e)', () => {
   let eventoBorrador: Evento;
 
   beforeAll(async () => {
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org2@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       rol: 'participant',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'staff@example.com',
       password: 'clave-segura-123',
       rol: 'staff',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    organizer = usuarioDe(pool, 'org@example.com');
-    otroOrganizer = usuarioDe(pool, 'org2@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
-    staff = usuarioDe(pool, 'staff@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    organizer = await usuarioDe(pool, 'org@example.com');
+    otroOrganizer = await usuarioDe(pool, 'org2@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
+    staff = await usuarioDe(pool, 'staff@example.com');
 
-    eventoPublicado = await pool.crearEvento({
+    eventoPublicado = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Evento con aforo',
       aforo: 10,
       estado: 'publicado',
     });
-    eventoBorrador = await pool.crearEvento({
+    eventoBorrador = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Evento sin publicar',
       aforo: 5,
@@ -71,6 +77,7 @@ describe('Entradas (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   const cookieDe = (usuario: Usuario) => authCookie(tokenPara(usuario));
@@ -100,7 +107,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('permite al staff emitir una entrada gratuita', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Evento gratuito para staff',
         aforo: 10,
@@ -131,7 +138,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('devuelve 409 cuando se alcanza el aforo', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 1,
         estado: 'publicado',
@@ -163,7 +170,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('no supera el aforo aunque se reintente con el mismo titular', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 1,
         estado: 'publicado',
@@ -224,7 +231,7 @@ describe('Entradas (e2e)', () => {
 
   describe('POST /api/entrada/:token/usar', () => {
     async function emitirEntrada(): Promise<string> {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -272,7 +279,7 @@ describe('Entradas (e2e)', () => {
         .set('Cookie', cookieDe(staff))
         .expect(200);
 
-      const accesos = contexto.pool.accesos.filter(
+      const accesos = (await tabla(contexto.pool, 'accesos')).filter(
         (a) => a.resultado === 'aceptada',
       );
       expect(accesos.length).toBeGreaterThanOrEqual(1);
@@ -300,7 +307,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('devuelve 409 si el evento esta cancelado', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -309,7 +316,10 @@ describe('Entradas (e2e)', () => {
         .post(`/api/eventos/${evento.id}/entradas`)
         .set('Cookie', cookieDe(participant))
         .expect(201);
-      evento.estado = 'cancelado';
+      await contexto.pool.query(
+        "UPDATE eventos SET estado = 'cancelado' WHERE id = $1",
+        [evento.id],
+      );
 
       const response = await request(contexto.server)
         .post(`/api/entrada/${creada.body.entrada.token}/usar`)
@@ -344,7 +354,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('expira la entrada si la fecha de vencimiento ya paso', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -354,10 +364,10 @@ describe('Entradas (e2e)', () => {
         .set('Cookie', cookieDe(participant))
         .expect(201);
       const entrada = creada.body.entrada;
-      const guardada = contexto.pool.entradas.find(
-        (e) => e.token === entrada.token,
+      await contexto.pool.query(
+        'UPDATE entradas SET expires_at = $1 WHERE token = $2',
+        [new Date(Date.now() - 60 * 1000), entrada.token],
       );
-      guardada!.expires_at = new Date(Date.now() - 60 * 1000);
 
       const response = await request(contexto.server)
         .post(`/api/entrada/${entrada.token}/usar`)
@@ -370,7 +380,7 @@ describe('Entradas (e2e)', () => {
 
   describe('POST /api/entrada/:token/expirar', () => {
     async function emitirEntrada(): Promise<string> {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -435,7 +445,9 @@ describe('Entradas (e2e)', () => {
         .expect(409);
 
       expect(response.body.error).toBe('La entrada ya fue usada');
-      const guardada = contexto.pool.entradas.find((e) => e.token === token);
+      const guardada = (await tabla(contexto.pool, 'entradas')).find(
+        (e) => e.token === token,
+      );
       expect(guardada!.status).toBe('usada');
     });
 
@@ -483,7 +495,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('el organizador lista con estadisticas al filtrar por su evento', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -514,9 +526,10 @@ describe('Entradas (e2e)', () => {
         .expect(200);
 
       expect(response.body.entradas.length).toBeGreaterThan(0);
+      const eventosDb = await tabla(contexto.pool, 'eventos');
       expect(
         response.body.entradas.every((e: { evento_id: string }) =>
-          contexto.pool.eventos.some(
+          eventosDb.some(
             (ev) => ev.id === e.evento_id && ev.organizador_id === organizer.id,
           ),
         ),
@@ -524,7 +537,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('filtra por status', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         aforo: 10,
         estado: 'publicado',
@@ -560,7 +573,7 @@ describe('Entradas (e2e)', () => {
     });
 
     it('devuelve 403 si el organizador filtra por un evento ajeno', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: admin.id,
         aforo: 10,
         estado: 'publicado',

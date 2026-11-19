@@ -1,5 +1,10 @@
 import request from 'supertest';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  tabla,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -13,11 +18,12 @@ describe('Auth (e2e)', () => {
   let contexto: TestApp;
 
   beforeAll(async () => {
-    contexto = await createTestApp(new FakePool());
+    contexto = await createTestApp(await crearBaseDePruebas());
   });
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   describe('POST /api/auth/register', () => {
@@ -52,7 +58,7 @@ describe('Auth (e2e)', () => {
     it('guarda la contrasena hasheada en la base', async () => {
       await request(contexto.server).post('/api/auth/register').send(valido);
 
-      const user = usuarioDe(contexto.pool, 'nuevo@example.com');
+      const user = await usuarioDe(contexto.pool, 'nuevo@example.com');
       expect(user.password_hash).not.toBe(valido.password);
       expect(user.password_hash).toMatch(/^\$2[aby]\$/);
     });
@@ -140,7 +146,7 @@ describe('Auth (e2e)', () => {
         .send({ ...valido, email: 'MAYUSCULAS@Example.COM' })
         .expect(201);
 
-      const user = contexto.pool.usuarios.find((u) =>
+      const user = (await tabla(contexto.pool, 'usuarios')).find((u) =>
         (u.email as string).startsWith('mayusculas@'),
       );
       expect(user).toBeDefined();
@@ -156,14 +162,14 @@ describe('Auth (e2e)', () => {
 
       expect(response.body.user.email).toBe('con-espacios@example.com');
       expect(
-        usuarioDe(contexto.pool, 'con-espacios@example.com'),
+        await usuarioDe(contexto.pool, 'con-espacios@example.com'),
       ).toBeDefined();
     });
   });
 
   describe('POST /api/auth/login', () => {
     beforeAll(async () => {
-      await contexto.pool.crearUsuario({
+      await crearUsuario(contexto.pool, {
         email: 'ana@example.com',
         password: 'clave-segura-123',
         nombre: 'Ana',
@@ -249,7 +255,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('devuelve el usuario publico con cookie valida', async () => {
-      const user = usuarioDe(contexto.pool, 'ana@example.com');
+      const user = await usuarioDe(contexto.pool, 'ana@example.com');
 
       const response = await request(contexto.server)
         .get('/api/auth/me')
@@ -266,7 +272,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('acepta el token en el header Authorization Bearer', async () => {
-      const user = usuarioDe(contexto.pool, 'ana@example.com');
+      const user = await usuarioDe(contexto.pool, 'ana@example.com');
 
       await request(contexto.server)
         .get('/api/auth/me')
@@ -298,7 +304,9 @@ describe('Auth (e2e)', () => {
         .post('/api/auth/logout')
         .set(
           'Cookie',
-          authCookie(tokenPara(usuarioDe(contexto.pool, 'ana@example.com'))),
+          authCookie(
+            tokenPara(await usuarioDe(contexto.pool, 'ana@example.com')),
+          ),
         )
         .expect(200);
 

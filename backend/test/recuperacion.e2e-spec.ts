@@ -1,7 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  tabla,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -16,16 +21,16 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
   let contexto: TestApp;
 
   beforeAll(async () => {
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'ana@example.com',
       password: 'clave-segura-123',
       nombre: 'Ana',
       rol: 'participant',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'bloqueo@example.com',
       password: 'clave-segura-123',
       nombre: 'Bloqueo',
@@ -35,6 +40,7 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   describe('POST /api/auth/forgot-password (RF-05)', () => {
@@ -44,22 +50,25 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
         .send({ email: 'ana@example.com' })
         .expect(200, { ok: true });
 
-      const tokens = contexto.pool.tokens_recuperacion.filter(
-        (t) => t.usuario_id === usuarioDe(contexto.pool, 'ana@example.com').id,
+      const ana = await usuarioDe(contexto.pool, 'ana@example.com');
+      const tokens = (await tabla(contexto.pool, 'tokens_recuperacion')).filter(
+        (t) => t.usuario_id === ana.id,
       );
       expect(tokens).toHaveLength(1);
       expect(tokens[0].usado).toBe(false);
     });
 
     it('responde 200 { ok: true } aunque el email no exista (uniforme)', async () => {
-      const antes = contexto.pool.tokens_recuperacion.length;
+      const antes = (await tabla(contexto.pool, 'tokens_recuperacion')).length;
 
       await request(contexto.server)
         .post('/api/auth/forgot-password')
         .send({ email: 'nadie@example.com' })
         .expect(200, { ok: true });
 
-      expect(contexto.pool.tokens_recuperacion).toHaveLength(antes);
+      expect(await tabla(contexto.pool, 'tokens_recuperacion')).toHaveLength(
+        antes,
+      );
     });
 
     it('devuelve 400 con un email invalido', async () => {
@@ -74,8 +83,8 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
 
   describe('POST /api/auth/reset-password (RF-05)', () => {
     it('resetea la contrasena con un token valido y lo deja usado', async () => {
-      const user = usuarioDe(contexto.pool, 'ana@example.com');
-      const registro = contexto.pool.tokens_recuperacion.find(
+      const user = await usuarioDe(contexto.pool, 'ana@example.com');
+      const registro = (await tabla(contexto.pool, 'tokens_recuperacion')).find(
         (t) => t.usuario_id === user.id && t.usado === false,
       );
       expect(registro).toBeDefined();
@@ -85,7 +94,10 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
         .send({ token: registro!.token, password: 'nueva-clave-123' })
         .expect(200, { ok: true });
 
-      expect(registro!.usado).toBe(true);
+      const despues = (await tabla(contexto.pool, 'tokens_recuperacion')).find(
+        (t) => t.id === registro!.id,
+      );
+      expect(despues?.usado).toBe(true);
 
       // la nueva contrasena entra, la vieja ya no
       await request(contexto.server)
@@ -99,8 +111,8 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
     });
 
     it('rechaza reutilizar el mismo token (400)', async () => {
-      const user = usuarioDe(contexto.pool, 'ana@example.com');
-      const registro = contexto.pool.tokens_recuperacion.find(
+      const user = await usuarioDe(contexto.pool, 'ana@example.com');
+      const registro = (await tabla(contexto.pool, 'tokens_recuperacion')).find(
         (t) => t.usuario_id === user.id,
       );
 
@@ -164,7 +176,7 @@ describe('Recuperacion de contrasena + rate-limit + uploads (e2e)', () => {
     });
 
     it('sirve el archivo con un JWT valido', async () => {
-      const user = usuarioDe(contexto.pool, 'ana@example.com');
+      const user = await usuarioDe(contexto.pool, 'ana@example.com');
       const response = await request(contexto.server)
         .get(`/api/uploads/${archivo}`)
         .set('Cookie', authCookie(tokenPara(user)))

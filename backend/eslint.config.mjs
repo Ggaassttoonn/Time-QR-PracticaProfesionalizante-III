@@ -32,8 +32,7 @@ export default tseslint.config(
     },
   },
   {
-    // supertest tipa response.body como any y el FakePool debe cumplir el
-    // contrato de Pool (async), asi que las reglas de "unsafe" no aportan nada
+    // supertest tipa response.body como any, asi que las reglas de "unsafe" no aportan nada
     // en los tests.
     files: ['**/*.spec.ts', 'test/**/*.ts'],
     rules: {

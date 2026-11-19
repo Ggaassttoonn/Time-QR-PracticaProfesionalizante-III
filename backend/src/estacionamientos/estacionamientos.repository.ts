@@ -29,7 +29,7 @@ export class EstacionamientosRepository implements OnModuleInit {
         'ALTER TABLE estacionamientos ADD COLUMN IF NOT EXISTS zonas JSONB',
       );
     } catch {
-      // Ignorar en entornos de test (FakePool) o si la columna ya existe
+      // Ignorar si la columna ya existe
     }
   }
 

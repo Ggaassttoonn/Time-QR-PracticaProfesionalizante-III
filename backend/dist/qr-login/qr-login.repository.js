@@ -16,6 +16,7 @@ exports.QrLoginRepository = void 0;
 const common_1 = require("@nestjs/common");
 const pg_1 = require("pg");
 const domain_types_1 = require("../common/domain.types");
+const uuid_helper_1 = require("../common/helpers/uuid.helper");
 const TTL_MINUTES = 2;
 let QrLoginRepository = class QrLoginRepository {
     pool;
@@ -45,6 +46,8 @@ let QrLoginRepository = class QrLoginRepository {
         return domain_types_1.SesionQr.fromRow(session);
     }
     async approve(id, token, usuario_id) {
+        if (!(0, uuid_helper_1.isUuid)(token))
+            return null;
         const rows = await this.query(`UPDATE sesiones_qr
        SET status = 'approved', usuario_id = $1
        WHERE id = $2 AND token = $3 AND status = 'pending' AND expires_at > NOW()
@@ -52,6 +55,8 @@ let QrLoginRepository = class QrLoginRepository {
         return rows[0] ?? null;
     }
     async consumeApproved(id, token) {
+        if (!(0, uuid_helper_1.isUuid)(token))
+            return null;
         const rows = await this.query(`UPDATE sesiones_qr
        SET status = 'expired'
        WHERE id = $1 AND token = $2 AND status = 'approved'

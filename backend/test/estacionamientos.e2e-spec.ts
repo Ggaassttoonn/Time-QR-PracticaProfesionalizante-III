@@ -1,6 +1,14 @@
 import request from 'supertest';
 import { Estacionamiento, Evento, Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import { Pool } from 'pg';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  crearEvento,
+  crearEstacionamiento,
+  tabla,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -11,7 +19,7 @@ import {
 
 describe('Estacionamientos (e2e)', () => {
   let contexto: TestApp;
-  let pool: FakePool;
+  let pool: Pool;
   let admin: Usuario;
   let organizer: Usuario;
   let participant: Usuario;
@@ -22,37 +30,37 @@ describe('Estacionamientos (e2e)', () => {
   let subsuelo: Estacionamiento;
 
   beforeAll(async () => {
-    pool = new FakePool();
+    pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       rol: 'participant',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'staff@example.com',
       password: 'clave-segura-123',
       rol: 'staff',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    organizer = usuarioDe(pool, 'org@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
-    staff = usuarioDe(pool, 'staff@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    organizer = await usuarioDe(pool, 'org@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
+    staff = await usuarioDe(pool, 'staff@example.com');
 
     // El alta de playas exige anclarlas a un evento con estacionamiento.
-    eventoConEstacionamiento = await pool.crearEvento({
+    eventoConEstacionamiento = await crearEvento(pool, {
       organizador_id: organizer.id,
       nombre: 'Evento con estacionamiento',
       aforo: 100,
@@ -60,7 +68,7 @@ describe('Estacionamientos (e2e)', () => {
       tiene_estacionamiento: true,
     });
 
-    playaNorte = (await pool.crearEstacionamiento({
+    playaNorte = (await crearEstacionamiento(pool, {
       nombre: 'Playa Norte',
       lugar: 'Av. Principal 123',
       capacidad: 120,
@@ -68,7 +76,7 @@ describe('Estacionamientos (e2e)', () => {
       precio: 2500,
       estado: 'disponible',
     })) as unknown as Estacionamiento;
-    playaSur = (await pool.crearEstacionamiento({
+    playaSur = (await crearEstacionamiento(pool, {
       nombre: 'Playa Sur VIP',
       lugar: 'Calle Secundaria 456',
       capacidad: 60,
@@ -76,7 +84,7 @@ describe('Estacionamientos (e2e)', () => {
       precio: 4000,
       estado: 'lleno',
     })) as unknown as Estacionamiento;
-    subsuelo = (await pool.crearEstacionamiento({
+    subsuelo = (await crearEstacionamiento(pool, {
       nombre: 'Subsuelo Cubierto',
       lugar: 'Mismo predio Nivel -1',
       capacidad: 80,
@@ -88,6 +96,7 @@ describe('Estacionamientos (e2e)', () => {
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   const cookieDe = (usuario: Usuario) => authCookie(tokenPara(usuario));
@@ -443,7 +452,9 @@ describe('Estacionamientos (e2e)', () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ id });
-      expect(pool.estacionamientos.find((e) => e.id === id)).toBeUndefined();
+      expect(
+        (await tabla(pool, 'estacionamientos')).find((e) => e.id === id),
+      ).toBeUndefined();
     });
 
     it('un participant no borra', async () => {
@@ -453,7 +464,9 @@ describe('Estacionamientos (e2e)', () => {
 
       expect(response.status).toBe(403);
       expect(
-        pool.estacionamientos.find((e) => e.id === playaNorte.id),
+        (await tabla(pool, 'estacionamientos')).find(
+          (e) => e.id === playaNorte.id,
+        ),
       ).toBeDefined();
     });
 

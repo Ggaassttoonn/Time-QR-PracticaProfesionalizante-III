@@ -1,6 +1,10 @@
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -15,34 +19,35 @@ describe('Usuarios (e2e)', () => {
   let participant: Usuario;
 
   beforeAll(async () => {
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       nombre: 'Administrador',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       nombre: 'Organizadora',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       nombre: 'Participante',
       rol: 'participant',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
   });
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   const cookieDe = (usuario: Usuario) => authCookie(tokenPara(usuario));
@@ -60,7 +65,10 @@ describe('Usuarios (e2e)', () => {
 
       await request(contexto.server)
         .get('/api/usuarios')
-        .set('Cookie', cookieDe(usuarioDe(contexto.pool, 'org@example.com')))
+        .set(
+          'Cookie',
+          cookieDe(await usuarioDe(contexto.pool, 'org@example.com')),
+        )
         .expect(403);
     });
 

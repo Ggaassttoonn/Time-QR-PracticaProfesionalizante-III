@@ -19,9 +19,8 @@ export class DatabaseModule implements OnModuleInit {
 
   /**
    * Registra el pool de PostgreSQL y, salvo que `DATABASE_ORM=false`, la capa
-   * TypeORM. Las pruebas e2e desactivan TypeORM para seguir usando el
-   * `FakePool` en memoria y no depender de una base real (ni de la de
-   * produccion).
+   * TypeORM. Las pruebas e2e desactivan TypeORM y usan su propio pool contra
+   * una base de pruebas local (E2E_DATABASE_URL).
    */
   static register(): DynamicModule {
     const useOrm = process.env.DATABASE_ORM !== 'false';
@@ -58,7 +57,7 @@ export class DatabaseModule implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
-    // En tests el pool es el FakePool: no hay migraciones que aplicar.
+    // En tests las migraciones las aplica la propia prueba (real-db.ts).
     if (process.env.DATABASE_ORM === 'false') {
       return;
     }

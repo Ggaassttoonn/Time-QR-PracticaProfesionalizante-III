@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Pool, QueryResultRow } from 'pg';
 import { Rol, Usuario } from '../common/domain.types';
+import { isUuid } from '../common/helpers/uuid.helper';
 
 @Injectable()
 export class UsersRepository {
@@ -31,6 +32,8 @@ export class UsersRepository {
   }
 
   async findById(id: string): Promise<Usuario | null> {
+    // id no UUID: no puede existir y PostgreSQL rechazaria el tipo.
+    if (!isUuid(id)) return null;
     const rows = await this.query<Usuario>(
       'SELECT * FROM usuarios WHERE id = $1 AND activo = true',
       [id],

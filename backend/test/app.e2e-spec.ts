@@ -1,16 +1,17 @@
 import request from 'supertest';
-import { FakePool } from './support/fake-pool';
+import { crearBaseDePruebas, cerrarBaseDePruebas } from './support/real-db';
 import { createTestApp, TestApp } from './support/test-app';
 
 describe('API (e2e)', () => {
   let contexto: TestApp;
 
   beforeAll(async () => {
-    contexto = await createTestApp(new FakePool());
+    contexto = await createTestApp(await crearBaseDePruebas());
   });
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
   });
 
   describe('GET /api/time', () => {

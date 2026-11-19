@@ -5,6 +5,7 @@ exports.createPool = createPool;
 exports.query = query;
 exports.transaction = transaction;
 const pg_1 = require("pg");
+pg_1.types.setTypeParser(1700, (value) => parseFloat(value));
 function resolveDatabaseUrl(raw) {
     if (/localhost:5433|127\.0\.0\.1:5433/.test(raw) &&
         process.env.NODE_ENV === 'production') {

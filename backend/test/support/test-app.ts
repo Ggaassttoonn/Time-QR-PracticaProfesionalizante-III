@@ -5,21 +5,22 @@ import * as jwt from 'jsonwebtoken';
 import { AppModule } from '../../src/app.module';
 import { setupApp } from '../../src/config/setup-app';
 import { Usuario } from '../../src/common/domain.types';
-import { FakePool } from './fake-pool';
+import { Pool } from 'pg';
+import { leerUsuario } from './real-db';
 
 export const JWT_SECRET_TEST = 'secreto-de-pruebas-time-qr';
 
 export type TestApp = {
   app: NestExpressApplication;
   server: App;
-  pool: FakePool;
+  pool: Pool;
 };
 
 /**
  * Levanta la aplicacion completa (mismos modulos, pipes, filtro y prefijo que
- * main.ts) reemplazando unicamente el pool de PostgreSQL por el FakePool.
+ * main.ts) con el pool de la base de pruebas (PostgreSQL real, ver real-db.ts).
  */
-export async function createTestApp(pool: FakePool): Promise<TestApp> {
+export async function createTestApp(pool: Pool): Promise<TestApp> {
   process.env.JWT_SECRET = JWT_SECRET_TEST;
   process.env.JWT_EXPIRES_IN = '60m';
   process.env.NODE_ENV = 'test';
@@ -64,10 +65,6 @@ export function extractCookie(
   return match ? match.split(';')[0] : undefined;
 }
 
-export function usuarioDe(pool: FakePool, email: string): Usuario {
-  const user = pool.usuarios.find((u) => u.email === email);
-  if (!user) {
-    throw new Error(`Usuario no encontrado en el FakePool: ${email}`);
-  }
-  return user as unknown as Usuario;
+export async function usuarioDe(pool: Pool, email: string): Promise<Usuario> {
+  return leerUsuario(pool, email);
 }

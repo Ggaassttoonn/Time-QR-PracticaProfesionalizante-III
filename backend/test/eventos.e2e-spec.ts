@@ -2,7 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
-import { FakePool } from './support/fake-pool';
+import {
+  crearBaseDePruebas,
+  cerrarBaseDePruebas,
+  crearUsuario,
+  crearEvento,
+} from './support/real-db';
 import {
   authCookie,
   createTestApp,
@@ -33,44 +38,45 @@ describe('Eventos (e2e)', () => {
 
   beforeAll(async () => {
     previos = archivosIniciales();
-    const pool = new FakePool();
+    const pool = await crearBaseDePruebas();
     contexto = await createTestApp(pool);
 
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'admin@example.com',
       password: 'clave-segura-123',
       rol: 'admin',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'org2@example.com',
       password: 'clave-segura-123',
       rol: 'organizer',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'part@example.com',
       password: 'clave-segura-123',
       rol: 'participant',
     });
-    await pool.crearUsuario({
+    await crearUsuario(pool, {
       email: 'staff@example.com',
       password: 'clave-segura-123',
       rol: 'staff',
     });
 
-    admin = usuarioDe(pool, 'admin@example.com');
-    organizer = usuarioDe(pool, 'org@example.com');
-    otroOrganizer = usuarioDe(pool, 'org2@example.com');
-    participant = usuarioDe(pool, 'part@example.com');
-    staff = usuarioDe(pool, 'staff@example.com');
+    admin = await usuarioDe(pool, 'admin@example.com');
+    organizer = await usuarioDe(pool, 'org@example.com');
+    otroOrganizer = await usuarioDe(pool, 'org2@example.com');
+    participant = await usuarioDe(pool, 'part@example.com');
+    staff = await usuarioDe(pool, 'staff@example.com');
   });
 
   afterAll(async () => {
     await contexto.app.close();
+    await cerrarBaseDePruebas(contexto.pool);
     // las pruebas de imagen escriben en backend/uploads: borrar solo los png
     // de portada que dejaron estas pruebas (mismo patron que genera el
     // endpoint), sin tocar archivos reales del proyecto ni los que escriben
@@ -230,17 +236,17 @@ describe('Eventos (e2e)', () => {
 
   describe('GET /api/eventos', () => {
     beforeAll(async () => {
-      await contexto.pool.crearEvento({
+      await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Evento publicado',
         estado: 'publicado',
       });
-      await contexto.pool.crearEvento({
+      await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Borrador propio',
         estado: 'borrador',
       });
-      await contexto.pool.crearEvento({
+      await crearEvento(contexto.pool, {
         organizador_id: otroOrganizer.id,
         nombre: 'Borrador ajeno',
         estado: 'borrador',
@@ -337,7 +343,7 @@ describe('Eventos (e2e)', () => {
 
   describe('GET /api/eventos/:id', () => {
     it('devuelve el evento publicado', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Evento consultable',
         estado: 'publicado',
@@ -361,7 +367,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 al participant si el evento es borrador', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Borrador privado',
         estado: 'borrador',
@@ -374,7 +380,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 a un organizador que no es el dueño del borrador', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Borrador de otro',
         estado: 'borrador',
@@ -391,7 +397,7 @@ describe('Eventos (e2e)', () => {
     let evento: { id: string };
 
     beforeEach(async () => {
-      evento = await contexto.pool.crearEvento({
+      evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         nombre: 'Evento editable',
         estado: 'publicado',
@@ -474,7 +480,7 @@ describe('Eventos (e2e)', () => {
 
   describe('POST /api/eventos/:id/publicar', () => {
     it('publica un borrador propio (200)', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'borrador',
       });
@@ -488,7 +494,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 al publicar un evento ya publicado', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'publicado',
       });
@@ -504,7 +510,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 al publicar un evento cancelado', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'cancelado',
       });
@@ -516,7 +522,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 al participant', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'borrador',
       });
@@ -537,7 +543,7 @@ describe('Eventos (e2e)', () => {
 
   describe('POST /api/eventos/:id/cancelar', () => {
     it('cancela un evento publicado (200)', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'publicado',
       });
@@ -551,7 +557,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 al cancelar un borrador', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'borrador',
       });
@@ -567,7 +573,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 a un organizador ajeno', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'publicado',
       });
@@ -579,7 +585,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 al staff (RNF-04: rol verificado en el guard)', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'publicado',
       });
@@ -593,7 +599,7 @@ describe('Eventos (e2e)', () => {
 
   describe('POST /api/eventos/:id/imagen', () => {
     it('devuelve 403 al participant', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -605,7 +611,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 si no se envia archivo', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -620,7 +626,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 con un tipo de archivo no permitido', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -634,7 +640,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('acepta una imagen PNG y guarda la URL', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -652,7 +658,7 @@ describe('Eventos (e2e)', () => {
 
   describe('DELETE /api/eventos/:id', () => {
     it('borra un evento sin entradas', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -668,7 +674,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 400 si el evento tiene entradas emitidas', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
         estado: 'publicado',
       });
@@ -688,7 +694,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 al participant', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
@@ -699,7 +705,7 @@ describe('Eventos (e2e)', () => {
     });
 
     it('devuelve 403 a un organizador ajeno', async () => {
-      const evento = await contexto.pool.crearEvento({
+      const evento = await crearEvento(contexto.pool, {
         organizador_id: organizer.id,
       });
 
