@@ -48,13 +48,19 @@ export default function Confetti({ active, count = 90, duration = 3400, onDone }
 
   useEffect(() => {
     if (!active) return
-    // oxlint-disable-next-line react/set-state-in-effect
-    setPieces(makePieces(count))
-    const t = setTimeout(() => {
-      setPieces([])
-      onDoneRef.current?.()
-    }, duration)
-    return () => clearTimeout(t)
+    // Las piezas se generan en un timer (asincrono): no hay render en cascada.
+    let t = null
+    const start = setTimeout(() => {
+      setPieces(makePieces(count))
+      t = setTimeout(() => {
+        setPieces([])
+        onDoneRef.current?.()
+      }, duration)
+    }, 0)
+    return () => {
+      clearTimeout(start)
+      clearTimeout(t)
+    }
   }, [active, count, duration])
 
   if (!active || pieces.length === 0) return null

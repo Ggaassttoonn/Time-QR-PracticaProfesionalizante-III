@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
 import { renderEntranceQr } from '../hooks/useEntradaQr'
@@ -35,34 +35,36 @@ export default function EntranceView({ token, theme, user, onNavigate }) {
     user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
   const canExpire = user?.rol === 'admin' || user?.rol === 'organizer'
 
-  const load = useCallback(async () => {
-    setStatus('loading')
-    setActionError('')
-    try {
-      const data = await fetchEntradaByToken(token)
-      setEntrada(data)
-      setStatus(data.status)
-      if (data.status === 'valida') setCelebrate(true)
-
-      const { url, qrDataUrl } = await renderEntranceQr(data.token || token)
-      setEntranceUrl(url)
-      setQr(qrDataUrl)
-    } catch (err) {
-      // 404 = entrada inexistente; 400 = token con formato invalido
-      // (ParseUUIDPipe del backend), que tambien es "entrada invalida".
-      if (err.status === 404 || err.status === 400) {
-        setEntrada(null)
-        setStatus('no-existe')
-        return
-      }
-      setStatus('error')
+  // Carga por token. App remonta este componente al cambiar el token (key),
+  // asi que el estado inicial 'loading' siempre corresponde.
+  useEffect(() => {
+    let alive = true
+    fetchEntradaByToken(token)
+      .then(async (data) => {
+        if (!alive) return
+        setEntrada(data)
+        setStatus(data.status)
+        if (data.status === 'valida') setCelebrate(true)
+        const { url, qrDataUrl } = await renderEntranceQr(data.token || token)
+        if (!alive) return
+        setEntranceUrl(url)
+        setQr(qrDataUrl)
+      })
+      .catch((err) => {
+        if (!alive) return
+        // 404 = entrada inexistente; 400 = token con formato invalido
+        // (ParseUUIDPipe del backend), que tambien es "entrada invalida".
+        if (err.status === 404 || err.status === 400) {
+          setEntrada(null)
+          setStatus('no-existe')
+          return
+        }
+        setStatus('error')
+      })
+    return () => {
+      alive = false
     }
   }, [token])
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    load()
-  }, [load])
 
   async function handleUsar() {
     setUsing(true)

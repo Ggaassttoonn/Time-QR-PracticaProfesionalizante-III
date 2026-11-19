@@ -116,9 +116,12 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
     setTimeout(() => setToastVisible(false), 3500);
   };
 
-  useEffect(() => {
+  // Al cerrar el modal se reinicia el estado. Se hace durante el render (patron
+  // recomendado por React) en lugar de en un efecto, para no renderizar en cascada.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) {
-      // oxlint-disable-next-line react/set-state-in-effect
       setBusy(false);
       setError("");
       setPayQr(null);
@@ -136,8 +139,11 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       setGuardar(true);
       setCuentaUrl(null);
       setCuentaBusy(false);
-      pagoAbiertoRef.current = null;
     }
+  }
+
+  useEffect(() => {
+    if (!open) pagoAbiertoRef.current = null;
   }, [open]);
 
   // Inicia (o reutiliza) el pago contra el backend, que crea la preferencia
@@ -236,6 +242,7 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
   useEffect(() => {
     if (!open || !cardForm || cardForm.modo !== "guardada") return;
     let field = null;
+    let fallbackTimer = null;
     try {
       const mp = new window.MercadoPago(cardForm.publicKey, { locale: "es-AR" });
       field = mp.fields.create("securityCode", { placeholder: "CVV" });
@@ -243,10 +250,13 @@ export default function CheckoutModal({ open, onClose, onBack, evento, item, onP
       mpGuardadaRef.current = mp;
     } catch (err) {
       console.error("[checkout] no se pudo montar el campo de codigo de seguridad:", err);
-      // oxlint-disable-next-line react/set-state-in-effect
-      setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev));
+      // Se aplica fuera del efecto (sin render en cascada) y se cancela si el efecto se limpia antes.
+      fallbackTimer = setTimeout(() => {
+        setCardForm((prev) => (prev ? { ...prev, modo: "nueva" } : prev));
+      }, 0);
     }
     return () => {
+      clearTimeout(fallbackTimer);
       mpGuardadaRef.current = null;
       try {
         field?.unmount?.();

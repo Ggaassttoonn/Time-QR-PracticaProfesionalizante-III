@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'
 import { approveQrLoginSession, login as loginBackend, saveSession } from '../api/client'
@@ -10,6 +10,10 @@ import './styles/god.css'
 export default function QrApproveView({ sessionId, qrToken, user, auth, theme, onNavigate }) {
   const [status, setStatus] = useState('idle') // 'idle' | 'approving' | 'approved' | 'error'
   const [errorMsg, setErrorMsg] = useState('')
+  // El token invalido se deriva al render (sin efecto): no hay nada que aprobar.
+  const tokenInvalido = !sessionId || !qrToken
+  const statusView = tokenInvalido ? 'error' : status
+  const errorView = tokenInvalido ? 'El enlace del QR no contiene un token válido.' : errorMsg
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginBusy, setLoginBusy] = useState(false)
@@ -36,13 +40,6 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
     }
   }, [sessionId, qrToken, user])
 
-  useEffect(() => {
-    if (!sessionId || !qrToken) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setStatus('error')
-      setErrorMsg('El enlace del QR no contiene un token válido.')
-    }
-  }, [sessionId, qrToken])
 
   async function handleLoginAndApprove(e) {
     e.preventDefault()
@@ -64,8 +61,8 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
     }
   }
 
-  const isApproved = status === 'approved'
-  const isError = status === 'error'
+  const isApproved = statusView === 'approved'
+  const isError = statusView === 'error'
   const dotColor = isApproved ? 'var(--ok)' : isError ? 'var(--danger)' : 'var(--accent)'
 
   return (
@@ -138,9 +135,9 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
                   <div style={{ color: 'var(--text-soft)', fontSize: 12 }}>{user.email} · {user.rol}</div>
                 </div>
 
-                {errorMsg && (
+                {errorView && (
                   <p className="form-error" role="alert" style={{ margin: 0, textAlign: 'center' }}>
-                    {errorMsg}
+                    {errorView}
                   </p>
                 )}
 
@@ -148,10 +145,10 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
                   type="button"
                   className="btn btn-primary"
                   onClick={() => handleApprove()}
-                  disabled={status === 'approving'}
+                  disabled={statusView === 'approving'}
                   style={{ width: '100%' }}
                 >
-                  {status === 'approving' ? 'Autorizando…' : 'Aprobar inicio de sesión'}
+                  {statusView === 'approving' ? 'Autorizando…' : 'Aprobar inicio de sesión'}
                 </button>
               </div>
             ) : (
@@ -177,19 +174,19 @@ export default function QrApproveView({ sessionId, qrToken, user, auth, theme, o
                   />
                 </label>
 
-                {errorMsg && (
+                {errorView && (
                   <p className="form-error" role="alert" style={{ margin: 0 }}>
-                    {errorMsg}
+                    {errorView}
                   </p>
                 )}
 
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={loginBusy || status === 'approving'}
+                  disabled={loginBusy || statusView === 'approving'}
                   style={{ width: '100%' }}
                 >
-                  {loginBusy || status === 'approving' ? 'Autorizando…' : 'Ingresar y aprobar QR'}
+                  {loginBusy || statusView === 'approving' ? 'Autorizando…' : 'Ingresar y aprobar QR'}
                 </button>
               </form>
             )}

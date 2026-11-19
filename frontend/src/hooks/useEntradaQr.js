@@ -38,10 +38,24 @@ export default function useEntradaQr() {
     }
   }, [])
 
+  // Carga inicial: la respuesta de la API llega en el callback, no en el cuerpo del efecto.
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    cargarEventos()
-  }, [cargarEventos])
+    let alive = true
+    listEventos()
+      .then(({ eventos: lista }) => {
+        if (!alive) return
+        const publicados = (lista ?? []).filter((ev) => ev.estado === 'publicado')
+        setEventos(publicados)
+        setSelectedEventoId((prev) => {
+          if (prev && publicados.some((ev) => ev.id === prev)) return prev
+          return publicados[0]?.id ?? ''
+        })
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   async function generar(eventoIdParam) {
     setBusy(true)

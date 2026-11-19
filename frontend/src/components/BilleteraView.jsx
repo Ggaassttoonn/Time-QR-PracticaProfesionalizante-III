@@ -694,11 +694,24 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
     }
   }, [])
 
+  // Carga inicial: la respuesta llega en los callbacks, no en el cuerpo del efecto.
   useEffect(() => {
     if (puedeEscanear) return
-    // oxlint-disable-next-line react/set-state-in-effect
-    load()
-  }, [load, puedeEscanear])
+    let alive = true
+    fetchBilletera()
+      .then((data) => {
+        if (alive) setWallet(data)
+      })
+      .catch((err) => {
+        if (alive) setError(err.message || 'No se pudo cargar Mis Tickets')
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [puedeEscanear])
 
   // Defensa ante overlays/modales previos que puedan dejar la pagina sin interaccion por teclado.
   useEffect(() => {

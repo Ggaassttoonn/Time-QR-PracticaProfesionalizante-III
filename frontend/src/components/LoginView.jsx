@@ -99,12 +99,13 @@ export default function LoginView({
     },
   })
 
-  useEffect(() => {
-    if (qr) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setCelebrate(true)
-    }
-  }, [qr])
+  // Celebra cuando aparece un QR nuevo. Se detecta durante el render (patron de React)
+  // para no disparar un render extra desde un efecto.
+  const [prevQr, setPrevQr] = useState(qr)
+  if (qr !== prevQr) {
+    setPrevQr(qr)
+    if (qr) setCelebrate(true)
+  }
 
   async function handleCopy(text) {
     if (!text) return

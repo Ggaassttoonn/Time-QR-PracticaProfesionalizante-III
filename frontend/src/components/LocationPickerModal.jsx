@@ -24,6 +24,18 @@ export default function LocationPickerModal({ open, initialQuery = '', onClose, 
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  // Al cerrar se reinicia la seleccion. Se hace durante el render (patron de React)
+  // en lugar de en un efecto, para no renderizar en cascada.
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (!open) {
+      setSelected(null)
+      setAddress('')
+      setReady(false)
+    }
+  }
+
   useEffect(() => {
     if (!open) {
       if (mapRef.current) {
@@ -31,10 +43,6 @@ export default function LocationPickerModal({ open, initialQuery = '', onClose, 
         mapRef.current = null
         markerRef.current = null
       }
-      // oxlint-disable-next-line react/set-state-in-effect
-      setSelected(null)
-      setAddress('')
-      setReady(false)
       return
     }
 

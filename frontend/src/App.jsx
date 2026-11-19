@@ -133,7 +133,7 @@ function App() {
 
   let view
   if (route.name === 'entrada') {
-    view = <EntranceView token={route.extra} theme={theme} user={auth.user} onNavigate={navigate} />
+    view = <EntranceView key={route.extra} token={route.extra} theme={theme} user={auth.user} onNavigate={navigate} />
   } else if (route.name === 'checkout-result') {
     view = <CheckoutResultView status={route.extra} onNavigate={navigate} />
   } else if (route.name === 'qr-login') {

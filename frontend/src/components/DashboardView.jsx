@@ -1012,8 +1012,9 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     if (!eventoId) return
     autoOpenedPreviewRef.current = true
     const match = allItems.find((item) => String(item.id) === eventoId)
-    // oxlint-disable-next-line react/set-state-in-effect
-    if (match) openPreview(match)
+    if (!match) return
+    // Se abre en un timer, despues del montaje: no hay render en cascada desde el efecto.
+    setTimeout(() => openPreview(match), 0)
   }, [eventos, allItems])
 
   useEffect(() => {
@@ -1700,12 +1701,20 @@ export default function DashboardView({ user, onLogout, theme, onNavigate }) {
     }
   }, [])
 
+  // Carga inicial: la respuesta se aplica en el callback asincrono del efecto.
   useEffect(() => {
-    // Carga inicial de datos desde la API: setState ocurre tras el await,
-    // por lo que no hay render en cascada sincronico.
-    // oxlint-disable-next-line react/set-state-in-effect
-    loadEventos()
-  }, [loadEventos])
+    let alive = true
+    listEventos()
+      .then((res) => {
+        if (alive) setEventos(res.eventos ?? [])
+      })
+      .catch(() => {
+        if (alive) setEventos([])
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const canEditEventos = user?.rol === 'admin' || user?.rol === 'organizer'
 

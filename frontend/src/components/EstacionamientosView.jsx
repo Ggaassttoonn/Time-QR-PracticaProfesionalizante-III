@@ -66,6 +66,53 @@ function normalizeZonas(list) {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
+// Consulta los datos de la pantalla sin tocar estado: cada fuente tolera su
+// propio error y deja el valor en blanco (el componente conserva el anterior).
+async function cargarDatosEstacionamientos({ eventoId, eventoIdVolver, user }) {
+  const datos = {}
+  try {
+    const targetEvId = eventoId || eventoIdVolver
+    const res = targetEvId ? await listEstacionamientosByEvento(targetEvId) : await listEstacionamientos()
+    const data = res?.estacionamientos ?? res
+    if (Array.isArray(data) && data.length > 0) {
+      datos.items = data
+      const real = data.find((it) => UUID_REGEX.test(String(it.id)))
+      if (real) {
+        datos.actual = real
+        datos.rentPrice = String(real.precio ?? '')
+        let rawZonas = real.zonas
+        if (typeof rawZonas === 'string') {
+          try { rawZonas = JSON.parse(rawZonas) } catch { rawZonas = null }
+        }
+        if (Array.isArray(rawZonas) && rawZonas.length > 0) datos.zonas = normalizeZonas(rawZonas)
+      }
+    }
+  } catch {
+    // mantiene el estado local
+  }
+  try {
+    const res = await listEventos()
+    const evs = res.eventos || []
+    datos.eventos =
+      user?.rol === 'organizer'
+        ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
+        : evs
+  } catch {
+    // mantiene el estado local
+  }
+  try {
+    const billeteraRes = await fetchBilletera()
+    if (billeteraRes) {
+      datos.eventosConTicket = Array.isArray(billeteraRes.eventosConTicket)
+        ? billeteraRes.eventosConTicket.map(String)
+        : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
+    }
+  } catch {
+    // mantiene el estado local
+  }
+  return datos
+}
+
 const formatFechaEvento = (fechaHora) => {
   const d = fechaHora ? new Date(fechaHora) : null
   if (!d || Number.isNaN(d.getTime())) return ''
@@ -101,8 +148,7 @@ function EstacionamientoQrModal({ item, eventoNombre, canValidate, onClose, onUp
 
   useEffect(() => {
     let alive = true
-    // oxlint-disable-next-line react/set-state-in-effect
-    setLoading(true)
+    // El modal se monta con key={item.id}: el estado inicial ya es loading.
 
     const fallback = async () => {
       const url = `${window.location.origin}/estacionamientos/${item.id}`
@@ -424,59 +470,27 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
 
   const canValidate = user?.rol === 'admin' || user?.rol === 'organizer' || user?.rol === 'staff'
 
-  const fetchFromBackend = useCallback(async () => {
-    try {
-      const targetEvId = eventoId || eventoIdVolver
-      const res = targetEvId
-        ? await listEstacionamientosByEvento(targetEvId)
-        : await listEstacionamientos()
-      const data = res?.estacionamientos ?? res
-      if (Array.isArray(data) && data.length > 0) {
-        setItems(data)
-        const real = data.find((it) => UUID_REGEX.test(String(it.id)))
-        if (real) {
-          setEstacionamientoActual(real)
-          setRentPriceInput(String(real.precio ?? ''))
-          let rawZonas = real.zonas
-          if (typeof rawZonas === 'string') {
-            try { rawZonas = JSON.parse(rawZonas) } catch { rawZonas = null }
-          }
-          if (Array.isArray(rawZonas) && rawZonas.length > 0) {
-            setZonas(normalizeZonas(rawZonas))
-          }
-        }
-      }
-    } catch {
-      // mantiene el estado local
+  // Carga inicial: la respuesta se aplica en el callback del efecto, no en su cuerpo.
+  const aplicarDatosEstacionamientos = useCallback((datos) => {
+    if (datos.items) setItems(datos.items)
+    if (datos.actual) {
+      setEstacionamientoActual(datos.actual)
+      setRentPriceInput(datos.rentPrice)
     }
-    try {
-      const res = await listEventos()
-      const evs = res.eventos || []
-      setEventos(
-        user?.rol === 'organizer'
-          ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
-          : evs,
-      )
-    } catch {
-      // mantiene el estado local
-    }
-    try {
-      const billeteraRes = await fetchBilletera()
-      if (billeteraRes) {
-        const ids = Array.isArray(billeteraRes.eventosConTicket)
-          ? billeteraRes.eventosConTicket.map(String)
-          : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
-        setEventosConTicket(ids)
-      }
-    } catch {
-      // mantiene el estado local
-    }
-  }, [eventoId, eventoIdVolver, user])
+    if (datos.zonas) setZonas(datos.zonas)
+    if (datos.eventos) setEventos(datos.eventos)
+    if (datos.eventosConTicket) setEventosConTicket(datos.eventosConTicket)
+  }, [])
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    fetchFromBackend()
-  }, [fetchFromBackend])
+    let alive = true
+    cargarDatosEstacionamientos({ eventoId, eventoIdVolver, user }).then((datos) => {
+      if (alive) aplicarDatosEstacionamientos(datos)
+    })
+    return () => {
+      alive = false
+    }
+  }, [eventoId, eventoIdVolver, user, aplicarDatosEstacionamientos])
 
   const eventoSeleccionado = eventos.find((ev) => String(ev.id) === String(eventoId)) || null
   const sinEstacionamientoHabilitado = Boolean(eventoSeleccionado) && !eventoSeleccionado.tiene_estacionamiento
@@ -1123,6 +1137,7 @@ export default function EstacionamientosView({ user, onLogout, theme, onNavigate
       )}
       {selectedQrPlaya && (
         <EstacionamientoQrModal
+          key={selectedQrPlaya.id}
           item={selectedQrPlaya}
           eventoNombre={eventoSeleccionado?.nombre}
           canValidate={canValidate}

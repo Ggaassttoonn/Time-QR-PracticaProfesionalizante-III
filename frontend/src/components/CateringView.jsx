@@ -10,6 +10,29 @@ import './styles/dashboard.css'
 import './styles/premium.css'
 import './styles/god.css'
 
+// Consulta del catalogo (sin setState: el componente aplica el resultado).
+async function cargarDatosCatalogo(user) {
+  const [cateringRes, eventosRes, billeteraRes] = await Promise.all([
+    listCatering(),
+    listEventos(),
+    fetchBilletera().catch(() => null),
+  ])
+  const eventosConTicket = billeteraRes
+    ? Array.isArray(billeteraRes.eventosConTicket)
+      ? billeteraRes.eventosConTicket.map(String)
+      : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
+    : null
+  const evs = eventosRes.eventos || []
+  return {
+    items: cateringRes.catering,
+    eventosConTicket,
+    eventos:
+      user?.rol === 'organizer'
+        ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
+        : evs,
+  }
+}
+
 const NAV = [
   { label: 'Panel', href: '/dashboard', d: 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5M9 21v-6h6v6' },
   { label: 'Eventos', href: '/dashboard#eventos', d: 'M8 3v6m8-6v6M4 5h16v3c0 2.5-2 4-4 4s-4-1.5-4-4-2 4-4 4-4-1.5-4-4zM6 16h12M6 19h12' },
@@ -43,8 +66,7 @@ function CateringQrModal({ item, eventoNombre, canValidate, onClose, onValidated
 
   useEffect(() => {
     let alive = true
-    // oxlint-disable-next-line react/set-state-in-effect
-    setLoading(true)
+    // El modal se monta con key={item.id}: el estado inicial ya es loading.
     fetchCateringQr(item.id)
       .then((res) => {
         if (alive) setQrData(res)
@@ -174,40 +196,41 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
   const [addForm, setAddForm] = useState({ categoria: '', nombre: '', descripcion: '', precio: '', imagen_url: '' })
   const [addBusy, setAddBusy] = useState(false)
 
+  const aplicarCatalogo = useCallback((datos) => {
+    setItems(datos.items)
+    if (datos.eventosConTicket) setEventosConTicket(datos.eventosConTicket)
+    setEventos(datos.eventos)
+  }, [])
+
+  // Carga inicial: el resultado se aplica en el callback asincrono del efecto.
+  useEffect(() => {
+    let alive = true
+    cargarDatosCatalogo(user)
+      .then((datos) => {
+        if (alive) aplicarCatalogo(datos)
+      })
+      .catch((err) => {
+        if (alive) setError(err.message || 'No se pudo cargar el catalogo')
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [user, aplicarCatalogo])
+
+  // Recarga a demanda (tras crear, editar o eliminar).
   const load = useCallback(async () => {
     setError('')
     try {
-      const [cateringRes, eventosRes, billeteraRes] = await Promise.all([
-        listCatering(),
-        listEventos(),
-        fetchBilletera().catch(() => null),
-      ])
-      setItems(cateringRes.catering)
-      if (billeteraRes) {
-        const ids = Array.isArray(billeteraRes.eventosConTicket)
-          ? billeteraRes.eventosConTicket.map(String)
-          : (billeteraRes.tarjetas?.entradas || []).map((e) => String(e.eventoId)).filter(Boolean)
-        setEventosConTicket(ids)
-      }
-      const evs = eventosRes.eventos || []
-      setEventos(
-        user?.rol === 'organizer'
-          ? evs.filter((ev) => String(ev.organizador_id ?? ev.organizadorId ?? ev.ownerId) === String(user.id))
-          : evs,
-      )
+      aplicarCatalogo(await cargarDatosCatalogo(user))
     } catch (err) {
       setError(err.message || 'No se pudo cargar el catalogo')
     } finally {
       setLoading(false)
     }
-  }, [user])
-
-  useEffect(() => {
-    // Carga inicial de datos desde la API: setState ocurre tras el await,
-    // por lo que no hay render en cascada sincronico.
-    // oxlint-disable-next-line react/set-state-in-effect
-    load()
-  }, [load])
+  }, [user, aplicarCatalogo])
 
 
 
@@ -489,6 +512,7 @@ export default function CateringView({ user, onLogout, theme, onNavigate }) {
 
       {selectedQrItem && (
         <CateringQrModal
+          key={selectedQrItem.id}
           item={selectedQrItem}
           eventoNombre={nombreEventoDe(selectedQrItem)}
           canValidate={canValidate}
