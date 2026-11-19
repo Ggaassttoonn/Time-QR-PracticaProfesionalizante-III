@@ -67,6 +67,8 @@ listas y estimaciones.
 
 ## 6. Estado actual (punto de partida del repositorio)
 
+> Nota (actualización posterior): esta sección describe el punto de partida del Sprint 1, cuando el repositorio era un proyecto Next.js. El backend actual es **NestJS 11** con TypeORM y PostgreSQL (ver `docs/stack.md`); el proyecto Next.js original se conserva en `backend-backup-20260924-100130/`.
+
 El repositorio ya cuenta con un esqueleto funcional que sirve de base para esta especificación:
 
 - **Backend** Next.js (Route Handlers) + TypeScript con endpoints de login, emisión de entradas,
