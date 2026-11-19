@@ -6,9 +6,11 @@ import path from 'node:path';
  * Aplica los archivos de db/migrations/*.sql en orden, una sola vez cada uno.
  * Cada archivo aplicado queda registrado en `schema_migrations`.
  *
- * Bases existentes: antes de existir el registro, las migraciones se
- * reaplicaban en cada arranque. Si la base ya tiene tablas y el registro recien
- * se crea, se marcan como aplicados todos los archivos actuales (ya corrieron).
+ * Bases existentes sin registro: se ejecutan todos los archivos. Esto es seguro
+ * porque todas las migraciones son reejecutables (IF NOT EXISTS, guardas
+ * WHERE NOT EXISTS / ON CONFLICT, bloques DO condicionales) y el backend
+ * anterior ya las reejecutaba en cada arranque. No se marca nada como aplicado
+ * sin ejecutarlo: una base desactualizada queda igualada al esquema actual.
  */
 export async function runAutoMigrations(pool: Pool): Promise<void> {
   const candidates = [
@@ -30,7 +32,6 @@ export async function runAutoMigrations(pool: Pool): Promise<void> {
       .filter((f) => f.endsWith('.sql'))
       .sort();
 
-    const existiaRegistro = await tablaExiste(pool, 'schema_migrations');
     await pool.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name TEXT PRIMARY KEY,
@@ -43,17 +44,6 @@ export async function runAutoMigrations(pool: Pool): Promise<void> {
     );
     const aplicadas = new Set(rows.map((r) => r.name));
 
-    if (!existiaRegistro && (await tablaExiste(pool, 'usuarios'))) {
-      // Base previa al registro: sus tablas ya existen. Se registran sin ejecutar.
-      for (const file of files) {
-        await registrar(pool, file);
-      }
-      console.log(
-        `[migrations] Base existente: ${files.length} migraciones registradas sin reaplicar.`,
-      );
-      return;
-    }
-
     let nuevas = 0;
     for (const file of files) {
       if (aplicadas.has(file)) continue;
@@ -62,7 +52,10 @@ export async function runAutoMigrations(pool: Pool): Promise<void> {
       // se registra cuando termina bien. Las migraciones usan IF NOT EXISTS,
       // asi que un corte entre ambos pasos no rompe la siguiente ejecucion.
       await pool.query(sql);
-      await registrar(pool, file);
+      await pool.query(
+        'INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
+        [file],
+      );
       nuevas++;
     }
     console.log(
@@ -74,19 +67,4 @@ export async function runAutoMigrations(pool: Pool): Promise<void> {
       `[migrations] Error ejecutando migraciones automaticas: ${message}`,
     );
   }
-}
-
-async function registrar(pool: Pool, name: string): Promise<void> {
-  await pool.query(
-    'INSERT INTO schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
-    [name],
-  );
-}
-
-async function tablaExiste(pool: Pool, tabla: string): Promise<boolean> {
-  const { rows } = await pool.query<{ existe: boolean }>(
-    'SELECT to_regclass($1) IS NOT NULL AS existe',
-    [`public.${tabla}`],
-  );
-  return rows[0]?.existe === true;
 }

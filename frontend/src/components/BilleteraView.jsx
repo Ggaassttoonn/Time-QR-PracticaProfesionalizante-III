@@ -779,6 +779,13 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
           {loading && <p style={{ color: 'var(--text-soft)' }}>Cargando Mis Tickets…</p>}
           {!loading && error && <p className="event-edit-modal__error">{error}</p>}
 
+          {!loading && !error && wallet && (
+            <p className="wallet-total" aria-live="polite">
+              <span>Total de tus tickets</span>
+              <strong>{formatMonto(wallet.saldoTotal)}</strong>
+            </p>
+          )}
+
           {!loading && !error && (
             <div className="tk-board">
               <section className="tk-section">
