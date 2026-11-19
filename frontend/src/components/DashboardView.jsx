@@ -7,7 +7,6 @@ import EditEventoModal from './EditEventoModal'
 import LocationPickerModal from './LocationPickerModal'
 import MediaRenderer from './MediaRenderer'
 import { SHANE_IMAGES } from './shaneImages'
-import { renderEntranceQr } from '../hooks/useEntradaQr'
 import { frameImageFile } from '../utils/frameImage'
 import { isVideoUrl, isGifUrl, isVideoFile, isGifFile } from '../utils/media'
 import { eventoMapsQuery } from '../utils/maps'
@@ -682,13 +681,8 @@ function ShaneWeberStrip({ eventos = [], canEdit = false, user = null, onImagenU
     }
 
     const emitTicketForEvento = async (eventoId) => {
-      const qrImg = panel.querySelector('.lolla-qr-img')
-      const qrBlock = panel.querySelector('.lolla-qr-block')
-      const qrStatus = panel.querySelector('.lolla-qr-status')
-      const qrUrlEl = panel.querySelector('.lolla-qr-url')
       const qrErrorEl = panel.querySelector('.lolla-qr-error')
       const reservaEl = panel.querySelector('.lolla-reserva')
-      const openBtn = panel.querySelector('.lolla-qr-open')
       const requestId = ++ticketRequestIdRef.current
 
       try {

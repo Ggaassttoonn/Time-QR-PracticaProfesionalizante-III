@@ -7,6 +7,22 @@ import { QrService } from '../qr/qr.service';
 import { Catering, Estacionamiento, Usuario } from '../common/domain.types';
 import { isUuid } from '../common/helpers/uuid.helper';
 
+/** Estados de entrada que ya no son tickets activos (van al historial). */
+const ESTADOS_HISTORIAL = ['usada', 'expirada', 'cancelada'];
+
+/**
+ * Suma el monto de los tickets activos: excluye los que están en historial
+ * (usada, expirada, cancelada). Catering y estacionamiento no tienen estado y
+ * solo se incluyen cuando no fueron usados (ya filtrado al armar la lista).
+ */
+export function saldoDeTicketsActivos(
+  items: ReadonlyArray<{ monto: number; status?: string }>,
+): number {
+  return items
+    .filter((item) => !ESTADOS_HISTORIAL.includes(item.status ?? ''))
+    .reduce((acc, item) => acc + item.monto, 0);
+}
+
 export type TarjetaEntrada = {
   pagoId: string;
   referenciaId: string;
@@ -253,10 +269,11 @@ export class BilleteraService {
       (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
     );
 
-    const saldoTotal = [...entradas, ...catering, ...estacionamiento].reduce(
-      (acc, item) => acc + item.monto,
-      0,
-    );
+    const saldoTotal = saldoDeTicketsActivos([
+      ...entradas,
+      ...catering,
+      ...estacionamiento,
+    ]);
 
     return {
       saldoTotal,

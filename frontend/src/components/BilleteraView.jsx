@@ -781,7 +781,7 @@ export default function BilleteraView({ user, onLogout, theme, onNavigate }) {
 
           {!loading && !error && wallet && (
             <p className="wallet-total" aria-live="polite">
-              <span>Total de tus tickets</span>
+              <span>Total de tickets activos</span>
               <strong>{formatMonto(wallet.saldoTotal)}</strong>
             </p>
           )}

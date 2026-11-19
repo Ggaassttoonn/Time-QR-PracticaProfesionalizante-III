@@ -4,6 +4,10 @@ import { CateringRepository } from '../catering/catering.repository';
 import { EstacionamientosRepository } from '../estacionamientos/estacionamientos.repository';
 import { QrService } from '../qr/qr.service';
 import { Usuario } from '../common/domain.types';
+export declare function saldoDeTicketsActivos(items: ReadonlyArray<{
+    monto: number;
+    status?: string;
+}>): number;
 export type TarjetaEntrada = {
     pagoId: string;
     referenciaId: string;

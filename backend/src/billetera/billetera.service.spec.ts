@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
-import { BilleteraService } from './billetera.service';
+import { BilleteraService, saldoDeTicketsActivos } from './billetera.service';
 import { PagosRepository } from '../pagos/pagos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';
 import { CateringRepository } from '../catering/catering.repository';
@@ -150,5 +150,23 @@ describe('BilleteraService', () => {
     expect(res.tarjetas.entradas).toHaveLength(1);
     expect(res.tarjetas.catering).toHaveLength(1);
     expect(res.tarjetas.estacionamiento).toHaveLength(1);
+  });
+});
+
+describe('saldoDeTicketsActivos', () => {
+  it('suma solo los tickets activos y excluye usados, expirados y cancelados', () => {
+    const total = saldoDeTicketsActivos([
+      { monto: 10000, status: 'valida' },
+      { monto: 2500 },
+      { monto: 7000, status: 'usada' },
+      { monto: 4000, status: 'expirada' },
+      { monto: 3000, status: 'cancelada' },
+    ]);
+    expect(total).toBe(12500);
+  });
+
+  it('devuelve 0 cuando no hay tickets activos', () => {
+    expect(saldoDeTicketsActivos([{ monto: 5000, status: 'usada' }])).toBe(0);
+    expect(saldoDeTicketsActivos([])).toBe(0);
   });
 });

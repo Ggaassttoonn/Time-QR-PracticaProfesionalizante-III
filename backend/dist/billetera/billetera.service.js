@@ -10,6 +10,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BilleteraService = void 0;
+exports.saldoDeTicketsActivos = saldoDeTicketsActivos;
 const common_1 = require("@nestjs/common");
 const pagos_repository_1 = require("../pagos/pagos.repository");
 const entradas_repository_1 = require("../entradas/entradas.repository");
@@ -17,6 +18,12 @@ const catering_repository_1 = require("../catering/catering.repository");
 const estacionamientos_repository_1 = require("../estacionamientos/estacionamientos.repository");
 const qr_service_1 = require("../qr/qr.service");
 const uuid_helper_1 = require("../common/helpers/uuid.helper");
+const ESTADOS_HISTORIAL = ['usada', 'expirada', 'cancelada'];
+function saldoDeTicketsActivos(items) {
+    return items
+        .filter((item) => !ESTADOS_HISTORIAL.includes(item.status ?? ''))
+        .reduce((acc, item) => acc + item.monto, 0);
+}
 let BilleteraService = class BilleteraService {
     pagosRepository;
     entradasRepository;
@@ -185,7 +192,11 @@ let BilleteraService = class BilleteraService {
             .filter((e) => e.esMostrableEnBilletera() || e.fueUsada())
             .map((e) => e.evento_id)));
         entradas.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-        const saldoTotal = [...entradas, ...catering, ...estacionamiento].reduce((acc, item) => acc + item.monto, 0);
+        const saldoTotal = saldoDeTicketsActivos([
+            ...entradas,
+            ...catering,
+            ...estacionamiento,
+        ]);
         return {
             saldoTotal,
             eventosConTicket,
