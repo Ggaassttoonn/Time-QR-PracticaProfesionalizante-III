@@ -73,6 +73,13 @@ let BilleteraService = class BilleteraService {
         const catering = [];
         const estacionamiento = [];
         const entradasIncluidas = new Set();
+        const qrPendientes = [];
+        const conQr = (tarjeta) => {
+            qrPendientes.push(this.qrService.generateDataUrl(tarjeta.url).then((qr) => {
+                tarjeta.qrDataUrl = qr;
+            }));
+            return tarjeta;
+        };
         for (const pago of pagos) {
             const monto = pago.getMontoNumerico();
             if (pago.concepto === 'evento' && pago.entrada_id) {
@@ -80,9 +87,8 @@ let BilleteraService = class BilleteraService {
                 if (!entrada || !entrada.esMostrableEnBilletera())
                     continue;
                 const url = this.qrService.buildEntradaUrl(origin, entrada.token);
-                const qrDataUrl = await this.qrService.generateDataUrl(url);
                 entradasIncluidas.add(entrada.id);
-                entradas.push({
+                entradas.push(conQr({
                     pagoId: pago.id,
                     referenciaId: entrada.id,
                     eventoId: entrada.evento_id,
@@ -92,8 +98,8 @@ let BilleteraService = class BilleteraService {
                     fecha: pago.created_at,
                     status: entrada.status,
                     url,
-                    qrDataUrl,
-                });
+                    qrDataUrl: '',
+                }));
                 continue;
             }
             if (pago.concepto === 'catering' && pago.referencia_id) {
@@ -105,8 +111,7 @@ let BilleteraService = class BilleteraService {
                 if (!item)
                     continue;
                 const url = this.qrService.buildCateringConsumoUrl(origin, pago.id);
-                const qrDataUrl = await this.qrService.generateDataUrl(url);
-                catering.push({
+                catering.push(conQr({
                     pagoId: pago.id,
                     referenciaId: item.id,
                     nombre: item.nombre,
@@ -114,8 +119,8 @@ let BilleteraService = class BilleteraService {
                     monto,
                     fecha: pago.created_at,
                     url,
-                    qrDataUrl,
-                });
+                    qrDataUrl: '',
+                }));
                 continue;
             }
             if (pago.concepto === 'estacionamiento' && pago.referencia_id) {
@@ -126,8 +131,7 @@ let BilleteraService = class BilleteraService {
                     if (!item)
                         continue;
                     const url = this.qrService.buildEstacionamientoConsumoUrl(origin, pago.id);
-                    const qrDataUrl = await this.qrService.generateDataUrl(url);
-                    estacionamiento.push({
+                    estacionamiento.push(conQr({
                         pagoId: pago.id,
                         referenciaId: item.id,
                         nombre: item.nombre,
@@ -135,8 +139,8 @@ let BilleteraService = class BilleteraService {
                         monto,
                         fecha: pago.created_at,
                         url,
-                        qrDataUrl,
-                    });
+                        qrDataUrl: '',
+                    }));
                     continue;
                 }
                 const zona = pago.referencia_id.replace(/^lugar-/, '');
@@ -145,8 +149,7 @@ let BilleteraService = class BilleteraService {
                     ? estByEventoMap.get(pago.evento_id) ?? null
                     : null;
                 const url = this.qrService.buildEstacionamientoLugarUrl(origin, pago.id);
-                const qrDataUrl = await this.qrService.generateDataUrl(url);
-                estacionamiento.push({
+                estacionamiento.push(conQr({
                     pagoId: pago.id,
                     referenciaId: pago.referencia_id,
                     nombre: nombreLugar,
@@ -154,8 +157,8 @@ let BilleteraService = class BilleteraService {
                     monto,
                     fecha: pago.created_at,
                     url,
-                    qrDataUrl,
-                });
+                    qrDataUrl: '',
+                }));
             }
         }
         for (const entrada of entradasUsuario) {
@@ -164,8 +167,7 @@ let BilleteraService = class BilleteraService {
             if (!entrada.esMostrableEnBilletera())
                 continue;
             const url = this.qrService.buildEntradaUrl(origin, entrada.token);
-            const qrDataUrl = await this.qrService.generateDataUrl(url);
-            entradas.push({
+            entradas.push(conQr({
                 pagoId: '',
                 referenciaId: entrada.id,
                 eventoId: entrada.evento_id,
@@ -175,9 +177,10 @@ let BilleteraService = class BilleteraService {
                 fecha: entrada.created_at,
                 status: entrada.status,
                 url,
-                qrDataUrl,
-            });
+                qrDataUrl: '',
+            }));
         }
+        await Promise.all(qrPendientes);
         const eventosConTicket = Array.from(new Set(entradasUsuario
             .filter((e) => e.esMostrableEnBilletera() || e.fueUsada())
             .map((e) => e.evento_id)));

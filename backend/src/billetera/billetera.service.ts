@@ -109,6 +109,20 @@ export class BilleteraService {
     const estacionamiento: TarjetaEstacionamiento[] = [];
     const entradasIncluidas = new Set<string>();
 
+    // 3. Los QR se generan en paralelo: cada tarjeta se crea con qrDataUrl vacio
+    // y su generacion queda encolada; se espera a todas antes de devolver.
+    const qrPendientes: Promise<void>[] = [];
+    const conQr = <T extends { url: string; qrDataUrl: string }>(
+      tarjeta: T,
+    ): T => {
+      qrPendientes.push(
+        this.qrService.generateDataUrl(tarjeta.url).then((qr) => {
+          tarjeta.qrDataUrl = qr;
+        }),
+      );
+      return tarjeta;
+    };
+
     for (const pago of pagos) {
       const monto = pago.getMontoNumerico();
 
@@ -117,20 +131,21 @@ export class BilleteraService {
         if (!entrada || !entrada.esMostrableEnBilletera()) continue;
 
         const url = this.qrService.buildEntradaUrl(origin, entrada.token);
-        const qrDataUrl = await this.qrService.generateDataUrl(url);
         entradasIncluidas.add(entrada.id);
-        entradas.push({
-          pagoId: pago.id,
-          referenciaId: entrada.id,
-          eventoId: entrada.evento_id,
-          token: entrada.token,
-          nombre: entrada.evento?.nombre || pago.evento?.nombre || 'Entrada',
-          monto,
-          fecha: pago.created_at,
-          status: entrada.status,
-          url,
-          qrDataUrl,
-        });
+        entradas.push(
+          conQr({
+            pagoId: pago.id,
+            referenciaId: entrada.id,
+            eventoId: entrada.evento_id,
+            token: entrada.token,
+            nombre: entrada.evento?.nombre || pago.evento?.nombre || 'Entrada',
+            monto,
+            fecha: pago.created_at,
+            status: entrada.status,
+            url,
+            qrDataUrl: '',
+          }),
+        );
         continue;
       }
 
@@ -141,17 +156,18 @@ export class BilleteraService {
         if (!item) continue;
 
         const url = this.qrService.buildCateringConsumoUrl(origin, pago.id);
-        const qrDataUrl = await this.qrService.generateDataUrl(url);
-        catering.push({
-          pagoId: pago.id,
-          referenciaId: item.id,
-          nombre: item.nombre,
-          categoria: item.categoria,
-          monto,
-          fecha: pago.created_at,
-          url,
-          qrDataUrl,
-        });
+        catering.push(
+          conQr({
+            pagoId: pago.id,
+            referenciaId: item.id,
+            nombre: item.nombre,
+            categoria: item.categoria,
+            monto,
+            fecha: pago.created_at,
+            url,
+            qrDataUrl: '',
+          }),
+        );
         continue;
       }
 
@@ -166,17 +182,18 @@ export class BilleteraService {
             origin,
             pago.id,
           );
-          const qrDataUrl = await this.qrService.generateDataUrl(url);
-          estacionamiento.push({
-            pagoId: pago.id,
-            referenciaId: item.id,
-            nombre: item.nombre,
-            lugar: item.lugar,
-            monto,
-            fecha: pago.created_at,
-            url,
-            qrDataUrl,
-          });
+          estacionamiento.push(
+            conQr({
+              pagoId: pago.id,
+              referenciaId: item.id,
+              nombre: item.nombre,
+              lugar: item.lugar,
+              monto,
+              fecha: pago.created_at,
+              url,
+              qrDataUrl: '',
+            }),
+          );
           continue;
         }
 
@@ -189,17 +206,18 @@ export class BilleteraService {
           origin,
           pago.id,
         );
-        const qrDataUrl = await this.qrService.generateDataUrl(url);
-        estacionamiento.push({
-          pagoId: pago.id,
-          referenciaId: pago.referencia_id,
-          nombre: nombreLugar,
-          lugar: lote?.lugar ?? '',
-          monto,
-          fecha: pago.created_at,
-          url,
-          qrDataUrl,
-        });
+        estacionamiento.push(
+          conQr({
+            pagoId: pago.id,
+            referenciaId: pago.referencia_id,
+            nombre: nombreLugar,
+            lugar: lote?.lugar ?? '',
+            monto,
+            fecha: pago.created_at,
+            url,
+            qrDataUrl: '',
+          }),
+        );
       }
     }
 
@@ -209,20 +227,23 @@ export class BilleteraService {
       if (!entrada.esMostrableEnBilletera()) continue;
 
       const url = this.qrService.buildEntradaUrl(origin, entrada.token);
-      const qrDataUrl = await this.qrService.generateDataUrl(url);
-      entradas.push({
-        pagoId: '',
-        referenciaId: entrada.id,
-        eventoId: entrada.evento_id,
-        token: entrada.token,
-        nombre: entrada.evento?.nombre || 'Entrada',
-        monto: 0,
-        fecha: entrada.created_at,
-        status: entrada.status,
-        url,
-        qrDataUrl,
-      });
+      entradas.push(
+        conQr({
+          pagoId: '',
+          referenciaId: entrada.id,
+          eventoId: entrada.evento_id,
+          token: entrada.token,
+          nombre: entrada.evento?.nombre || 'Entrada',
+          monto: 0,
+          fecha: entrada.created_at,
+          status: entrada.status,
+          url,
+          qrDataUrl: '',
+        }),
+      );
     }
+
+    await Promise.all(qrPendientes);
 
     const eventosConTicket = Array.from(
       new Set(
