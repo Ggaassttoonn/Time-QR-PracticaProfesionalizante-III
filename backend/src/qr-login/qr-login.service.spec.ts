@@ -185,7 +185,7 @@ describe('QrLoginService', () => {
   });
 
   describe('approve', () => {
-    it('exige autenticacion movil (auth_token) antes de aprobar', async () => {
+    it('exige autenticacion movil (Bearer o cookie) antes de aprobar', async () => {
       await expect(
         service.approve(SESSION_ID, SESSION_TOKEN, ''),
       ).rejects.toBeInstanceOf(UnauthorizedException);

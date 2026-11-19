@@ -267,18 +267,17 @@ export async function createQrLoginSession() {
   return apiRequest('/qr-login', { method: 'POST' })
 }
 
+// El token de la sesion QR viaja en un header y no en la URL (no queda en logs ni historial).
+function qrLoginTokenHeaders(token) {
+  return token ? { 'X-QR-Login-Token': token } : {}
+}
+
 export async function pollQrLoginSession(id, token) {
-  const params = new URLSearchParams()
-  if (token) params.set('token', token)
-  const qs = params.toString()
-  return apiRequest(`/qr-login/${id}${qs ? `?${qs}` : ''}`)
+  return apiRequest(`/qr-login/${id}`, { headers: qrLoginTokenHeaders(token) })
 }
 
 export async function fetchQrLoginQr(id, token) {
-  const params = new URLSearchParams()
-  if (token) params.set('token', token)
-  const qs = params.toString()
-  return apiRequest(`/qr-login/${id}/qr${qs ? `?${qs}` : ''}`)
+  return apiRequest(`/qr-login/${id}/qr`, { headers: qrLoginTokenHeaders(token) })
 }
 
 export async function approveQrLoginSession(id, token) {

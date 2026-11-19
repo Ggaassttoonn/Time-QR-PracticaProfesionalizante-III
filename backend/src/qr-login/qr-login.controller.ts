@@ -4,6 +4,7 @@
   Post,
   Param,
   Query,
+  Headers,
   Body,
   Req,
   Res,
@@ -14,6 +15,9 @@ import { Request, Response } from 'express';
 import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { REFRESH_TOKEN_TTL_MS } from '../auth/auth.service';
 import { QrLoginService } from './qr-login.service';
+
+/** Header con el token de la sesion QR en las consultas de estado e imagen (fuera de la URL). */
+const QR_TOKEN_HEADER = 'x-qr-login-token';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -80,7 +84,7 @@ export class QrLoginController {
   async getStatus(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Res({ passthrough: true }) res: Response,
-    @Query('token') token?: string,
+    @Headers(QR_TOKEN_HEADER) token?: string,
   ) {
     const result = await this.qrLoginService.getStatus(id, token ?? '');
     if (result.status === 'approved' && result.token) {
@@ -100,7 +104,7 @@ export class QrLoginController {
   @Get(':id/qr')
   async getQr(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-    @Query('token') token: string | undefined,
+    @Headers(QR_TOKEN_HEADER) token: string | undefined,
     @Query('format') format: string | undefined,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -122,14 +126,20 @@ export class QrLoginController {
     return data;
   }
 
+  // El token del QR viaja en la URL porque es el contenido que escanea el
+  // celular. El JWT del aprobador nunca va en la URL: solo cookie o Bearer.
   @Get(':id/approve')
   async approve(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Query('token') token: string,
-    @Query('auth_token') authToken: string,
+    @Req() req: Request,
     @Res() res: Response,
   ) {
-    const session = await this.qrLoginService.approve(id, token, authToken);
+    const session = await this.qrLoginService.approve(
+      id,
+      token,
+      extractBearerOrCookie(req),
+    );
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
   }
@@ -138,15 +148,11 @@ export class QrLoginController {
   @HttpCode(200)
   async approvePost(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-    @Query('token') queryToken: string | undefined,
-    @Query('auth_token') queryAuthToken: string | undefined,
-    @Body() body: { token?: string; auth_token?: string } | undefined,
+    @Body() body: { token?: string } | undefined,
     @Req() req: Request,
   ) {
-    const token = queryToken || body?.token || '';
-    const authToken =
-      queryAuthToken || body?.auth_token || extractBearerOrCookie(req);
-    return this.qrLoginService.approveJson(id, token, authToken);
+    const token = body?.token ?? '';
+    return this.qrLoginService.approveJson(id, token, extractBearerOrCookie(req));
   }
 }
 

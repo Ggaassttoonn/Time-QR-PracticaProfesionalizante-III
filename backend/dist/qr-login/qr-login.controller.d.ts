@@ -28,10 +28,9 @@ export declare class QrLoginController {
         qrDataUrl: string;
         svg: string;
     } | undefined>;
-    approve(id: string, token: string, authToken: string, res: Response): Promise<void>;
-    approvePost(id: string, queryToken: string | undefined, queryAuthToken: string | undefined, body: {
+    approve(id: string, token: string, req: Request, res: Response): Promise<void>;
+    approvePost(id: string, body: {
         token?: string;
-        auth_token?: string;
     } | undefined, req: Request): Promise<{
         ok: boolean;
         id: string;

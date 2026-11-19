@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const public_origin_helper_1 = require("../common/helpers/public-origin.helper");
 const auth_service_1 = require("../auth/auth.service");
 const qr_login_service_1 = require("./qr-login.service");
+const QR_TOKEN_HEADER = 'x-qr-login-token';
 const COOKIE_OPTIONS = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -104,15 +105,14 @@ let QrLoginController = class QrLoginController {
         }
         return data;
     }
-    async approve(id, token, authToken, res) {
-        const session = await this.qrLoginService.approve(id, token, authToken);
+    async approve(id, token, req, res) {
+        const session = await this.qrLoginService.approve(id, token, extractBearerOrCookie(req));
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
     }
-    async approvePost(id, queryToken, queryAuthToken, body, req) {
-        const token = queryToken || body?.token || '';
-        const authToken = queryAuthToken || body?.auth_token || extractBearerOrCookie(req);
-        return this.qrLoginService.approveJson(id, token, authToken);
+    async approvePost(id, body, req) {
+        const token = body?.token ?? '';
+        return this.qrLoginService.approveJson(id, token, extractBearerOrCookie(req));
     }
 };
 exports.QrLoginController = QrLoginController;
@@ -127,7 +127,7 @@ __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(1, (0, common_1.Res)({ passthrough: true })),
-    __param(2, (0, common_1.Query)('token')),
+    __param(2, (0, common_1.Headers)(QR_TOKEN_HEADER)),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String, Object, String]),
     __metadata("design:returntype", Promise)
@@ -135,7 +135,7 @@ __decorate([
 __decorate([
     (0, common_1.Get)(':id/qr'),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
-    __param(1, (0, common_1.Query)('token')),
+    __param(1, (0, common_1.Headers)(QR_TOKEN_HEADER)),
     __param(2, (0, common_1.Query)('format')),
     __param(3, (0, common_1.Req)()),
     __param(4, (0, common_1.Res)({ passthrough: true })),
@@ -147,22 +147,20 @@ __decorate([
     (0, common_1.Get)(':id/approve'),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
     __param(1, (0, common_1.Query)('token')),
-    __param(2, (0, common_1.Query)('auth_token')),
+    __param(2, (0, common_1.Req)()),
     __param(3, (0, common_1.Res)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String, Object]),
+    __metadata("design:paramtypes", [String, String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], QrLoginController.prototype, "approve", null);
 __decorate([
     (0, common_1.Post)(':id/approve'),
     (0, common_1.HttpCode)(200),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
-    __param(1, (0, common_1.Query)('token')),
-    __param(2, (0, common_1.Query)('auth_token')),
-    __param(3, (0, common_1.Body)()),
-    __param(4, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, Object, Object, Object, Object]),
+    __metadata("design:paramtypes", [String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], QrLoginController.prototype, "approvePost", null);
 exports.QrLoginController = QrLoginController = __decorate([

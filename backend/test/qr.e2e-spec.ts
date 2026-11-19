@@ -125,7 +125,7 @@ describe('Logica de QR en Backend (e2e)', () => {
       ) as string;
 
       const qrRes = await request(contexto.server)
-        .get(`/api/qr-login/${creada.body.id}/qr?token=${qrToken}`)
+        .get(`/api/qr-login/${creada.body.id}/qr`).set('X-QR-Login-Token', `${qrToken}`)
         .expect(200);
 
       expect(qrRes.body.id).toBe(creada.body.id);
@@ -146,7 +146,7 @@ describe('Logica de QR en Backend (e2e)', () => {
       });
 
       const pollRes = await request(contexto.server)
-        .get(`/api/qr-login/${creada.body.id}?token=${qrToken}`)
+        .get(`/api/qr-login/${creada.body.id}`).set('X-QR-Login-Token', `${qrToken}`)
         .expect(200);
 
       expect(pollRes.body.status).toBe('approved');
