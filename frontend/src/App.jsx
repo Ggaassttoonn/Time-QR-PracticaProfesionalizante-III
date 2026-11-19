@@ -13,43 +13,8 @@ import EntranceView from './components/EntranceView'
 import CheckoutResultView from './components/CheckoutResultView'
 import QrApproveView from './components/QrApproveView'
 import MapModal from './components/MapModal'
+import { getRoute } from './routes'
 import './components/styles/god.css'
-
-function getEntradaTokenFromPath() {
-  const match = window.location.pathname.match(/^\/entrada\/([^/]+)/)
-  return match ? match[1] : null
-}
-
-function getQrLoginParamsFromUrl() {
-  const match = window.location.pathname.match(/^\/qr-login\/([^/]+)/)
-  if (!match) return null
-  const params = new URLSearchParams(window.location.search)
-  return {
-    id: match[1],
-    token: params.get('token') ?? '',
-  }
-}
-
-function getCheckoutStatusFromPath() {
-  const match = window.location.pathname.match(/^\/checkout\/(success|failure|pending)/)
-  return match ? match[1] : null
-}
-
-function getRoute() {
-  const token = getEntradaTokenFromPath()
-  if (token) return { name: 'entrada', extra: token }
-  const checkoutStatus = getCheckoutStatusFromPath()
-  if (checkoutStatus) return { name: 'checkout-result', extra: checkoutStatus }
-  const qrParams = getQrLoginParamsFromUrl()
-  if (qrParams) return { name: 'qr-login', extra: qrParams }
-  if (window.location.pathname === '/dashboard') return { name: 'dashboard' }
-  if (window.location.pathname === '/catering') return { name: 'catering' }
-  if (window.location.pathname === '/billetera' || window.location.pathname === '/entradas') return { name: 'billetera' }
-  if (window.location.pathname === '/estacionamientos') return { name: 'estacionamientos' }
-  if (window.location.pathname === '/calendario') return { name: 'calendario' }
-  if (window.location.pathname === '/usuarios') return { name: 'usuarios' }
-  return { name: 'login' }
-}
 
 function App() {
   const auth = useAuth()
