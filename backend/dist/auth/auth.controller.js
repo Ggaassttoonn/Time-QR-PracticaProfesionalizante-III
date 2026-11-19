@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthController = void 0;
 const common_1 = require("@nestjs/common");
+const cookie_helper_1 = require("../common/helpers/cookie.helper");
 const auth_service_1 = require("./auth.service");
 const login_dto_1 = require("./dto/login.dto");
 const register_dto_1 = require("./dto/register.dto");
@@ -25,20 +26,6 @@ const current_user_decorator_1 = require("../common/decorators/current-user.deco
 const domain_types_1 = require("../common/domain.types");
 const user_helper_1 = require("../common/helpers/user.helper");
 const public_origin_helper_1 = require("../common/helpers/public-origin.helper");
-const COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 1000,
-    path: '/',
-};
-const REFRESH_COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: auth_service_1.REFRESH_TOKEN_TTL_MS,
-    path: '/',
-};
 function extractRefreshToken(req, bodyToken) {
     if (typeof bodyToken === 'string' && bodyToken.trim()) {
         return bodyToken.trim();
@@ -55,22 +42,22 @@ let AuthController = class AuthController {
     }
     async login(dto, res, ip) {
         const { token, refreshToken, user } = await this.authService.login(dto.email.trim().toLowerCase(), dto.password, ip);
-        res.cookie('token', token, COOKIE_OPTIONS);
-        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+        res.cookie('token', token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
+        res.cookie('refresh_token', refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
         return { user };
     }
     async register(dto, res) {
         const { token, refreshToken, user } = await this.authService.register(dto.email.trim().toLowerCase(), dto.password, dto.nombre?.trim());
-        res.cookie('token', token, COOKIE_OPTIONS);
-        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+        res.cookie('token', token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
+        res.cookie('refresh_token', refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
         res.status(201);
         return { user };
     }
     async refresh(bodyRefreshToken, req, res) {
         const rawRefreshToken = extractRefreshToken(req, bodyRefreshToken);
         const { token, refreshToken, user } = await this.authService.refresh(rawRefreshToken);
-        res.cookie('token', token, COOKIE_OPTIONS);
-        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+        res.cookie('token', token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
+        res.cookie('refresh_token', refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
         return { user };
     }
     me(user) {
@@ -97,8 +84,8 @@ let AuthController = class AuthController {
             credential: dto.credential,
             accessToken: dto.accessToken,
         });
-        res.cookie('token', token, COOKIE_OPTIONS);
-        res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+        res.cookie('token', token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
+        res.cookie('refresh_token', refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
         return { user };
     }
     googleRedirect(req, res) {
@@ -129,8 +116,8 @@ let AuthController = class AuthController {
         }
         try {
             const { token, refreshToken } = await this.authService.loginWithGoogleCode(code, redirectUri);
-            res.cookie('token', token, COOKIE_OPTIONS);
-            res.cookie('refresh_token', refreshToken, REFRESH_COOKIE_OPTIONS);
+            res.cookie('token', token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
+            res.cookie('refresh_token', refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
             res.redirect(`${origin || ''}/dashboard`);
         }
         catch (err) {

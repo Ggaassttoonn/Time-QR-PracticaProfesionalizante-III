@@ -12,28 +12,13 @@
   HttpCode,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { opcionesCookieSesion } from '../common/helpers/cookie.helper';
 import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { REFRESH_TOKEN_TTL_MS } from '../auth/auth.service';
 import { QrLoginService } from './qr-login.service';
 
 /** Header con el token de la sesion QR en las consultas de estado e imagen (fuera de la URL). */
 const QR_TOKEN_HEADER = 'x-qr-login-token';
-
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
-  maxAge: 60 * 60 * 1000,
-  path: '/',
-};
-
-const REFRESH_COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
-  maxAge: REFRESH_TOKEN_TTL_MS,
-  path: '/',
-};
 
 /**
  * Pagina que abre el celular al escanear el QR. El token viaja en el fragmento
@@ -123,12 +108,16 @@ export class QrLoginController {
   ) {
     const result = await this.qrLoginService.getStatus(id, token ?? '');
     if (result.status === 'approved' && result.token) {
-      res.cookie('token', result.token, COOKIE_OPTIONS);
+      res.cookie(
+        'token',
+        result.token,
+        opcionesCookieSesion(res, 60 * 60 * 1000),
+      );
       if (result.refreshToken) {
         res.cookie(
           'refresh_token',
           result.refreshToken,
-          REFRESH_COOKIE_OPTIONS,
+          opcionesCookieSesion(res, REFRESH_TOKEN_TTL_MS),
         );
       }
     }

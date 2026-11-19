@@ -14,24 +14,11 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.QrLoginController = void 0;
 const common_1 = require("@nestjs/common");
+const cookie_helper_1 = require("../common/helpers/cookie.helper");
 const public_origin_helper_1 = require("../common/helpers/public-origin.helper");
 const auth_service_1 = require("../auth/auth.service");
 const qr_login_service_1 = require("./qr-login.service");
 const QR_TOKEN_HEADER = 'x-qr-login-token';
-const COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 1000,
-    path: '/',
-};
-const REFRESH_COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: auth_service_1.REFRESH_TOKEN_TTL_MS,
-    path: '/',
-};
 const APPROVE_PAGE_HTML = `<!doctype html>
 <html lang="es">
 <head>
@@ -106,9 +93,9 @@ let QrLoginController = class QrLoginController {
     async getStatus(id, res, token) {
         const result = await this.qrLoginService.getStatus(id, token ?? '');
         if (result.status === 'approved' && result.token) {
-            res.cookie('token', result.token, COOKIE_OPTIONS);
+            res.cookie('token', result.token, (0, cookie_helper_1.opcionesCookieSesion)(res, 60 * 60 * 1000));
             if (result.refreshToken) {
-                res.cookie('refresh_token', result.refreshToken, REFRESH_COOKIE_OPTIONS);
+                res.cookie('refresh_token', result.refreshToken, (0, cookie_helper_1.opcionesCookieSesion)(res, auth_service_1.REFRESH_TOKEN_TTL_MS));
             }
         }
         return {
