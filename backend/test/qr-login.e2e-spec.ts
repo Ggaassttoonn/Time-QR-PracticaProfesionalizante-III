@@ -73,7 +73,9 @@ describe('QR-login (e2e)', () => {
       const minutos =
         (Date.parse(response.body.expiresAt) - Date.now()) / 60000;
       expect(minutos).toBeGreaterThan(1);
-      expect(minutos).toBeLessThanOrEqual(2);
+      // Tolerancia de 6 s: NOW() lo calcula la base, que puede tener un reloj
+      // distinto al del proceso de pruebas.
+      expect(minutos).toBeLessThanOrEqual(2.1);
     });
 
     it('cada llamada crea una sesion distinta', async () => {

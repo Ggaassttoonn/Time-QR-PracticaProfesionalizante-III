@@ -55,11 +55,11 @@ describe('Billetera (e2e)', () => {
       estado: 'publicado',
     });
     const entrada = await crearEntrada(pool, {
-      evento_id: evento.id as string,
+      evento_id: evento.id,
       titular_id: participant.id,
     });
     const catering = await crearCatering(pool, {
-      evento_id: evento.id as string,
+      evento_id: evento.id,
       nombre: 'Flan de prueba',
       precio: 800,
     });
@@ -68,7 +68,7 @@ describe('Billetera (e2e)', () => {
       concepto: 'evento',
       monto: 1500,
       referencia_id: entrada.id as string,
-      evento_id: evento.id as string,
+      evento_id: evento.id,
       entrada_id: entrada.id as string,
     });
     await crearPago(pool, {
@@ -76,7 +76,7 @@ describe('Billetera (e2e)', () => {
       concepto: 'catering',
       monto: 800,
       referencia_id: catering.id as string,
-      evento_id: evento.id as string,
+      evento_id: evento.id,
     });
 
     const response = await request(contexto.server)
@@ -109,7 +109,7 @@ describe('Billetera (e2e)', () => {
       estado: 'publicado',
     });
     await crearEntrada(pool, {
-      evento_id: evento.id as string,
+      evento_id: evento.id,
       titular_id: participant.id,
     });
 
