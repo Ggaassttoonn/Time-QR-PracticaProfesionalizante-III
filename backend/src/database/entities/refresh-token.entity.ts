@@ -34,4 +34,11 @@ export class RefreshTokenEntity {
   @ManyToOne(() => UsuarioEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'usuario_id' })
   usuario?: UsuarioEntity;
+
+  /** Un refresh token sirve si no fue revocado y no vencio. */
+  estaVigente(ahora: Date = new Date()): boolean {
+    return (
+      !this.revocado && new Date(this.expires_at).getTime() > ahora.getTime()
+    );
+  }
 }

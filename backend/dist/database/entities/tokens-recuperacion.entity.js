@@ -20,6 +20,9 @@ let TokenRecuperacionEntity = class TokenRecuperacionEntity {
     expires_at;
     created_at;
     usuario;
+    puedeUsarse(ahora = new Date()) {
+        return !this.usado && new Date(this.expires_at).getTime() > ahora.getTime();
+    }
 };
 exports.TokenRecuperacionEntity = TokenRecuperacionEntity;
 __decorate([

@@ -7,4 +7,5 @@ export declare class RefreshTokenEntity {
     expires_at: Date;
     created_at: Date;
     usuario?: UsuarioEntity;
+    estaVigente(ahora?: Date): boolean;
 }

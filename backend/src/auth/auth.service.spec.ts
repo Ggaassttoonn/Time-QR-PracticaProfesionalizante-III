@@ -1,4 +1,9 @@
 /// <reference types="jest" />
+import { TokenRecuperacionEntity } from '../database/entities';
+const comoEntidad = <T extends object>(
+  clase: new () => T,
+  datos: Partial<T>,
+): T => Object.assign(new clase(), datos);
 import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -323,14 +328,16 @@ describe('AuthService', () => {
 
     it('resetea la contrasena con un token valido y lo marca usado', async () => {
       const usuario = buildUsuario();
-      resetRepository.findByToken.mockResolvedValue({
-        id: 'token-id',
-        usuario_id: usuario.id,
-        token: 'token-valido',
-        usado: false,
-        expires_at: new Date(Date.now() + 10 * 60 * 1000),
-        created_at: new Date(),
-      });
+      resetRepository.findByToken.mockResolvedValue(
+        comoEntidad(TokenRecuperacionEntity, {
+          id: 'token-id',
+          usuario_id: usuario.id,
+          token: 'token-valido',
+          usado: false,
+          expires_at: new Date(Date.now() + 10 * 60 * 1000),
+          created_at: new Date(),
+        }),
+      );
       usersRepository.findById.mockResolvedValue(usuario);
 
       await expect(
@@ -349,20 +356,24 @@ describe('AuthService', () => {
         service.resetPassword('inexistente', 'nueva-clave-123', '9.9.9.9'),
       ).rejects.toBeInstanceOf(BadRequestException);
 
-      resetRepository.findByToken.mockResolvedValue({
-        usuario_id: 'x',
-        usado: true,
-        expires_at: new Date(Date.now() + 10 * 60 * 1000),
-      });
+      resetRepository.findByToken.mockResolvedValue(
+        comoEntidad(TokenRecuperacionEntity, {
+          usuario_id: 'x',
+          usado: true,
+          expires_at: new Date(Date.now() + 10 * 60 * 1000),
+        }),
+      );
       await expect(
         service.resetPassword('usado', 'nueva-clave-123', '9.9.9.8'),
       ).rejects.toBeInstanceOf(BadRequestException);
 
-      resetRepository.findByToken.mockResolvedValue({
-        usuario_id: 'x',
-        usado: false,
-        expires_at: new Date(Date.now() - 1000),
-      });
+      resetRepository.findByToken.mockResolvedValue(
+        comoEntidad(TokenRecuperacionEntity, {
+          usuario_id: 'x',
+          usado: false,
+          expires_at: new Date(Date.now() - 1000),
+        }),
+      );
       await expect(
         service.resetPassword('vencido', 'nueva-clave-123', '9.9.9.7'),
       ).rejects.toBeInstanceOf(BadRequestException);

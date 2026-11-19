@@ -12,7 +12,7 @@ export declare class PasswordResetRepository {
     private readonly repo;
     constructor(repo: Repository<TokenRecuperacionEntity>);
     create(usuarioId: string, token: string, expiresAt: Date): Promise<TokenRecuperacion>;
-    findByToken(token: string): Promise<TokenRecuperacion | null>;
+    findByToken(token: string): Promise<TokenRecuperacionEntity | null>;
     markUsed(token: string): Promise<TokenRecuperacion | null>;
     invalidateForUser(usuarioId: string): Promise<void>;
 }

@@ -33,7 +33,7 @@ export class PasswordResetRepository {
     return this.repo.save(registro);
   }
 
-  async findByToken(token: string): Promise<TokenRecuperacion | null> {
+  async findByToken(token: string): Promise<TokenRecuperacionEntity | null> {
     return this.repo.findOne({ where: { token } });
   }
 

@@ -163,11 +163,7 @@ export class AuthService {
     }
     const tokenHash = this.hashRefreshToken(trimmed);
     const registro = await this.refreshTokenRepository.findByHash(tokenHash);
-    if (
-      !registro ||
-      registro.revocado ||
-      new Date(registro.expires_at).getTime() <= Date.now()
-    ) {
+    if (!registro || !registro.estaVigente()) {
       throw new UnauthorizedException('Refresh token invalido o expirado');
     }
 
@@ -232,11 +228,7 @@ export class AuthService {
     this.exigirLimite(this.intentosRecupero, clave);
 
     const registro = await this.passwordResetRepository.findByToken(token);
-    if (
-      !registro ||
-      registro.usado ||
-      new Date(registro.expires_at).getTime() <= Date.now()
-    ) {
+    if (!registro || !registro.puedeUsarse()) {
       this.registrarIntento(this.intentosRecupero, clave);
       throw new BadRequestException('Token invalido o expirado');
     }

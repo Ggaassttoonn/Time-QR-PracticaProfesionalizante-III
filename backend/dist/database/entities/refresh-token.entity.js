@@ -20,6 +20,9 @@ let RefreshTokenEntity = class RefreshTokenEntity {
     expires_at;
     created_at;
     usuario;
+    estaVigente(ahora = new Date()) {
+        return (!this.revocado && new Date(this.expires_at).getTime() > ahora.getTime());
+    }
 };
 exports.RefreshTokenEntity = RefreshTokenEntity;
 __decorate([

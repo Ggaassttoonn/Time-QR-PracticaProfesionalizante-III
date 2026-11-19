@@ -33,7 +33,7 @@ export class RefreshTokenRepository {
     return this.repo.save(token);
   }
 
-  async findByHash(tokenHash: string): Promise<RefreshTokenRecord | null> {
+  async findByHash(tokenHash: string): Promise<RefreshTokenEntity | null> {
     return this.repo.findOne({ where: { token_hash: tokenHash } });
   }
 

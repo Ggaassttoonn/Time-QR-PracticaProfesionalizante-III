@@ -7,4 +7,5 @@ export declare class TokenRecuperacionEntity {
     expires_at: Date;
     created_at: Date;
     usuario?: UsuarioEntity;
+    puedeUsarse(ahora?: Date): boolean;
 }

@@ -34,4 +34,9 @@ export class TokenRecuperacionEntity {
   @ManyToOne(() => UsuarioEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'usuario_id' })
   usuario?: UsuarioEntity;
+
+  /** Un token de recuperacion sirve una sola vez y solo hasta su vencimiento. */
+  puedeUsarse(ahora: Date = new Date()): boolean {
+    return !this.usado && new Date(this.expires_at).getTime() > ahora.getTime();
+  }
 }

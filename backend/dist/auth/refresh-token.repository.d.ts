@@ -12,7 +12,7 @@ export declare class RefreshTokenRepository {
     private readonly repo;
     constructor(repo: Repository<RefreshTokenEntity>);
     create(usuarioId: string, tokenHash: string, expiresAt: Date): Promise<RefreshTokenRecord>;
-    findByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+    findByHash(tokenHash: string): Promise<RefreshTokenEntity | null>;
     revokeByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
     revokeAllForUser(usuarioId: string): Promise<void>;
 }

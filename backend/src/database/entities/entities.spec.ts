@@ -1,4 +1,6 @@
 /// <reference types="jest" />
+import { RefreshTokenEntity } from './refresh-token.entity';
+import { TokenRecuperacionEntity } from './tokens-recuperacion.entity';
 import {
   Entrada,
   Estacionamiento,
@@ -138,5 +140,47 @@ describe('Entidades de dominio (POO y relaciones)', () => {
     expect(cerrado.registrarIngreso()).toBeNull();
     expect(lleno.registrarIngreso()).toBeNull();
     expect(vacio.registrarEgreso()).toBeNull();
+  });
+});
+
+describe('Tokens de dominio (vigencia y uso)', () => {
+  const ahora = new Date('2026-06-01T12:00:00Z');
+  const enUnaHora = new Date('2026-06-01T13:00:00Z');
+  const hace1Hora = new Date('2026-06-01T11:00:00Z');
+
+  const refresh = (over: Partial<RefreshTokenEntity>) =>
+    Object.assign(new RefreshTokenEntity(), {
+      revocado: false,
+      expires_at: enUnaHora,
+      ...over,
+    });
+  const recupero = (over: Partial<TokenRecuperacionEntity>) =>
+    Object.assign(new TokenRecuperacionEntity(), {
+      usado: false,
+      expires_at: enUnaHora,
+      ...over,
+    });
+
+  it('refresh token vigente: no revocado y sin vencer', () => {
+    expect(refresh({}).estaVigente(ahora)).toBe(true);
+  });
+
+  it('refresh token revocado o vencido no esta vigente', () => {
+    expect(refresh({ revocado: true }).estaVigente(ahora)).toBe(false);
+    expect(refresh({ expires_at: hace1Hora }).estaVigente(ahora)).toBe(false);
+  });
+
+  it('refresh token acepta vencimiento como string (lo que devuelve la base en algunos drivers)', () => {
+    expect(
+      refresh({
+        expires_at: enUnaHora.toISOString() as unknown as Date,
+      }).estaVigente(ahora),
+    ).toBe(true);
+  });
+
+  it('token de recuperacion se usa una sola vez y solo hasta vencer', () => {
+    expect(recupero({}).puedeUsarse(ahora)).toBe(true);
+    expect(recupero({ usado: true }).puedeUsarse(ahora)).toBe(false);
+    expect(recupero({ expires_at: hace1Hora }).puedeUsarse(ahora)).toBe(false);
   });
 });
