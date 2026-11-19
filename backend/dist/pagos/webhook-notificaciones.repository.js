@@ -14,26 +14,33 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WebhookNotificacionesRepository = void 0;
 const common_1 = require("@nestjs/common");
-const pg_1 = require("pg");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
+const entities_1 = require("../database/entities");
 let WebhookNotificacionesRepository = class WebhookNotificacionesRepository {
-    pool;
-    constructor(pool) {
-        this.pool = pool;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async registrar(input) {
         try {
-            await this.pool.query(`INSERT INTO webhook_notificaciones (tipo, payment_id, payload) VALUES ($1, $2, $3)`, [
-                input.tipo ?? null,
-                input.paymentId ?? null,
-                JSON.stringify(input.payload),
-            ]);
+            await this.repo.insert({
+                tipo: input.tipo ?? null,
+                payment_id: input.paymentId ?? null,
+                payload: input.payload,
+            });
         }
         catch {
         }
     }
     async marcarProcesada(paymentId) {
         try {
-            await this.pool.query(`UPDATE webhook_notificaciones SET estado = 'procesada', processed_at = NOW() WHERE payment_id = $1`, [paymentId]);
+            await this.repo
+                .createQueryBuilder()
+                .update(entities_1.WebhookNotificacionEntity)
+                .set({ estado: 'procesada', processed_at: () => 'NOW()' })
+                .where('payment_id = :paymentId', { paymentId })
+                .execute();
         }
         catch {
         }
@@ -42,7 +49,7 @@ let WebhookNotificacionesRepository = class WebhookNotificacionesRepository {
 exports.WebhookNotificacionesRepository = WebhookNotificacionesRepository;
 exports.WebhookNotificacionesRepository = WebhookNotificacionesRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.WebhookNotificacionEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], WebhookNotificacionesRepository);
 //# sourceMappingURL=webhook-notificaciones.repository.js.map

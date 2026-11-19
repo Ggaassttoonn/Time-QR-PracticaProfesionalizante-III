@@ -1,5 +1,5 @@
-import { OnModuleInit } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Repository } from 'typeorm';
+import { RefreshTokenEntity } from '../database/entities';
 export type RefreshTokenRecord = {
     id: string;
     usuario_id: string;
@@ -8,11 +8,9 @@ export type RefreshTokenRecord = {
     expires_at: Date;
     created_at: Date;
 };
-export declare class RefreshTokenRepository implements OnModuleInit {
-    private readonly pool;
-    constructor(pool: Pool);
-    onModuleInit(): Promise<void>;
-    private query;
+export declare class RefreshTokenRepository {
+    private readonly repo;
+    constructor(repo: Repository<RefreshTokenEntity>);
     create(usuarioId: string, tokenHash: string, expiresAt: Date): Promise<RefreshTokenRecord>;
     findByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
     revokeByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;

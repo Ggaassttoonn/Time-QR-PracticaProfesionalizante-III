@@ -27,7 +27,6 @@ let DatabaseModule = DatabaseModule_1 = class DatabaseModule {
         this.pool = pool;
     }
     static register() {
-        const useOrm = process.env.DATABASE_ORM !== 'false';
         const poolProvider = {
             provide: 'DATABASE_POOL',
             useFactory: (config) => (0, database_1.createPool)(config.getOrThrow('DATABASE_URL')),
@@ -35,29 +34,26 @@ let DatabaseModule = DatabaseModule_1 = class DatabaseModule {
         };
         return {
             module: DatabaseModule_1,
-            imports: useOrm
-                ? [
-                    typeorm_1.TypeOrmModule.forRootAsync({
-                        inject: [config_1.ConfigService],
-                        useFactory: (config) => ({
-                            type: 'postgres',
-                            url: (0, database_1.resolveDatabaseUrl)(config.getOrThrow('DATABASE_URL')),
-                            entities: entities_1.ALL_ENTITIES,
-                            synchronize: false,
-                            logging: false,
-                        }),
+            imports: [
+                typeorm_1.TypeOrmModule.forRootAsync({
+                    inject: [config_1.ConfigService],
+                    useFactory: (config) => ({
+                        type: 'postgres',
+                        url: (0, database_1.resolveDatabaseUrl)(config.getOrThrow('DATABASE_URL')),
+                        entities: entities_1.ALL_ENTITIES,
+                        synchronize: false,
+                        logging: false,
                     }),
-                    typeorm_1.TypeOrmModule.forFeature(entities_1.ALL_ENTITIES),
-                ]
-                : [],
+                }),
+                typeorm_1.TypeOrmModule.forFeature(entities_1.ALL_ENTITIES),
+            ],
             providers: [poolProvider],
-            exports: useOrm ? ['DATABASE_POOL', typeorm_1.TypeOrmModule] : ['DATABASE_POOL'],
+            exports: ['DATABASE_POOL', typeorm_1.TypeOrmModule],
         };
     }
     async onModuleInit() {
-        if (process.env.DATABASE_ORM === 'false') {
+        if (process.env.NODE_ENV === 'test')
             return;
-        }
         await (0, auto_migrate_1.runAutoMigrations)(this.pool);
     }
 };

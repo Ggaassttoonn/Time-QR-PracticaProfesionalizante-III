@@ -18,13 +18,10 @@ export class DatabaseModule implements OnModuleInit {
   constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
 
   /**
-   * Registra el pool de PostgreSQL y, salvo que `DATABASE_ORM=false`, la capa
-   * TypeORM. Las pruebas e2e desactivan TypeORM y usan su propio pool contra
-   * una base de pruebas local (E2E_DATABASE_URL).
+   * Registra el pool de PostgreSQL (para el acceso SQL que aun no migra a
+   * TypeORM) y la capa TypeORM con las entidades de dominio.
    */
   static register(): DynamicModule {
-    const useOrm = process.env.DATABASE_ORM !== 'false';
-
     const poolProvider = {
       provide: 'DATABASE_POOL',
       useFactory: (config: ConfigService) =>
@@ -34,33 +31,28 @@ export class DatabaseModule implements OnModuleInit {
 
     return {
       module: DatabaseModule,
-      imports: useOrm
-        ? [
-            TypeOrmModule.forRootAsync({
-              inject: [ConfigService],
-              useFactory: (config: ConfigService) => ({
-                type: 'postgres',
-                url: resolveDatabaseUrl(
-                  config.getOrThrow<string>('DATABASE_URL'),
-                ),
-                entities: ALL_ENTITIES,
-                synchronize: false,
-                logging: false,
-              }),
-            }),
-            TypeOrmModule.forFeature(ALL_ENTITIES),
-          ]
-        : [],
+      imports: [
+        TypeOrmModule.forRootAsync({
+          inject: [ConfigService],
+          useFactory: (config: ConfigService) => ({
+            type: 'postgres',
+            url: resolveDatabaseUrl(config.getOrThrow<string>('DATABASE_URL')),
+            entities: ALL_ENTITIES,
+            synchronize: false,
+            logging: false,
+          }),
+        }),
+        TypeOrmModule.forFeature(ALL_ENTITIES),
+      ],
       providers: [poolProvider],
-      exports: useOrm ? ['DATABASE_POOL', TypeOrmModule] : ['DATABASE_POOL'],
+      exports: ['DATABASE_POOL', TypeOrmModule],
     };
   }
 
   async onModuleInit(): Promise<void> {
-    // En tests las migraciones las aplica la propia prueba (real-db.ts).
-    if (process.env.DATABASE_ORM === 'false') {
-      return;
-    }
+    // En tests las migraciones las aplica una sola vez el arnes (real-db.ts) y
+    // luego vacia las tablas; volver a migrar sembraria datos demo otra vez.
+    if (process.env.NODE_ENV === 'test') return;
     await runAutoMigrations(this.pool);
   }
 }

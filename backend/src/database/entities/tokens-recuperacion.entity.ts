@@ -1,0 +1,37 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+import { UsuarioEntity } from './usuario.entity';
+
+/**
+ * Token de un solo uso para recuperar la contrasena por email.
+ */
+@Entity({ name: 'tokens_recuperacion' })
+export class TokenRecuperacionEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  usuario_id!: string;
+
+  @Column({ type: 'varchar', unique: true })
+  token!: string;
+
+  @Column({ type: 'boolean', default: false })
+  usado!: boolean;
+
+  @Column({ type: 'timestamptz' })
+  expires_at!: Date;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
+
+  @ManyToOne(() => UsuarioEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'usuario_id' })
+  usuario?: UsuarioEntity;
+}

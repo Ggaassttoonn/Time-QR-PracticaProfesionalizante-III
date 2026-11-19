@@ -1,4 +1,5 @@
-import { Pool } from 'pg';
+import { Repository } from 'typeorm';
+import { TokenRecuperacionEntity } from '../database/entities';
 export type TokenRecuperacion = {
     id: string;
     usuario_id: string;
@@ -8,9 +9,8 @@ export type TokenRecuperacion = {
     created_at: Date;
 };
 export declare class PasswordResetRepository {
-    private readonly pool;
-    constructor(pool: Pool);
-    private query;
+    private readonly repo;
+    constructor(repo: Repository<TokenRecuperacionEntity>);
     create(usuarioId: string, token: string, expiresAt: Date): Promise<TokenRecuperacion>;
     findByToken(token: string): Promise<TokenRecuperacion | null>;
     markUsed(token: string): Promise<TokenRecuperacion | null>;

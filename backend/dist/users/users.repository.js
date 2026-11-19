@@ -14,60 +14,67 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersRepository = void 0;
 const common_1 = require("@nestjs/common");
-const pg_1 = require("pg");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
 const uuid_helper_1 = require("../common/helpers/uuid.helper");
+const entities_1 = require("../database/entities");
 let UsersRepository = class UsersRepository {
-    pool;
-    constructor(pool) {
-        this.pool = pool;
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async findByEmail(email) {
-        const rows = await this.query('SELECT * FROM usuarios WHERE email = $1 AND activo = true', [email.toLowerCase()]);
-        return rows[0] ?? null;
+        return this.repo.findOne({
+            where: { email: email.toLowerCase(), activo: true },
+        });
     }
     async findByEmailIncludingInactive(email) {
-        const rows = await this.query('SELECT * FROM usuarios WHERE email = $1', [email.toLowerCase()]);
-        return rows[0] ?? null;
+        return this.repo.findOne({ where: { email: email.toLowerCase() } });
     }
     async findById(id) {
         if (!(0, uuid_helper_1.isUuid)(id))
             return null;
-        const rows = await this.query('SELECT * FROM usuarios WHERE id = $1 AND activo = true', [id]);
-        return rows[0] ?? null;
+        return this.repo.findOne({ where: { id, activo: true } });
     }
     async create(email, passwordHash, nombre, rol = 'participant') {
-        const rows = await this.query(`INSERT INTO usuarios (email, password_hash, nombre, rol)
-       VALUES ($1, $2, $3, $4)
-       RETURNING *`, [email.toLowerCase(), passwordHash, nombre, rol]);
-        return rows[0];
+        const usuario = this.repo.create({
+            email: email.toLowerCase(),
+            password_hash: passwordHash,
+            nombre,
+            rol,
+        });
+        return this.repo.save(usuario);
     }
     async list(filters = {}) {
-        const conditions = ['activo = true'];
-        const values = [];
-        if (filters.rol) {
-            values.push(filters.rol);
-            conditions.push(`rol = $${values.length}`);
-        }
-        const rows = await this.query(`SELECT * FROM usuarios WHERE ${conditions.join(' AND ')} ORDER BY created_at DESC`, values);
-        return rows;
+        return this.repo.find({
+            where: {
+                activo: true,
+                ...(filters.rol ? { rol: filters.rol } : {}),
+            },
+            order: { created_at: 'DESC' },
+        });
     }
     async updateRol(id, rol) {
-        const rows = await this.query('UPDATE usuarios SET rol = $1 WHERE id = $2 AND activo = true RETURNING *', [rol, id]);
-        return rows[0] ?? null;
+        return this.actualizarActivo(id, { rol });
     }
     async updatePassword(id, passwordHash) {
-        const rows = await this.query('UPDATE usuarios SET password_hash = $1 WHERE id = $2 AND activo = true RETURNING *', [passwordHash, id]);
-        return rows[0] ?? null;
+        return this.actualizarActivo(id, { password_hash: passwordHash });
+    }
+    async actualizarActivo(id, cambios) {
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.UsuarioEntity)
+            .set(cambios)
+            .where('id = :id AND activo = true', { id })
+            .returning('*')
+            .execute();
+        return resultado.raw[0] ?? null;
     }
 };
 exports.UsersRepository = UsersRepository;
 exports.UsersRepository = UsersRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.UsuarioEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], UsersRepository);
 //# sourceMappingURL=users.repository.js.map

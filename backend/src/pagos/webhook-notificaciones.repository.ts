@@ -1,9 +1,14 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { WebhookNotificacionEntity } from '../database/entities';
 
 @Injectable()
 export class WebhookNotificacionesRepository {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
+  constructor(
+    @InjectRepository(WebhookNotificacionEntity)
+    private readonly repo: Repository<WebhookNotificacionEntity>,
+  ) {}
 
   async registrar(input: {
     tipo?: string;
@@ -11,14 +16,11 @@ export class WebhookNotificacionesRepository {
     payload: unknown;
   }): Promise<void> {
     try {
-      await this.pool.query(
-        `INSERT INTO webhook_notificaciones (tipo, payment_id, payload) VALUES ($1, $2, $3)`,
-        [
-          input.tipo ?? null,
-          input.paymentId ?? null,
-          JSON.stringify(input.payload),
-        ],
-      );
+      await this.repo.insert({
+        tipo: input.tipo ?? null,
+        payment_id: input.paymentId ?? null,
+        payload: input.payload as object,
+      });
     } catch {
       // No bloquear el webhook si falla el registro.
     }
@@ -26,10 +28,12 @@ export class WebhookNotificacionesRepository {
 
   async marcarProcesada(paymentId: string): Promise<void> {
     try {
-      await this.pool.query(
-        `UPDATE webhook_notificaciones SET estado = 'procesada', processed_at = NOW() WHERE payment_id = $1`,
-        [paymentId],
-      );
+      await this.repo
+        .createQueryBuilder()
+        .update(WebhookNotificacionEntity)
+        .set({ estado: 'procesada', processed_at: () => 'NOW()' })
+        .where('payment_id = :paymentId', { paymentId })
+        .execute();
     } catch {
       // ignore
     }

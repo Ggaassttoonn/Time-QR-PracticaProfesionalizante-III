@@ -1,7 +1,8 @@
-import { Pool } from 'pg';
+import { Repository } from 'typeorm';
+import { WebhookNotificacionEntity } from '../database/entities';
 export declare class WebhookNotificacionesRepository {
-    private readonly pool;
-    constructor(pool: Pool);
+    private readonly repo;
+    constructor(repo: Repository<WebhookNotificacionEntity>);
     registrar(input: {
         tipo?: string;
         paymentId?: string;

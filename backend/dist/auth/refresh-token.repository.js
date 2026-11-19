@@ -14,56 +14,48 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RefreshTokenRepository = void 0;
 const common_1 = require("@nestjs/common");
-const pg_1 = require("pg");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
+const entities_1 = require("../database/entities");
 let RefreshTokenRepository = class RefreshTokenRepository {
-    pool;
-    constructor(pool) {
-        this.pool = pool;
-    }
-    async onModuleInit() {
-        try {
-            await this.pool.query(`
-        CREATE TABLE IF NOT EXISTS refresh_tokens (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-          token_hash TEXT NOT NULL UNIQUE,
-          revocado BOOLEAN NOT NULL DEFAULT false,
-          expires_at TIMESTAMPTZ NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_refresh_tokens_usuario_id ON refresh_tokens(usuario_id);
-        CREATE INDEX IF NOT EXISTS idx_refresh_tokens_token_hash ON refresh_tokens(token_hash);
-      `);
-        }
-        catch {
-        }
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async create(usuarioId, tokenHash, expiresAt) {
-        const rows = await this.query(`INSERT INTO refresh_tokens (usuario_id, token_hash, expires_at)
-       VALUES ($1, $2, $3)
-       RETURNING *`, [usuarioId, tokenHash, expiresAt]);
-        return rows[0];
+        const token = this.repo.create({
+            usuario_id: usuarioId,
+            token_hash: tokenHash,
+            expires_at: expiresAt,
+        });
+        return this.repo.save(token);
     }
     async findByHash(tokenHash) {
-        const rows = await this.query('SELECT * FROM refresh_tokens WHERE token_hash = $1', [tokenHash]);
-        return rows[0] ?? null;
+        return this.repo.findOne({ where: { token_hash: tokenHash } });
     }
     async revokeByHash(tokenHash) {
-        const rows = await this.query('UPDATE refresh_tokens SET revocado = true WHERE token_hash = $1 RETURNING *', [tokenHash]);
-        return rows[0] ?? null;
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.RefreshTokenEntity)
+            .set({ revocado: true })
+            .where('token_hash = :tokenHash', { tokenHash })
+            .returning('*')
+            .execute();
+        return resultado.raw[0] ?? null;
     }
     async revokeAllForUser(usuarioId) {
-        await this.query('UPDATE refresh_tokens SET revocado = true WHERE usuario_id = $1 AND revocado = false', [usuarioId]);
+        await this.repo
+            .createQueryBuilder()
+            .update(entities_1.RefreshTokenEntity)
+            .set({ revocado: true })
+            .where('usuario_id = :usuarioId AND revocado = false', { usuarioId })
+            .execute();
     }
 };
 exports.RefreshTokenRepository = RefreshTokenRepository;
 exports.RefreshTokenRepository = RefreshTokenRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.RefreshTokenEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], RefreshTokenRepository);
 //# sourceMappingURL=refresh-token.repository.js.map

@@ -1,5 +1,7 @@
-import { Injectable, Inject, OnModuleInit } from '@nestjs/common';
-import { Pool, QueryResultRow } from 'pg';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RefreshTokenEntity } from '../database/entities';
 
 export type RefreshTokenRecord = {
   id: string;
@@ -11,70 +13,46 @@ export type RefreshTokenRecord = {
 };
 
 @Injectable()
-export class RefreshTokenRepository implements OnModuleInit {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
-
-  async onModuleInit(): Promise<void> {
-    try {
-      await this.pool.query(`
-        CREATE TABLE IF NOT EXISTS refresh_tokens (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-          token_hash TEXT NOT NULL UNIQUE,
-          revocado BOOLEAN NOT NULL DEFAULT false,
-          expires_at TIMESTAMPTZ NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE INDEX IF NOT EXISTS idx_refresh_tokens_usuario_id ON refresh_tokens(usuario_id);
-        CREATE INDEX IF NOT EXISTS idx_refresh_tokens_token_hash ON refresh_tokens(token_hash);
-      `);
-    } catch {
-      // Ignorar en entornos de test sin base de datos real
-    }
-  }
-
-  private async query<T extends QueryResultRow>(
-    text: string,
-    params?: unknown[],
-  ): Promise<T[]> {
-    const result = await this.pool.query<T>(text, params);
-    return result.rows;
-  }
+export class RefreshTokenRepository {
+  constructor(
+    @InjectRepository(RefreshTokenEntity)
+    private readonly repo: Repository<RefreshTokenEntity>,
+  ) {}
 
   async create(
     usuarioId: string,
     tokenHash: string,
     expiresAt: Date,
   ): Promise<RefreshTokenRecord> {
-    const rows = await this.query<RefreshTokenRecord>(
-      `INSERT INTO refresh_tokens (usuario_id, token_hash, expires_at)
-       VALUES ($1, $2, $3)
-       RETURNING *`,
-      [usuarioId, tokenHash, expiresAt],
-    );
-    return rows[0];
+    const token = this.repo.create({
+      usuario_id: usuarioId,
+      token_hash: tokenHash,
+      expires_at: expiresAt,
+    });
+    return this.repo.save(token);
   }
 
   async findByHash(tokenHash: string): Promise<RefreshTokenRecord | null> {
-    const rows = await this.query<RefreshTokenRecord>(
-      'SELECT * FROM refresh_tokens WHERE token_hash = $1',
-      [tokenHash],
-    );
-    return rows[0] ?? null;
+    return this.repo.findOne({ where: { token_hash: tokenHash } });
   }
 
   async revokeByHash(tokenHash: string): Promise<RefreshTokenRecord | null> {
-    const rows = await this.query<RefreshTokenRecord>(
-      'UPDATE refresh_tokens SET revocado = true WHERE token_hash = $1 RETURNING *',
-      [tokenHash],
-    );
-    return rows[0] ?? null;
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .update(RefreshTokenEntity)
+      .set({ revocado: true })
+      .where('token_hash = :tokenHash', { tokenHash })
+      .returning('*')
+      .execute();
+    return (resultado.raw as RefreshTokenRecord[])[0] ?? null;
   }
 
   async revokeAllForUser(usuarioId: string): Promise<void> {
-    await this.query(
-      'UPDATE refresh_tokens SET revocado = true WHERE usuario_id = $1 AND revocado = false',
-      [usuarioId],
-    );
+    await this.repo
+      .createQueryBuilder()
+      .update(RefreshTokenEntity)
+      .set({ revocado: true })
+      .where('usuario_id = :usuarioId AND revocado = false', { usuarioId })
+      .execute();
   }
 }

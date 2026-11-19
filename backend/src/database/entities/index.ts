@@ -6,6 +6,9 @@ import { CateringEntity } from './catering.entity';
 import { EstacionamientoEntity } from './estacionamiento.entity';
 import { AccesoEntity } from './acceso.entity';
 import { SesionQrEntity } from './sesion-qr.entity';
+import { RefreshTokenEntity } from './refresh-token.entity';
+import { TokenRecuperacionEntity } from './tokens-recuperacion.entity';
+import { WebhookNotificacionEntity } from './webhook-notificacion.entity';
 
 export {
   UsuarioEntity,
@@ -16,6 +19,9 @@ export {
   EstacionamientoEntity,
   AccesoEntity,
   SesionQrEntity,
+  RefreshTokenEntity,
+  TokenRecuperacionEntity,
+  WebhookNotificacionEntity,
 };
 
 export * from './types';
@@ -29,4 +35,7 @@ export const ALL_ENTITIES = [
   EstacionamientoEntity,
   AccesoEntity,
   SesionQrEntity,
+  RefreshTokenEntity,
+  TokenRecuperacionEntity,
+  WebhookNotificacionEntity,
 ];

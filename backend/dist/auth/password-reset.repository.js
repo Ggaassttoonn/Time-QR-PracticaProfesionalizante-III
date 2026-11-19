@@ -14,38 +14,48 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PasswordResetRepository = void 0;
 const common_1 = require("@nestjs/common");
-const pg_1 = require("pg");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
+const entities_1 = require("../database/entities");
 let PasswordResetRepository = class PasswordResetRepository {
-    pool;
-    constructor(pool) {
-        this.pool = pool;
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async create(usuarioId, token, expiresAt) {
-        const rows = await this.query(`INSERT INTO tokens_recuperacion (usuario_id, token, expires_at)
-       VALUES ($1, $2, $3)
-       RETURNING *`, [usuarioId, token, expiresAt]);
-        return rows[0];
+        const registro = this.repo.create({
+            usuario_id: usuarioId,
+            token,
+            expires_at: expiresAt,
+        });
+        return this.repo.save(registro);
     }
     async findByToken(token) {
-        const rows = await this.query('SELECT * FROM tokens_recuperacion WHERE token = $1', [token]);
-        return rows[0] ?? null;
+        return this.repo.findOne({ where: { token } });
     }
     async markUsed(token) {
-        const rows = await this.query('UPDATE tokens_recuperacion SET usado = true WHERE token = $1 RETURNING *', [token]);
-        return rows[0] ?? null;
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.TokenRecuperacionEntity)
+            .set({ usado: true })
+            .where('token = :token', { token })
+            .returning('*')
+            .execute();
+        return resultado.raw[0] ?? null;
     }
     async invalidateForUser(usuarioId) {
-        await this.query('UPDATE tokens_recuperacion SET usado = true WHERE usuario_id = $1 AND usado = false', [usuarioId]);
+        await this.repo
+            .createQueryBuilder()
+            .update(entities_1.TokenRecuperacionEntity)
+            .set({ usado: true })
+            .where('usuario_id = :usuarioId AND usado = false', { usuarioId })
+            .execute();
     }
 };
 exports.PasswordResetRepository = PasswordResetRepository;
 exports.PasswordResetRepository = PasswordResetRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.TokenRecuperacionEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], PasswordResetRepository);
 //# sourceMappingURL=password-reset.repository.js.map

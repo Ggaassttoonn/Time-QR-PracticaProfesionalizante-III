@@ -1,0 +1,37 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+import { UsuarioEntity } from './usuario.entity';
+
+/**
+ * Refresh token rotatorio: se guarda solo su hash y se revoca al usarse.
+ */
+@Entity({ name: 'refresh_tokens' })
+export class RefreshTokenEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  usuario_id!: string;
+
+  @Column({ type: 'text', unique: true })
+  token_hash!: string;
+
+  @Column({ type: 'boolean', default: false })
+  revocado!: boolean;
+
+  @Column({ type: 'timestamptz' })
+  expires_at!: Date;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
+
+  @ManyToOne(() => UsuarioEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'usuario_id' })
+  usuario?: UsuarioEntity;
+}
