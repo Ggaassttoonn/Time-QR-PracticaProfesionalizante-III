@@ -163,6 +163,8 @@ Selección representativa por técnica de caja negra. La suite completa está en
   - `src/components/Brand.test.jsx`
   - `src/components/CheckoutResultView.test.jsx`
   - `src/components/EntranceView.test.jsx`
+  - `src/hooks/useEntradaQr.test.jsx`
+  - `src/routes.test.js`
 - **Comandos:**
 
   ```bash
@@ -182,7 +184,8 @@ Selección representativa por técnica de caja negra. La suite completa está en
   - `backend`: `npm install` → `npm test -w backend` → `npm run test:e2e -w backend` → `npm run build -w backend`.
   - `frontend`: `npm install` → `npm test -w frontend` → `npm run lint -w frontend` → `npm run build -w frontend`.
   - Se usa `npm install` (no `npm ci`) para que el runner Linux resuelva los bindings nativos opcionales. Además, `frontend/package.json` declara como `optionalDependencies` los binarios Linux de `rolldown`, `oxlint` y `lightningcss`, porque `npm ci` los omite por un bug conocido de npm con dependencias opcionales por plataforma.
-- **Última corrida local (2026-11-18, Node v22.15.0 / npm 10.9.2):** 451 pruebas backend en verde (214 unitarias + 237 e2e) y 32 pruebas frontend en 8 archivos, 0 fallidas. Los e2e corren contra una base PostgreSQL 16 local de pruebas (`E2E_DATABASE_URL`, nombre que termina en `_test`); nunca usan credenciales de produccion.
+- **Última corrida unitaria (2026-11-19):** backend Jest 227 pruebas en 16 suites, 227 aprobadas; frontend Vitest 47 pruebas en 10 archivos, 47 aprobadas, 0 fallidas.
+- **Última corrida completa con e2e (2026-11-18, Node v22.15.0 / npm 10.9.2):** 451 pruebas backend en verde (214 unitarias + 237 e2e), 0 fallidas. Los e2e no se volvieron a correr el 2026-11-19 porque requieren PostgreSQL de pruebas. Los e2e corren contra una base PostgreSQL 16 local de pruebas (`E2E_DATABASE_URL`, nombre que termina en `_test`); nunca usan credenciales de produccion.
 - **Pipeline en GitHub Actions:** run `44419755108` (commit `d01326f`) finalizado en verde, con los jobs `Backend (Jest + Build)` y `Frontend (Vitest + Lint + Build)`. Los warnings de `oxlint` y el aviso de deprecación de Node 20 en las acciones no bloquean el pipeline.
 - **Histórico base (Sprint 3, 2026-09-30):** 229 pruebas backend (94 unitarias + 135 e2e), 229 aprobadas, 0 fallidas.
 
