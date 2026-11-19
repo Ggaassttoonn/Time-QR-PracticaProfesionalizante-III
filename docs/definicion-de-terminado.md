@@ -19,7 +19,7 @@ Una historia de usuario o corrección de defecto se considera **Hecha** únicame
    - Consultas SQL parametrizadas (`$1`, `$2`, ...) sin interpolación directa de variables ni secretos hardcodeados.
 3. **Pruebas automatizadas:**
    - Pruebas unitarias en backend (`*.spec.ts`) para reglas de negocio y casos borde.
-   - Pruebas e2e en backend (`*.e2e-spec.ts` contra `FakePool`) cubriendo contratos HTTP (`200`/`201`/`400`/`401`/`403`/`404`/`409`).
+   - Pruebas e2e en backend (`*.e2e-spec.ts` contra PostgreSQL real) cubriendo contratos HTTP (`200`/`201`/`400`/`401`/`403`/`404`/`409`).
    - Pruebas unitarias/de componente en frontend (`*.test.{js,jsx}` en Vitest) para utilidades, hooks y flujos de UI críticos.
 4. **Integración Continua (CI) en verde:**
    - Pipeline `.github/workflows/ci.yml` aprobado sin errores en ambos jobs (`backend` y `frontend`: tests, `oxlint` y `build`).

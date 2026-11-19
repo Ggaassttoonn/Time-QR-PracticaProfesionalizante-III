@@ -134,7 +134,7 @@ Cada sprint = 2 semanas. Ver criterios transversales en [Definición de Terminad
 | US-32 | Login federado con Google OAuth 2.0 | Hecho |
 | US-28 | Pagos con Mercado Pago + webhook HMAC (`PagosModule`, `CheckoutResultView`) y billetera de tickets/servicios (`BilleteraModule`, `BilleteraView`) | Hecho |
 | — | Asistente AI (`AiModule`) y entidades TypeORM (`ALL_ENTITIES` en `DatabaseModule`) | Hecho |
-| US-23 (cierre) | 451 pruebas backend (214 unitarias + 237 e2e con `FakePool`) + 32 pruebas frontend (8 archivos Vitest) | Hecho |
+| US-23 (cierre) | 451 pruebas backend (214 unitarias + 237 e2e contra PostgreSQL real) + 32 pruebas frontend (8 archivos Vitest) | Hecho |
 | US-24 | `Dockerfile` (`node:20-alpine`) + `docker-compose.yml` (`db` + `backend` sirviendo SPA) + `docs/instalacion.md` | Hecho |
 | US-33 | CI en GitHub Actions (`.github/workflows/ci.yml`), cierre de defectos en GitHub Issues (`#71`–`#76`), plantillas `.github/`, DoD, retrospectiva y RCA | Hecho |
 

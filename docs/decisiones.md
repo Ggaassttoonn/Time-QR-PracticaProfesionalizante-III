@@ -20,11 +20,11 @@
 - **Por qué se tomó ese camino (justificación del SQL manual sobre `pg`):**
   1. **Control exacto de concurrencia y locks:** operaciones críticas como emitir una entrada (`entradas.repository.ts`) o registrar ingreso/egreso de estacionamiento requieren transacciones explícitas (`BEGIN` / `COMMIT` / `ROLLBACK`), bloqueo pesimista `SELECT ... FOR UPDATE` y restricciones `CHECK` en PostgreSQL (código `23514`) sin depender de abstracciones opacas del ORM.
   2. **Transparencia y cero consultas N+1 ocultas:** cada repositorio (`*.repository.ts`) ejecuta SQL explícito con parámetros posicionales (`$1`, `$2`, ...) y `RETURNING *`, evitando hidrataciones innecesarias o joins implícitos costosos en endpoints de métricas y listados.
-  3. **Testabilidad e2e sin base de datos externa:** al concentrar todo el acceso a datos en el token `DATABASE_POOL` (`pg.Pool`), las pruebas de integración/e2e pueden inyectar un `FakePool` en memoria (`backend/test/support/fake-pool.ts`) que valida e interpreta las sentencias SQL reales sin levantar PostgreSQL.
+  3. **Testabilidad e2e sin base de datos externa:** al concentrar todo el acceso a datos en el token `DATABASE_POOL` (`pg.Pool`), las pruebas de integración/e2e pueden apuntar a una base PostgreSQL local de pruebas (`E2E_DATABASE_URL`, ver ADR-005).
   4. **Migraciones deterministas:** los archivos SQL en `backend/db/migrations/` corren tanto con `npm run db:migrate -w backend`, como al iniciar `DatabaseModule` (`runAutoMigrations`) y al inicializar el contenedor `db` en `/docker-entrypoint-initdb.d`.
-- **Evolución posterior (incorporación de TypeORM):** en sprints posteriores se sumó `@nestjs/typeorm` (`ALL_ENTITIES` en `backend/src/database/entities/`) para modelar las entidades del dominio con sus relaciones (`@ManyToOne`, `@OneToMany`, `@JoinColumn`) y métodos de dominio (p. ej. `esGratuito()`), manteniendo `DATABASE_POOL` para los repositorios SQL y desactivando TypeORM en e2e mediante `DATABASE_ORM=false` (`backend/test/setup-env.ts`).
-- **Alternativas consideradas:** almacenamiento en memoria `_store.ts` (descartado en S3 por no persistir entre reinicios); Prisma o TypeORM exclusivo con `synchronize: true` (descartado por menor control sobre `FOR UPDATE`, `CHECK` constraints y compatibilidad directa con `FakePool`).
-- **Consecuencia:** mayor verbosidad en los repositorios SQL y necesidad de mantener sincronizado `FakePool` cuando cambian las consultas, a cambio de control total sobre transacciones, cero N+1 y suite e2e 100 % autónoma.
+- **Evolución posterior (incorporación de TypeORM):** en sprints posteriores se sumó `@nestjs/typeorm` (`ALL_ENTITIES` en `backend/src/database/entities/`) para modelar las entidades del dominio con sus relaciones (`@ManyToOne`, `@OneToMany`, `@JoinColumn`) y métodos de dominio (p. ej. `esGratuito()`), y migrando los repositorios a TypeORM (`Repository`, `QueryBuilder`, `DataSource.transaction`). `DATABASE_POOL` queda solo para las migraciones SQL.
+- **Alternativas consideradas:** almacenamiento en memoria `_store.ts` (descartado en S3 por no persistir entre reinicios); Prisma o TypeORM exclusivo con `synchronize: true` (descartado por menor control sobre `FOR UPDATE`, `CHECK` constraints y control del SQL emitido).
+- **Consecuencia:** mayor verbosidad en los repositorios SQL y necesidad de una base PostgreSQL local para correr los e2e, a cambio de probar el SQL real.
 
 ---
 
@@ -46,11 +46,11 @@
 
 ---
 
-## ADR-005 · Estrategia de pruebas e2e sin base de datos externa (`FakePool` + Vitest/jsdom)
+## ADR-005 · Estrategia de pruebas e2e contra PostgreSQL real (reemplaza la versión con `FakePool`)
 
 - **Contexto:** ejecutar pruebas e2e contra una instancia real de PostgreSQL (local o Neon) acopla el CI a credenciales externas, introduce latencia y arriesga contaminar datos reales si existe un `.env.local` configurado.
 - **Decisión:**
-  - En backend e2e (`backend/test/`), `setup-env.ts` fija `DATABASE_ORM=false` y reemplaza `DATABASE_POOL` por `FakePool` (`backend/test/support/fake-pool.ts`), levantando el `AppModule` real y la configuración compartida de `setup-app.ts` (CORS, cookies, `ValidationPipe`, `HttpExceptionFilter`). Ante cualquier consulta SQL no contemplada, `FakePool` falla explícitamente.
+  - En backend e2e (`backend/test/`), `setup-env.ts` fija `DATABASE_URL` a la base de pruebas local (`E2E_DATABASE_URL`, validada por `real-db.ts`) y levanta el `AppModule` real con la configuracion compartida de `setup-app.ts`. Las suites corren en serie (`--runInBand`). Para correrlas: `docker run -d --name timeqr-verify -e POSTGRES_PASSWORD=verify -p 55432:5432 postgres:16-alpine`, crear la base `timeqr_test` y ejecutar `E2E_DATABASE_URL=postgres://postgres:verify@localhost:55432/timeqr_test npm run test:e2e -w backend`. En CI, la job de backend levanta un servicio `postgres:16`.
   - En frontend, `Vitest` + `@testing-library/react` + `jsdom` (`frontend/vitest.config.js`) prueba utilidades, cliente HTTP, hooks y vistas críticas mockeando `/api/*` y canvas QR.
 - **Alternativas consideradas:** levantar PostgreSQL en Docker para cada corrida de tests (más lento y complejo en entornos locales Windows); mockear servicios enteros en e2e (pierde cobertura de `ValidationPipe`, guards, routing y SQL).
 - **Consecuencia:** 451 pruebas en backend (214 unitarias + 237 e2e) y 32 en frontend se ejecutan en segundos sin red ni BD externa.

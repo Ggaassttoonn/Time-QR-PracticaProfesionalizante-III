@@ -9,15 +9,15 @@ Niveles aplicados al monorepo (backend NestJS + frontend React/Vite):
 | Nivel | Qué se prueba | Herramienta | Ubicación |
 |---|---|---|---|
 | Backend — Unitario | Servicios, helpers y guards: hashing, JWT, validaciones de negocio, transiciones de estado, roles, catering, estacionamientos, pagos, billetera, QR y stats | Jest + mocks de repositorio | `backend/src/**/*.spec.ts` |
-| Backend — Integración / e2e | HTTP completo: routing, `ValidationPipe`, guards, filtro de errores, prefijo `/api`, cookies, eventos, entradas, catering, estacionamientos, QR y QR-login | Jest + supertest + `FakePool` | `backend/test/**/*.e2e-spec.ts` |
+| Backend — Integración / e2e | HTTP completo: routing, `ValidationPipe`, guards, filtro de errores, prefijo `/api`, cookies, eventos, entradas, catering, estacionamientos, QR y QR-login | Jest + supertest + PostgreSQL 16 real (`E2E_DATABASE_URL`) | `backend/test/**/*.e2e-spec.ts` |
 | Frontend — Unitario / Componentes | Utilidades (`media`, `maps`), cliente HTTP y sesión (`client.js`), hooks (`useTheme`, `useAuth`) y componentes (`Brand`, `CheckoutResultView`, `EntranceView`) | Vitest + `@testing-library/react` + `jsdom` | `frontend/src/**/*.test.{js,jsx}` |
 
 Decisiones de diseño:
 
-- **Backend e2e sin PostgreSQL externo:** los tests e2e levantan el `AppModule` real y sustituyen `DATABASE_POOL` por `backend/test/support/fake-pool.ts`, una implementación en memoria que interpreta el SQL emitido por los repositorios. Ante cualquier consulta no reconocida falla de forma explícita, de modo que un cambio de esquema no pasa inadvertido.
+- **Backend e2e contra PostgreSQL real:** los tests levantan el `AppModule` real contra una base local de pruebas (`E2E_DATABASE_URL`, cuyo nombre debe terminar en `_test`). `backend/test/support/real-db.ts` aplica las migraciones, vacía las tablas entre suites y rechaza cualquier URL que no sea local. Se ejecutan en serie (`--runInBand`) porque comparten la base.
 - **Paridad entre test y producción en backend:** la configuración de la aplicación (CORS, cookies, `ValidationPipe`, `HttpExceptionFilter`, prefijo y assets estáticos) vive en `backend/src/config/setup-app.ts` y la usan tanto `main.ts` como los tests.
 - **Aislamiento de artefactos y secretos:** las cookies se firman con un secreto propio de test; las pruebas de carga de imagen borran en su `afterAll` los archivos generados en `backend/uploads/`.
-- **Aislamiento de la base de datos:** `backend/test/setup-env.ts` define `DATABASE_ORM=false`, por lo que los e2e no inicializan el `DataSource` de TypeORM ni aplican migraciones: toda la persistencia pasa por el `FakePool`. Esto evita que un `.env.local` con credenciales reales haga que la suite consulte o modifique producción.
+- **Aislamiento de la base de datos:** `backend/test/setup-env.ts` fija `DATABASE_URL` a la base de pruebas validada por `urlBaseDePruebas()`. Si la URL no es local o no termina en `_test`, la suite falla antes de conectarse, así que un `.env.local` con credenciales reales no puede tocar producción.
 - **Frontend con Vitest + jsdom:** `frontend/vitest.config.js` reutiliza `frontend/vite.config.js` y ejecuta en `jsdom` con `frontend/src/test/setup.js` (`@testing-library/jest-dom/vitest` y `cleanup()` automático). Las llamadas HTTP a `/api/*` y la generación de canvas QR se mockean en los tests unitarios/de componentes para evitar dependencias de red o de servidor.
 - **Despliegue en Docker:** `Dockerfile` empaqueta `backend/dist`, `backend/db` y `frontend/dist` sobre `node:20-alpine` con `npm ci --omit=dev`; `docker-compose.yml` orquesta `db` (`postgres:16-alpine` con migraciones en `/docker-entrypoint-initdb.d`) y `backend`.
 
@@ -115,7 +115,7 @@ Selección representativa por técnica de caja negra. La suite completa está en
 
 ### Backend (Jest)
 
-- **Ubicación:** `backend/src/**/*.spec.ts` (unitarios) y `backend/test/**/*.e2e-spec.ts` (e2e con `FakePool`).
+- **Ubicación:** `backend/src/**/*.spec.ts` (unitarios) y `backend/test/**/*.e2e-spec.ts` (e2e contra PostgreSQL real).
 - **Suites unitarias en el repositorio:**
   - `src/auth/auth.service.spec.ts`
   - `src/auth/auth.controller.spec.ts`
@@ -147,7 +147,7 @@ Selección representativa por técnica de caja negra. La suite completa está en
 
   ```bash
   npm test -w backend              # pruebas unitarias (Jest)
-  npm run test:e2e -w backend      # pruebas e2e (Jest + supertest + FakePool)
+  npm run test:e2e -w backend      # pruebas e2e (Jest + supertest + PostgreSQL real, con E2E_DATABASE_URL)
   npm run build -w backend         # compilación TypeScript
   ```
 
@@ -182,7 +182,7 @@ Selección representativa por técnica de caja negra. La suite completa está en
   - `backend`: `npm install` → `npm test -w backend` → `npm run test:e2e -w backend` → `npm run build -w backend`.
   - `frontend`: `npm install` → `npm test -w frontend` → `npm run lint -w frontend` → `npm run build -w frontend`.
   - Se usa `npm install` (no `npm ci`) para que el runner Linux resuelva los bindings nativos opcionales. Además, `frontend/package.json` declara como `optionalDependencies` los binarios Linux de `rolldown`, `oxlint` y `lightningcss`, porque `npm ci` los omite por un bug conocido de npm con dependencias opcionales por plataforma.
-- **Última corrida local (2026-11-18, Node v22.15.0 / npm 10.9.2):** 451 pruebas backend en verde (214 unitarias + 237 e2e) y 32 pruebas frontend en 8 archivos, 0 fallidas. Los e2e corren contra el `FakePool` y no requieren PostgreSQL ni credenciales reales.
+- **Última corrida local (2026-11-18, Node v22.15.0 / npm 10.9.2):** 451 pruebas backend en verde (214 unitarias + 237 e2e) y 32 pruebas frontend en 8 archivos, 0 fallidas. Los e2e corren contra una base PostgreSQL 16 local de pruebas (`E2E_DATABASE_URL`, nombre que termina en `_test`); nunca usan credenciales de produccion.
 - **Pipeline en GitHub Actions:** run `44419755108` (commit `d01326f`) finalizado en verde, con los jobs `Backend (Jest + Build)` y `Frontend (Vitest + Lint + Build)`. Los warnings de `oxlint` y el aviso de deprecación de Node 20 en las acciones no bloquean el pipeline.
 - **Histórico base (Sprint 3, 2026-09-30):** 229 pruebas backend (94 unitarias + 135 e2e), 229 aprobadas, 0 fallidas.
 

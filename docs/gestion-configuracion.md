@@ -23,7 +23,7 @@
   - **`backend` (`Backend (Jest + Build)`):**
     1. `npm install --no-audit --no-fund`
     2. `npm test -w backend` (pruebas unitarias Jest)
-    3. `npm run test:e2e -w backend` (pruebas e2e Jest + Supertest + `FakePool` con `DATABASE_ORM=false`)
+    3. `npm run test:e2e -w backend` (pruebas e2e Jest + Supertest contra PostgreSQL real vía `E2E_DATABASE_URL`)
     4. `npm run build -w backend` (compilación TypeScript)
   - **`frontend` (`Frontend (Vitest + Lint + Build)`):**
     1. `npm install --no-audit --no-fund`

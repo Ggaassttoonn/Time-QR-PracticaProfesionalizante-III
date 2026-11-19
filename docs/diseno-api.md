@@ -227,4 +227,4 @@ Todos los endpoints del contrato están implementados en los 14 módulos de `bac
 | `QrLoginModule` (`/api/qr-login/*`) | Implementado y persistido en PostgreSQL (`sesiones_qr`) |
 | `CateringModule` y `EstacionamientosModule` | Implementados con gestión por propietario/`admin`, cupos y validación QR |
 | `PagosModule` y `BilleteraModule` | Implementados: checkout Mercado Pago + webhook HMAC y billetera unificada sin N+1 |
-| `QrModule`, `StatsModule`, `GeoModule`, `AiModule`, `TimeModule` | Implementados y cubiertos por pruebas unitarias y e2e (`FakePool`) |
+| `QrModule`, `StatsModule`, `GeoModule`, `AiModule`, `TimeModule` | Implementados y cubiertos por pruebas unitarias y e2e (PostgreSQL real) |
