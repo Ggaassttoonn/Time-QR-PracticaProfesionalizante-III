@@ -14,7 +14,7 @@ export async function renderEntranceQr(tokenOrUrl, width = 340) {
   return { url, qrDataUrl }
 }
 
-export default function useEntradaQr() {
+export default function useEntradaQr({ habilitado = true } = {}) {
   const [eventos, setEventos] = useState([])
   const [selectedEventoId, setSelectedEventoId] = useState('')
   const [entrada, setEntrada] = useState(null)
@@ -38,8 +38,10 @@ export default function useEntradaQr() {
     }
   }, [])
 
-  // Carga inicial: la respuesta de la API llega en el callback, no en el cuerpo del efecto.
+  // Carga inicial (solo con sesion: sin ella la API responde 401 y la consola
+  // del visitante muestra un error que no corresponde a nada que vea).
   useEffect(() => {
+    if (!habilitado) return
     let alive = true
     listEventos()
       .then(({ eventos: lista }) => {
@@ -55,7 +57,7 @@ export default function useEntradaQr() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [habilitado])
 
   async function generar(eventoIdParam) {
     setBusy(true)

@@ -45,7 +45,7 @@ export default function LoginView({
     busy,
     error,
     generar,
-  } = useEntradaQr()
+  } = useEntradaQr({ habilitado: Boolean(user) })
 
   const [celebrate, setCelebrate] = useState(false)
   const [copied, setCopied] = useState(false)
