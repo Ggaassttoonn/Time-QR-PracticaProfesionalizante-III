@@ -64,16 +64,16 @@ let QrService = class QrService {
         if (!clean) {
             throw new common_1.BadRequestException('El contenido del QR no puede estar vacio');
         }
-        return QRCode.toDataURL(clean, this.buildOptions(options));
+        return await QRCode.toDataURL(clean, this.buildOptions(options));
     }
     async generatePngBuffer(text, options) {
         const clean = (text ?? '').trim();
         if (!clean) {
             throw new common_1.BadRequestException('El contenido del QR no puede estar vacio');
         }
-        return QRCode.toBuffer(clean, {
+        return await QRCode.toBuffer(clean, {
             ...this.buildOptions(options),
-            type: 'image/png',
+            type: 'png',
         });
     }
     async generateSvg(text, options) {
@@ -81,7 +81,7 @@ let QrService = class QrService {
         if (!clean) {
             throw new common_1.BadRequestException('El contenido del QR no puede estar vacio');
         }
-        return QRCode.toString(clean, {
+        return await QRCode.toString(clean, {
             ...this.buildOptions(options),
             type: 'svg',
         });

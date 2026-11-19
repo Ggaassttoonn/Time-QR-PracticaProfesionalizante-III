@@ -1,4 +1,3 @@
-/// <reference path="../types/qrcode.d.ts" />
 import { Injectable, BadRequestException } from '@nestjs/common';
 import * as QRCode from 'qrcode';
 
@@ -51,7 +50,7 @@ export class QrService {
     if (!clean) {
       throw new BadRequestException('El contenido del QR no puede estar vacio');
     }
-    return QRCode.toDataURL(clean, this.buildOptions(options));
+    return await QRCode.toDataURL(clean, this.buildOptions(options));
   }
 
   async generatePngBuffer(
@@ -62,9 +61,9 @@ export class QrService {
     if (!clean) {
       throw new BadRequestException('El contenido del QR no puede estar vacio');
     }
-    return QRCode.toBuffer(clean, {
+    return await QRCode.toBuffer(clean, {
       ...this.buildOptions(options),
-      type: 'image/png',
+      type: 'png' as const,
     });
   }
 
@@ -73,7 +72,7 @@ export class QrService {
     if (!clean) {
       throw new BadRequestException('El contenido del QR no puede estar vacio');
     }
-    return QRCode.toString(clean, {
+    return await QRCode.toString(clean, {
       ...this.buildOptions(options),
       type: 'svg',
     });
