@@ -32,7 +32,7 @@ const REFRESH_COOKIE_OPTIONS = {
     maxAge: auth_service_1.REFRESH_TOKEN_TTL_MS,
     path: '/',
 };
-const SUCCESS_HTML = `<!doctype html>
+const APPROVE_PAGE_HTML = `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
@@ -41,20 +41,50 @@ const SUCCESS_HTML = `<!doctype html>
   <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; background: #eef3f0; color: #22302b; }
     .card { background: #fff; border-radius: 20px; padding: 40px 36px; text-align: center; box-shadow: 0 18px 50px rgba(20, 40, 32, 0.12); max-width: 320px; }
-    .dot { width: 14px; height: 14px; border-radius: 50%; background: #2fbf71; display: inline-block; margin-bottom: 14px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: #9aa8a1; display: inline-block; margin-bottom: 14px; }
     h1 { font-size: 20px; margin: 0 0 8px; }
     p { font-size: 14px; margin: 0; color: #6b7b74; }
   </style>
 </head>
 <body>
   <div class="card">
-    <span class="dot"></span>
-    <h1>Sesion confirmada</h1>
-    <p>Ya puedes iniciar sesion en la computadora.</p>
+    <span class="dot" id="dot"></span>
+    <h1 id="titulo">Confirmando sesion...</h1>
+    <p id="detalle"></p>
   </div>
+  <script>
+    (function () {
+      var token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+      history.replaceState(null, '', location.pathname);
+      var dot = document.getElementById('dot');
+      var titulo = document.getElementById('titulo');
+      var detalle = document.getElementById('detalle');
+      function mostrar(ok, t, d) {
+        dot.style.background = ok ? '#2fbf71' : '#d64545';
+        titulo.textContent = t;
+        detalle.textContent = d;
+      }
+      if (!token) {
+        mostrar(false, 'Codigo invalido o expirado', 'Volve a escanear el QR desde la computadora.');
+        return;
+      }
+      fetch(location.pathname, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      }).then(function (r) {
+        if (r.ok) return mostrar(true, 'Sesion confirmada', 'Ya puedes iniciar sesion en la computadora.');
+        if (r.status === 401) return mostrar(false, 'Inicia sesion en tu celular', 'Abri Time QR, inicia sesion y volve a escanear el codigo.');
+        if (r.status === 409) return mostrar(false, 'Codigo invalido o expirado', 'Volve a escanear el QR desde la computadora.');
+        mostrar(false, 'No se pudo confirmar', 'Intenta de nuevo.');
+      }).catch(function () {
+        mostrar(false, 'Sin conexion', 'Intenta de nuevo.');
+      });
+    })();
+  </script>
 </body>
 </html>`;
-const ERROR_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`;
 function extractBearerOrCookie(req) {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -105,10 +135,11 @@ let QrLoginController = class QrLoginController {
         }
         return data;
     }
-    async approve(id, token, req, res) {
-        const session = await this.qrLoginService.approve(id, token, extractBearerOrCookie(req));
+    approvePage(_id, res) {
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(200).send(APPROVE_PAGE_HTML);
     }
     async approvePost(id, body, req) {
         const token = body?.token ?? '';
@@ -146,13 +177,11 @@ __decorate([
 __decorate([
     (0, common_1.Get)(':id/approve'),
     __param(0, (0, common_1.Param)('id', new common_1.ParseUUIDPipe({ version: '4' }))),
-    __param(1, (0, common_1.Query)('token')),
-    __param(2, (0, common_1.Req)()),
-    __param(3, (0, common_1.Res)()),
+    __param(1, (0, common_1.Res)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, Object, Object]),
-    __metadata("design:returntype", Promise)
-], QrLoginController.prototype, "approve", null);
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", void 0)
+], QrLoginController.prototype, "approvePage", null);
 __decorate([
     (0, common_1.Post)(':id/approve'),
     (0, common_1.HttpCode)(200),

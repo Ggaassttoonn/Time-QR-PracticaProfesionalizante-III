@@ -19,13 +19,21 @@ export class QrLoginService {
     @Optional() private readonly qrService: QrService = new QrService(),
   ) {}
 
+  /**
+   * URL que codifica el QR. El token va en el fragmento (#token=): el
+   * navegador no lo envia al servidor ni lo incluye en logs o Referer.
+   */
+  private approveUrl(origin: string, id: string, token: string): string {
+    return `${origin}/api/qr-login/${id}/approve#token=${token}`;
+  }
+
   async create(origin: string) {
     const session = await this.qrLoginRepository.create();
     return {
       id: session.id,
       status: session.status,
       expiresAt: session.expires_at.toISOString(),
-      approveUrl: `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`,
+      approveUrl: this.approveUrl(origin, session.id, session.token),
     };
   }
 
@@ -112,7 +120,7 @@ export class QrLoginService {
     if (!session || !token || session.token !== token) {
       throw new NotFoundException('Sesion no encontrada');
     }
-    const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+    const approveUrl = this.approveUrl(origin, session.id, session.token);
     const [qrDataUrl, svg] = await Promise.all([
       this.qrService.generateDataUrl(approveUrl),
       this.qrService.generateSvg(approveUrl),
@@ -136,7 +144,7 @@ export class QrLoginService {
     if (!session || !token || session.token !== token) {
       throw new NotFoundException('Sesion no encontrada');
     }
-    const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+    const approveUrl = this.approveUrl(origin, session.id, session.token);
     return this.qrService.generatePngBuffer(approveUrl);
   }
 }

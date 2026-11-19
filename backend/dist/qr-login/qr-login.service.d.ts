@@ -8,6 +8,7 @@ export declare class QrLoginService {
     private readonly authService;
     private readonly qrService;
     constructor(qrLoginRepository: QrLoginRepository, usersRepository: UsersRepository, authService: AuthService, qrService?: QrService);
+    private approveUrl;
     create(origin: string): Promise<{
         id: string;
         status: import("../database/entities").SesionQrStatus;

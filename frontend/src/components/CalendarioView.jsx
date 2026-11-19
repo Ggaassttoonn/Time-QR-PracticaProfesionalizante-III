@@ -28,6 +28,10 @@ const pad = (n) => String(n).padStart(2, '0')
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const todayKey = () => dayKey(new Date())
 
+// Secciones del calendario ocultas a pedido (hero y stack de tarjetas). Se
+// conservan en el JSX para reactivarlas cambiando este flag.
+const SECCIONES_OCULTAS_VISIBLES = false
+
 function parseLocal(fechaHora) {
   const d = new Date(fechaHora)
   return Number.isNaN(d.getTime()) ? null : d
@@ -143,8 +147,10 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
     active: item.href.startsWith('/') ? pathname === item.href : false,
   }))
 
-  const now = new Date()
-  const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() })
+  const [cursor, setCursor] = useState(() => {
+    const now = new Date()
+    return { year: now.getFullYear(), month: now.getMonth() }
+  })
   const [eventos, setEventos] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(todayKey())
@@ -584,7 +590,7 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
         </div>
 
         {/* Seccion 1 ocultada a pedido: solo se deja el acordeon visual */}
-        {false && (
+        {SECCIONES_OCULTAS_VISIBLES && (
         <section
           className="cal-hero-stage"
           ref={heroStageRef}
@@ -826,7 +832,7 @@ export default function CalendarioView({ user, onLogout, theme, onNavigate }) {
         </section>
 
         {/* ── 3. STACKED CARDS EN CASCADA (Scroll Storytelling cinemático) ── */}
-        {false && (
+        {SECCIONES_OCULTAS_VISIBLES && (
         <section
           className="cal-stack-section"
           ref={stackSectionRef}

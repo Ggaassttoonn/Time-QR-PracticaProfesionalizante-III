@@ -146,7 +146,8 @@ export class QrService {
       /\/qr-login\/([0-9a-f-]{36})\/approve/i,
     );
     if (qrLoginPathMatch && UUID_V4_REGEX.test(qrLoginPathMatch[1])) {
-      const tokenMatch = clean.match(/[?&]token=([0-9a-f-]{36})/i);
+      // Formato actual: #token=... (fragmento). Se acepta ?token= por compatibilidad.
+      const tokenMatch = clean.match(/[?#&]token=([0-9a-f-]{36})/i);
       if (tokenMatch && UUID_V4_REGEX.test(tokenMatch[1])) {
         return {
           type: 'qr-login',

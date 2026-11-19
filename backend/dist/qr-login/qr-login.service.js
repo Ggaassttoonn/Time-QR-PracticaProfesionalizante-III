@@ -29,13 +29,16 @@ let QrLoginService = class QrLoginService {
         this.authService = authService;
         this.qrService = qrService;
     }
+    approveUrl(origin, id, token) {
+        return `${origin}/api/qr-login/${id}/approve#token=${token}`;
+    }
     async create(origin) {
         const session = await this.qrLoginRepository.create();
         return {
             id: session.id,
             status: session.status,
             expiresAt: session.expires_at.toISOString(),
-            approveUrl: `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`,
+            approveUrl: this.approveUrl(origin, session.id, session.token),
         };
     }
     async getStatus(id, token) {
@@ -114,7 +117,7 @@ let QrLoginService = class QrLoginService {
         if (!session || !token || session.token !== token) {
             throw new common_1.NotFoundException('Sesion no encontrada');
         }
-        const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+        const approveUrl = this.approveUrl(origin, session.id, session.token);
         const [qrDataUrl, svg] = await Promise.all([
             this.qrService.generateDataUrl(approveUrl),
             this.qrService.generateSvg(approveUrl),
@@ -133,7 +136,7 @@ let QrLoginService = class QrLoginService {
         if (!session || !token || session.token !== token) {
             throw new common_1.NotFoundException('Sesion no encontrada');
         }
-        const approveUrl = `${origin}/api/qr-login/${session.id}/approve?token=${session.token}`;
+        const approveUrl = this.approveUrl(origin, session.id, session.token);
         return this.qrService.generatePngBuffer(approveUrl);
     }
 };

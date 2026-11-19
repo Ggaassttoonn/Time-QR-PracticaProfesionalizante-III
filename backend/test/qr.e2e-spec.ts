@@ -128,9 +128,9 @@ describe('Logica de QR en Backend (e2e)', () => {
         .post('/api/qr-login')
         .expect(201);
 
-      const qrToken = new URL(creada.body.approveUrl).searchParams.get(
-        'token',
-      ) as string;
+      const qrToken = new URLSearchParams(
+        new URL(creada.body.approveUrl).hash.slice(1),
+      ).get('token') as string;
 
       const qrRes = await request(contexto.server)
         .get(`/api/qr-login/${creada.body.id}/qr`)

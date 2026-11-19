@@ -2,15 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { createQrLoginSession, pollQrLoginSession } from '../api/client'
 
+// El token viaja en el fragmento (#token=...) del approveUrl.
 function extractTokenFromApproveUrl(approveUrl) {
   if (!approveUrl) return ''
-  try {
-    const parsed = new URL(approveUrl, window.location.origin)
-    return parsed.searchParams.get('token') ?? ''
-  } catch {
-    const match = String(approveUrl).match(/[?&]token=([^&]+)/)
-    return match ? decodeURIComponent(match[1]) : ''
-  }
+  const hashIndex = String(approveUrl).indexOf('#')
+  if (hashIndex < 0) return ''
+  return new URLSearchParams(String(approveUrl).slice(hashIndex + 1)).get('token') ?? ''
 }
 
 export default function useQrLogin({ onApproved } = {}) {

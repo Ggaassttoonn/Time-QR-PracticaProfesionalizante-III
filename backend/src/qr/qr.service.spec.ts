@@ -129,6 +129,18 @@ describe('QrService', () => {
       });
     });
 
+    it('detecta una URL de aprobacion de qr-login con el token en el fragmento', () => {
+      expect(
+        service.parseQrCode(
+          `http://localhost:3000/api/qr-login/${SAMPLE_UUID}/approve#token=${SAMPLE_UUID_2}`,
+        ),
+      ).toEqual({
+        type: 'qr-login',
+        id: SAMPLE_UUID,
+        token: SAMPLE_UUID_2,
+      });
+    });
+
     it('detecta una URL de aprobacion de qr-login con su token', () => {
       expect(
         service.parseQrCode(

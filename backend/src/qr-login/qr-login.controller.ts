@@ -35,7 +35,13 @@ const REFRESH_COOKIE_OPTIONS = {
   path: '/',
 };
 
-const SUCCESS_HTML = `<!doctype html>
+/**
+ * Pagina que abre el celular al escanear el QR. El token viaja en el fragmento
+ * (#token=...): el navegador no lo envia al servidor, asi que no queda en logs
+ * ni en el header Referer. La pagina lo lee en el cliente, borra el fragmento
+ * del historial y aprueba con POST (el JWT del aprobador va por cookie).
+ */
+const APPROVE_PAGE_HTML = `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
@@ -44,21 +50,50 @@ const SUCCESS_HTML = `<!doctype html>
   <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; background: #eef3f0; color: #22302b; }
     .card { background: #fff; border-radius: 20px; padding: 40px 36px; text-align: center; box-shadow: 0 18px 50px rgba(20, 40, 32, 0.12); max-width: 320px; }
-    .dot { width: 14px; height: 14px; border-radius: 50%; background: #2fbf71; display: inline-block; margin-bottom: 14px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: #9aa8a1; display: inline-block; margin-bottom: 14px; }
     h1 { font-size: 20px; margin: 0 0 8px; }
     p { font-size: 14px; margin: 0; color: #6b7b74; }
   </style>
 </head>
 <body>
   <div class="card">
-    <span class="dot"></span>
-    <h1>Sesion confirmada</h1>
-    <p>Ya puedes iniciar sesion en la computadora.</p>
+    <span class="dot" id="dot"></span>
+    <h1 id="titulo">Confirmando sesion...</h1>
+    <p id="detalle"></p>
   </div>
+  <script>
+    (function () {
+      var token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+      history.replaceState(null, '', location.pathname);
+      var dot = document.getElementById('dot');
+      var titulo = document.getElementById('titulo');
+      var detalle = document.getElementById('detalle');
+      function mostrar(ok, t, d) {
+        dot.style.background = ok ? '#2fbf71' : '#d64545';
+        titulo.textContent = t;
+        detalle.textContent = d;
+      }
+      if (!token) {
+        mostrar(false, 'Codigo invalido o expirado', 'Volve a escanear el QR desde la computadora.');
+        return;
+      }
+      fetch(location.pathname, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      }).then(function (r) {
+        if (r.ok) return mostrar(true, 'Sesion confirmada', 'Ya puedes iniciar sesion en la computadora.');
+        if (r.status === 401) return mostrar(false, 'Inicia sesion en tu celular', 'Abri Time QR, inicia sesion y volve a escanear el codigo.');
+        if (r.status === 409) return mostrar(false, 'Codigo invalido o expirado', 'Volve a escanear el QR desde la computadora.');
+        mostrar(false, 'No se pudo confirmar', 'Intenta de nuevo.');
+      }).catch(function () {
+        mostrar(false, 'Sin conexion', 'Intenta de nuevo.');
+      });
+    })();
+  </script>
 </body>
 </html>`;
-
-const ERROR_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Time QR</title></head><body><h1>Codigo invalido o expirado</h1></body></html>`;
 
 function extractBearerOrCookie(req: Request): string {
   const authHeader = req.headers.authorization;
@@ -130,22 +165,17 @@ export class QrLoginController {
     return data;
   }
 
-  // El token del QR viaja en la URL porque es el contenido que escanea el
-  // celular. El JWT del aprobador nunca va en la URL: solo cookie o Bearer.
+  // Sirve la pagina del celular. No aprueba nada ni recibe el token: la
+  // aprobacion es el POST de abajo, con el token en el body.
   @Get(':id/approve')
-  async approve(
-    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-    @Query('token') token: string,
-    @Req() req: Request,
+  approvePage(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) _id: string,
     @Res() res: Response,
   ) {
-    const session = await this.qrLoginService.approve(
-      id,
-      token,
-      extractBearerOrCookie(req),
-    );
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.status(200).send(session ? SUCCESS_HTML : ERROR_HTML);
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).send(APPROVE_PAGE_HTML);
   }
 
   @Post(':id/approve')

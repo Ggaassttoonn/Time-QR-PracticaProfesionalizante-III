@@ -14,7 +14,7 @@
 
 ---
 
-## ADR-002 · Persistencia PostgreSQL con SQL parametrizado (`pg` Pool) y entidades TypeORM
+## ADR-002 · Persistencia PostgreSQL con TypeORM (acceso a datos) y SQL crudo solo para migraciones
 
 - **Contexto:** el dominio exige integridad referencial estricta, control de aforo y cupos bajo concurrencia (entradas y estacionamientos), auditoría de accesos y migraciones reproducibles. Al iniciar el Sprint 3 se eligió un camino poco convencional: **NestJS con consultas SQL parametrizadas a mano sobre `pg` (`Pool`)** y migraciones SQL planas en `backend/db/migrations/`, en lugar de delegar toda la persistencia a un ORM desde el día 1.
 - **Por qué se tomó ese camino (justificación del SQL manual sobre `pg`):**
@@ -129,10 +129,19 @@
 - **Alternativas consideradas:** registrar bugs únicamente en una tabla markdown local (se desincroniza del código y no deja trazabilidad de commits/PRs).
 - **Consecuencia:** trazabilidad completa entre historia/defecto → issue → commit/PR → corrida de CI → documentación.
 
-## ADR-013 · Excepciones deliberadas: referencia polimórfica en pagos y token del QR-login en la URL
+## ADR-013 · Referencia polimórfica en pagos y token del QR-login fuera de la URL de consulta
 
 - **Contexto:** en la devolución de Programación III se señaló que `pagos.referencia_id` no tiene clave foránea ni índice, y que el token del QR-login viaja en la URL.
 - **Decisión 1: `pagos.referencia_id` es texto sin FK a propósito.** Un pago apunta a distintos tipos de ítem según `concepto`: un evento (UUID), un catálogo de catering o estacionamiento (UUID) o un lote de estacionamiento (`lugar-z9`, que no es UUID). Una FK no puede cubrir esos destinos, así que la integridad se garantiza en la capa de servicios: el `referencia_id` se toma de un evento o de un catálogo ya validado (`pagos.service.ts`) y la billetera ignora los valores que no son UUID válidos (`isUuid`). No se agrega índice porque ninguna consulta filtra por `referencia_id`; las búsquedas se hacen por `pagos.id`, `usuario_id` y `evento_id`, que sí están indexados.
-- **Decisión 2: el token del QR-login viaja en la URL de aprobación.** Ese link es el contenido que escanea el celular, igual que el token de entrada del ADR-004. Las protecciones son: vence a los 2 minutos (`TTL_MINUTES`), la sesión se aprueba una sola vez (`status = 'pending'` en una consulta atómica), la aprobación exige el JWT del aprobador por cookie o Bearer, y el JWT de la sesión nunca va en la URL: la PC lo recibe por cookie httpOnly. El estado y la imagen del QR se consultan con el header `x-qr-login-token`, fuera de la URL.
-- **Alternativas consideradas:** agregar un índice sobre `referencia_id` (descartado: sin consultas que lo usen, solo costo de escritura); mover el token a un fragmento `#` del link (descartado: el QR se genera con el link completo y el aprobador ya usa el token como query).
+- **Decisión 2: el token del QR-login viaja en el fragmento (`#token=`) del link de aprobación.** El QR codifica `.../api/qr-login/:id/approve#token=...`. El navegador no envía el fragmento al servidor, así que el token no queda en logs, en el header `Referer` ni en la query string. `GET .../approve` solo sirve una página que lee el token del hash, borra el fragmento del historial y aprueba con `POST` (token en el body, JWT del aprobador por cookie o Bearer). Las protecciones restantes son: vence a los 2 minutos (`TTL_MINUTES`), la sesión se aprueba una sola vez (`status = 'pending'` en una consulta atómica), y el JWT de la sesión nunca va en la URL: la PC lo recibe por cookie httpOnly. El estado y la imagen del QR se consultan con el header `x-qr-login-token`.
+- **Compatibilidad:** `qr.service.ts` acepta `#token=` y `?token=` al escanear, por si algún QR de la versión anterior sigue en circulación. Los QR viven 2 minutos, así que no hay migración de datos.
+- **Alternativas consideradas:** agregar un índice sobre `referencia_id` (descartado: sin consultas que lo usen, solo costo de escritura); dejar el token en la query string (descartado: queda en logs del servidor y en el historial).
 - **Consecuencia:** cualquier cambio en el uso de `referencia_id` en un filtro o JOIN debe volver a evaluar este ADR y agregar índice o FK según corresponda.
+
+## ADR-014 · Migraciones SQL reejecutables con registro, y acceso a datos solo por TypeORM
+
+- **Contexto:** en la devolución de Programación III se señaló el uso de un ORM; en la revisión posterior se encontró que el runner de migraciones marcaba como aplicadas, sin ejecutarlas, las migraciones de una base sin registro (`schema_migrations`). Eso dejó columnas faltantes en una base de desarrollo y, por error, en la base de producción (ver el incidente de la sesión de migraciones, commit `98402ff`).
+- **Decisión 1: el runner ejecuta todas las migraciones pendientes.** `backend/src/database/auto-migrate.ts` registra cada archivo en `schema_migrations` después de ejecutarlo. Si la tabla no existe, ejecuta todos los archivos. Esto es seguro porque todas las migraciones son reejecutables: usan `IF NOT EXISTS`, guardas `WHERE NOT EXISTS` / `ON CONFLICT` en los seeds, y bloques `DO` condicionales. La prueba `migraciones-base-existente.e2e-spec.ts` cubre el caso de una base desactualizada sin registro.
+- **Decisión 2: el acceso a datos de la aplicación es solo TypeORM.** No hay SQL crudo fuera de `auto-migrate.ts`. Las consultas se hacen con `Repository`, `QueryBuilder` y `DataSource.transaction`, con locking pesimista (`FOR UPDATE`) donde hace falta.
+- **Decisión 3: la migración 099 quedó como no-op.** Agregaba `fk_pagos_evento` (`ON DELETE SET NULL`) e `idx_pagos_evento_id`, duplicando la FK `pagos_evento_id_fkey` (`ON DELETE RESTRICT`, migración 010) y el índice `idx_pagos_evento` (migración 010). Ahora las bases nuevas no tienen objetos duplicados. Las bases que la ejecutaron antes conservan esos objetos y deben corregirse a mano.
+- **Consecuencia:** una migración nueva debe ser reejecutable. Si no puede serlo, hay que documentarlo en su encabezado y revisar este ADR.

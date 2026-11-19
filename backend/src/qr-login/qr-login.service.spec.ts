@@ -79,7 +79,7 @@ describe('QrLoginService', () => {
       expect(result.status).toBe('pending');
       expect(result.expiresAt).toBe('2030-01-01T00:00:02.000Z');
       expect(result.approveUrl).toBe(
-        `http://localhost:3000/api/qr-login/${SESSION_ID}/approve?token=${SESSION_TOKEN}`,
+        `http://localhost:3000/api/qr-login/${SESSION_ID}/approve#token=${SESSION_TOKEN}`,
       );
     });
 
