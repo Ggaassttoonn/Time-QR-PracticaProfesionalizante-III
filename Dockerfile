@@ -11,7 +11,10 @@ COPY package.json package-lock.json ./
 COPY backend/package.json ./backend/package.json
 COPY frontend/package.json ./frontend/package.json
 
-RUN npm ci --omit=dev --no-audit --no-fund && \
+# Solo las dependencias del workspace backend: el runtime no usa herramientas
+# ni librerias del frontend (react, rolldown, oxlint, lightningcss, gsap...).
+RUN npm ci -w backend --omit=dev --no-audit --no-fund && \
+    find node_modules \( -name "*.map" -o -name "*.d.ts" -o -iname "*.md" -o -iname "LICENSE*" -o -iname "CHANGELOG*" \) -delete && \
     rm -rf /root/.npm /tmp/*
 
 COPY backend/dist ./backend/dist
