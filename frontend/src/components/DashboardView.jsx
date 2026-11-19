@@ -31,7 +31,7 @@ const NAV = [
   { label: 'Admins', href: '/usuarios', roles: ['admin'], d: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4' },
 ]
 
-// ── Shane Weber · effect 01 (de Dashboard.prub.jsx) ──
+// ── Shane Weber · effect 01 ──
 // SHANE_IMAGES ahora vive en shaneImages.js y se comparte con el calendario.
 
 const SHANE_ITEMS = [
@@ -1524,8 +1524,6 @@ function FaqSection() {
   const [aiAnswer, setAiAnswer] = useState('')
   const [aiLoading, setAiLoading] = useState(false)
 
-  const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AIzaSyDummyKeyForLocalDevelopmentReplaceWithRealKey'
-
   const q = query.trim().toLowerCase()
   const filtered = FAQ_ITEMS.filter((item) =>
     `${item.question} ${item.answer}`.toLowerCase().includes(q),
@@ -1655,7 +1653,7 @@ export default function DashboardView({ user, onLogout, theme, onNavigate }) {
   const [circle, setCircle] = useState({ x: 50, y: 50 })
   const [eventos, setEventos] = useState([])
 
-  // ── Sticky Hero Reveal (portado de /prub) ──
+  // ── Sticky Hero Reveal ──
   const stickyWrapRef = useRef(null)
   const stickyMediaRef = useRef(null)
   const stickyContentRef = useRef(null)

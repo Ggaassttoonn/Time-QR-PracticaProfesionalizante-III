@@ -2829,7 +2829,7 @@
 
 /* ============================================================
    STICKY HERO REVEAL · dashboard principal
-   Portado de /prub (StickyHeroPreview): hero fijo a viewport +
+   Sticky Hero Reveal: hero fijo a viewport +
    body que sube por encima con borde redondeado (reveal).
    El JS de DashboardView aplica parallax (scale) + fade al scrollear.
    ============================================================ */
@@ -2924,7 +2924,7 @@
    LUX HERO · estilo referencia Maison (Image 2)
    - Sin mockup de teléfono (azul eliminado)
    - Nav minimal superpuesto + hero centrado serif a pantalla completa
-   Solo aplica en .dash-lux (dashboard principal). /prub intacto.
+   Solo aplica en .dash-lux (dashboard principal).
    ============================================================ */
 
 /* El teléfono ya no existe en el JSX; por seguridad se oculta */

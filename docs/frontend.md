@@ -70,7 +70,6 @@ Rutas disponibles:
 | `/estacionamientos` | EstacionamientosView | Sí |
 | `/calendario` | CalendarioView | Sí |
 | `/usuarios` | UsuariosView (solo admin) | Sí (admin) |
-| `/prub` | DashboardPrub (banco de diseño) | No |
 | `/entrada/:token` | EntranceView | No |
 
 También se soporta `popstate` para back/forward del navegador y `Ctrl+K` para abrir la paleta de comandos global.
