@@ -2,7 +2,9 @@
 import { Test } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { StatsService } from './stats.service';
+import { AccesosRepository } from './accesos.repository';
 import { EventosRepository } from '../eventos/eventos.repository';
+import { EntradasRepository } from '../entradas/entradas.repository';
 import { Evento, Usuario } from '../common/domain.types';
 
 const ADMIN_ID = 'aaaaaaaa-0000-0000-0000-00000000000a';
@@ -43,18 +45,27 @@ function buildEvento(): Evento {
 
 describe('StatsService', () => {
   let service: StatsService;
-  let eventosRepo: { findById: jest.Mock };
-  let pool: { query: jest.Mock };
+  let eventosRepo: {
+    findById: jest.Mock;
+    conteoGlobal: jest.Mock;
+  };
+  let entradasRepo: {
+    countByEvento: jest.Mock;
+    resumenGlobal: jest.Mock;
+  };
+  let accesosRepo: { listarPorEvento: jest.Mock };
 
   beforeEach(async () => {
-    eventosRepo = { findById: jest.fn() };
-    pool = { query: jest.fn() };
+    eventosRepo = { findById: jest.fn(), conteoGlobal: jest.fn() };
+    entradasRepo = { countByEvento: jest.fn(), resumenGlobal: jest.fn() };
+    accesosRepo = { listarPorEvento: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
         StatsService,
         { provide: EventosRepository, useValue: eventosRepo },
-        { provide: 'DATABASE_POOL', useValue: pool },
+        { provide: EntradasRepository, useValue: entradasRepo },
+        { provide: AccesosRepository, useValue: accesosRepo },
       ],
     }).compile();
 
@@ -64,8 +75,11 @@ describe('StatsService', () => {
   describe('getEventoStats', () => {
     it('devuelve conteos y asistenciaPct (RF-20)', async () => {
       eventosRepo.findById.mockResolvedValue(buildEvento());
-      pool.query.mockResolvedValue({
-        rows: [{ emitidas: 10, validas: 6, usadas: 3, expiradas: 1 }],
+      entradasRepo.countByEvento.mockResolvedValue({
+        emitidas: 10,
+        validas: 6,
+        usadas: 3,
+        expiradas: 1,
       });
 
       const stats = await service.getEventoStats(
@@ -84,8 +98,11 @@ describe('StatsService', () => {
 
     it('asistenciaPct es 0 sin entradas emitidas', async () => {
       eventosRepo.findById.mockResolvedValue(buildEvento());
-      pool.query.mockResolvedValue({
-        rows: [{ emitidas: 0, validas: 0, usadas: 0, expiradas: 0 }],
+      entradasRepo.countByEvento.mockResolvedValue({
+        emitidas: 0,
+        validas: 0,
+        usadas: 0,
+        expiradas: 0,
       });
 
       const stats = await service.getEventoStats(
@@ -119,7 +136,7 @@ describe('StatsService', () => {
   describe('getEventoAccesos', () => {
     it('permite a admin y al organizador dueño (RF-19)', async () => {
       eventosRepo.findById.mockResolvedValue(buildEvento());
-      pool.query.mockResolvedValue({ rows: [] });
+      accesosRepo.listarPorEvento.mockResolvedValue([]);
 
       for (const user of [
         buildUsuario('admin', ADMIN_ID),
@@ -140,7 +157,7 @@ describe('StatsService', () => {
           buildEvento().id,
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(pool.query).not.toHaveBeenCalled();
+      expect(accesosRepo.listarPorEvento).not.toHaveBeenCalled();
     });
 
     it('niega el historial a un participant', async () => {
@@ -149,17 +166,19 @@ describe('StatsService', () => {
       await expect(
         service.getEventoAccesos(buildUsuario('participant'), buildEvento().id),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(pool.query).not.toHaveBeenCalled();
+      expect(accesosRepo.listarPorEvento).not.toHaveBeenCalled();
     });
   });
 
   describe('getGlobalStats', () => {
     it('devuelve agregados globales + eventos activos', async () => {
-      pool.query
-        .mockResolvedValueOnce({
-          rows: [{ emitidas: 20, validas: 12, usadas: 6, expiradas: 2 }],
-        })
-        .mockResolvedValueOnce({ rows: [{ total: 5, activos: 3 }] });
+      entradasRepo.resumenGlobal.mockResolvedValue({
+        emitidas: 20,
+        validas: 12,
+        usadas: 6,
+        expiradas: 2,
+      });
+      eventosRepo.conteoGlobal.mockResolvedValue({ total: 5, activos: 3 });
 
       const stats = await service.getGlobalStats();
 

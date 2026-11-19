@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TokenRecuperacionEntity } from '../database/entities';
+import { primeraFila } from '../database/raw-rows';
 
 export type TokenRecuperacion = {
   id: string;
@@ -44,7 +45,7 @@ export class PasswordResetRepository {
       .where('token = :token', { token })
       .returning('*')
       .execute();
-    return (resultado.raw as TokenRecuperacion[])[0] ?? null;
+    return primeraFila<TokenRecuperacion>(resultado);
   }
 
   async invalidateForUser(usuarioId: string): Promise<void> {

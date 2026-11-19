@@ -1,18 +1,14 @@
-import { OnModuleInit } from '@nestjs/common';
-import { Pool } from 'pg';
 import { Repository } from 'typeorm';
 import { Estacionamiento, EstacionamientoEstado, EstacionamientoZona } from '../common/domain.types';
+import { EstacionamientoEntity } from '../database/entities';
 export type EstacionamientoListFilters = {
     estado?: EstacionamientoEstado;
     search?: string;
     evento_id?: string;
 };
-export declare class EstacionamientosRepository implements OnModuleInit {
-    private readonly pool;
-    private readonly ormRepo?;
-    constructor(pool: Pool, ormRepo?: Repository<Estacionamiento> | undefined);
-    onModuleInit(): Promise<void>;
-    private query;
+export declare class EstacionamientosRepository {
+    private readonly repo;
+    constructor(repo: Repository<EstacionamientoEntity>);
     create(data: {
         evento_id: string;
         nombre: string;

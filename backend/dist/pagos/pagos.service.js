@@ -663,13 +663,10 @@ let PagosService = class PagosService {
             }
             let pagoActualizado = null;
             if (pago) {
-                const pagoLock = await client.query(`SELECT * FROM pagos WHERE id = $1 AND estado = 'aprobado' FOR UPDATE`, [pago.id]);
-                if (pagoLock.rows[0]) {
-                    const result = await client.query(`UPDATE pagos
-             SET estado = 'reembolsado', mp_refund_id = $1, reembolsado_at = NOW()
-             WHERE id = $2
-             RETURNING *`, [mpRefundId, pago.id]);
-                    pagoActualizado = result.rows[0];
+                const pagoLock = await this.pagosRepository.bloquearAprobadoConClient(client, pago.id);
+                if (pagoLock) {
+                    pagoActualizado =
+                        await this.pagosRepository.marcarReembolsadoConClient(client, pago.id, mpRefundId);
                 }
             }
             return {
@@ -720,19 +717,15 @@ let PagosService = class PagosService {
             }
         }
         return this.pagosRepository.transaction(async (client) => {
-            const pagoLock = await client.query(`SELECT * FROM pagos WHERE id = $1 AND estado = 'aprobado' FOR UPDATE`, [pagoId]);
-            const actual = pagoLock.rows[0];
+            const actual = await this.pagosRepository.bloquearAprobadoConClient(client, pagoId);
             if (!actual) {
                 throw new common_1.ConflictException('El pago ya no esta disponible para cancelar');
             }
             if (actual.usado_at) {
                 throw new common_1.ConflictException('No se puede cancelar un pago que ya fue utilizado');
             }
-            const result = await client.query(`UPDATE pagos
-         SET estado = 'reembolsado', mp_refund_id = $1, reembolsado_at = NOW()
-         WHERE id = $2
-         RETURNING *`, [mpRefundId, pagoId]);
-            return { pago: result.rows[0], entrada: null, reembolsoMpPendiente };
+            const pagoReembolsado = await this.pagosRepository.marcarReembolsadoConClient(client, pagoId, mpRefundId);
+            return { pago: pagoReembolsado, entrada: null, reembolsoMpPendiente };
         });
     }
     static SAFE_MP_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;

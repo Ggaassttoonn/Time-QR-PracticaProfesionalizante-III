@@ -15,165 +15,105 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EstacionamientosRepository = void 0;
 const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
-const pg_1 = require("pg");
 const typeorm_2 = require("typeorm");
-const domain_types_1 = require("../common/domain.types");
+const entities_1 = require("../database/entities");
+const raw_rows_1 = require("../database/raw-rows");
 let EstacionamientosRepository = class EstacionamientosRepository {
-    pool;
-    ormRepo;
-    constructor(pool, ormRepo) {
-        this.pool = pool;
-        this.ormRepo = ormRepo;
-    }
-    async onModuleInit() {
-        try {
-            await this.pool.query('ALTER TABLE estacionamientos ADD COLUMN IF NOT EXISTS zonas JSONB');
-        }
-        catch {
-        }
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async create(data) {
-        if (data.zonas !== undefined) {
-            const rows = await this.query(`INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado, zonas)
-         VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'), $8::jsonb)
-         RETURNING *`, [
-                data.evento_id,
-                data.nombre,
-                data.lugar,
-                data.capacidad,
-                data.ocupados ?? null,
-                data.precio ?? null,
-                data.estado ?? null,
-                JSON.stringify(data.zonas),
-            ]);
-            return rows[0];
-        }
-        const rows = await this.query(`INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado)
-       VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'))
-       RETURNING *`, [
-            data.evento_id,
-            data.nombre,
-            data.lugar,
-            data.capacidad,
-            data.ocupados ?? null,
-            data.precio ?? null,
-            data.estado ?? null,
-        ]);
-        return rows[0];
+        const estacionamiento = this.repo.create({
+            evento_id: data.evento_id,
+            nombre: data.nombre,
+            lugar: data.lugar,
+            capacidad: data.capacidad,
+            ocupados: data.ocupados ?? 0,
+            precio: data.precio ?? 0,
+            estado: data.estado ?? 'disponible',
+            zonas: data.zonas,
+        });
+        return this.repo.save(estacionamiento);
     }
     async findById(id) {
-        if (this.ormRepo) {
-            return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
-        }
-        const rows = await this.query('SELECT * FROM estacionamientos WHERE id = $1', [id]);
-        return rows[0] ? domain_types_1.Estacionamiento.fromRow(rows[0]) : null;
+        return this.repo.findOne({ where: { id }, relations: ['evento'] });
     }
     async findByIds(ids) {
         if (ids.length === 0)
             return [];
-        if (this.ormRepo) {
-            return this.ormRepo.find({ where: { id: (0, typeorm_2.In)(ids) } });
-        }
-        const rows = await this.query('SELECT * FROM estacionamientos WHERE id = ANY($1::uuid[])', [ids]);
-        return rows.map((r) => domain_types_1.Estacionamiento.fromRow(r));
+        return this.repo.find({ where: { id: (0, typeorm_2.In)(ids) } });
     }
     async findByEventoIds(eventoIds) {
         if (eventoIds.length === 0)
             return [];
-        if (this.ormRepo) {
-            return this.ormRepo.find({ where: { evento_id: (0, typeorm_2.In)(eventoIds) } });
-        }
-        const rows = await this.query('SELECT * FROM estacionamientos WHERE evento_id = ANY($1::uuid[])', [eventoIds]);
-        return rows.map((r) => domain_types_1.Estacionamiento.fromRow(r));
+        return this.repo.find({ where: { evento_id: (0, typeorm_2.In)(eventoIds) } });
     }
     async list(filters = {}) {
-        const conditions = [];
-        const values = [];
+        const qb = this.repo
+            .createQueryBuilder('estacionamientos')
+            .orderBy('estacionamientos.nombre', 'ASC');
         if (filters.estado) {
-            values.push(filters.estado);
-            conditions.push(`estacionamientos.estado = $${values.length}`);
+            qb.andWhere('estacionamientos.estado = :estado', {
+                estado: filters.estado,
+            });
         }
         if (filters.evento_id) {
-            values.push(filters.evento_id);
-            conditions.push(`estacionamientos.evento_id = $${values.length}`);
+            qb.andWhere('estacionamientos.evento_id = :eventoId', {
+                eventoId: filters.evento_id,
+            });
         }
         if (filters.search) {
-            values.push(`%${filters.search}%`);
-            conditions.push(`(estacionamientos.nombre ILIKE $${values.length} OR estacionamientos.lugar ILIKE $${values.length})`);
+            qb.andWhere('(estacionamientos.nombre ILIKE :busqueda OR estacionamientos.lugar ILIKE :busqueda)', { busqueda: `%${filters.search}%` });
         }
-        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-        const rows = await this.query(`SELECT * FROM estacionamientos
-       ${whereClause}
-       ORDER BY nombre ASC`, values);
-        return rows;
+        return qb.getMany();
     }
     async update(id, data) {
-        const sets = [];
-        const values = [];
-        if (data.evento_id !== undefined) {
-            values.push(data.evento_id);
-            sets.push(`evento_id = $${values.length}`);
-        }
-        if (data.nombre !== undefined) {
-            values.push(data.nombre);
-            sets.push(`nombre = $${values.length}`);
-        }
-        if (data.lugar !== undefined) {
-            values.push(data.lugar);
-            sets.push(`lugar = $${values.length}`);
-        }
-        if (data.capacidad !== undefined) {
-            values.push(data.capacidad);
-            sets.push(`capacidad = $${values.length}`);
-        }
-        if (data.ocupados !== undefined) {
-            values.push(data.ocupados);
-            sets.push(`ocupados = $${values.length}`);
-        }
-        if (data.precio !== undefined) {
-            values.push(data.precio);
-            sets.push(`precio = $${values.length}`);
-        }
-        if (data.estado !== undefined) {
-            values.push(data.estado);
-            sets.push(`estado = $${values.length}`);
-        }
-        if (data.zonas !== undefined) {
-            values.push(JSON.stringify(data.zonas));
-            sets.push(`zonas = $${values.length}::jsonb`);
-        }
-        if (sets.length === 0) {
+        const cambios = {};
+        if (data.evento_id !== undefined)
+            cambios.evento_id = data.evento_id;
+        if (data.nombre !== undefined)
+            cambios.nombre = data.nombre;
+        if (data.lugar !== undefined)
+            cambios.lugar = data.lugar;
+        if (data.capacidad !== undefined)
+            cambios.capacidad = data.capacidad;
+        if (data.ocupados !== undefined)
+            cambios.ocupados = data.ocupados;
+        if (data.precio !== undefined)
+            cambios.precio = data.precio;
+        if (data.estado !== undefined)
+            cambios.estado = data.estado;
+        if (data.zonas !== undefined)
+            cambios.zonas = data.zonas;
+        if (Object.keys(cambios).length === 0) {
             const actual = await this.findById(id);
-            if (!actual) {
+            if (!actual)
                 throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-            }
             return actual;
         }
-        values.push(id);
-        const rows = await this.query(`UPDATE estacionamientos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`, values);
-        if (rows.length === 0) {
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.EstacionamientoEntity)
+            .set(cambios)
+            .where('id = :id', { id })
+            .returning('*')
+            .execute();
+        const fila = (0, raw_rows_1.primeraFila)(resultado);
+        if (!fila)
             throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-        }
-        return rows[0];
+        return fila;
     }
     async remove(id) {
-        const rows = await this.query('DELETE FROM estacionamientos WHERE id = $1 RETURNING id', [id]);
-        if (rows.length === 0) {
+        const resultado = await this.repo.delete({ id });
+        if (!resultado.affected)
             throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-        }
     }
 };
 exports.EstacionamientosRepository = EstacionamientosRepository;
 exports.EstacionamientosRepository = EstacionamientosRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __param(1, (0, common_1.Optional)()),
-    __param(1, (0, typeorm_1.InjectRepository)(domain_types_1.Estacionamiento)),
-    __metadata("design:paramtypes", [pg_1.Pool,
-        typeorm_2.Repository])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.EstacionamientoEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], EstacionamientosRepository);
 //# sourceMappingURL=estacionamientos.repository.js.map

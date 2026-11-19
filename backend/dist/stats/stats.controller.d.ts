@@ -11,7 +11,7 @@ export declare class StatsController {
         expiradas: number;
     }>;
     getEventoAccesos(user: Usuario, id: string): Promise<{
-        accesos: import("./stats.service").AccesoConOperador[];
+        accesos: import("./accesos.repository").AccesoConOperadorRow[];
     }>;
     getGlobalStats(): Promise<{
         asistenciaPct: number;

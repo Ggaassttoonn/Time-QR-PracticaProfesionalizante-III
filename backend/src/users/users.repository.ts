@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Rol, Usuario } from '../common/domain.types';
 import { isUuid } from '../common/helpers/uuid.helper';
 import { UsuarioEntity } from '../database/entities';
+import { primeraFila } from '../database/raw-rows';
 
 @Injectable()
 export class UsersRepository {
@@ -76,6 +77,6 @@ export class UsersRepository {
       .where('id = :id AND activo = true', { id })
       .returning('*')
       .execute();
-    return (resultado.raw as Usuario[])[0] ?? null;
+    return primeraFila<Usuario>(resultado);
   }
 }

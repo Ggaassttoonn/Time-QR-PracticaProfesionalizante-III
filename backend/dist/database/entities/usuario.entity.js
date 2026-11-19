@@ -24,6 +24,7 @@ let UsuarioEntity = UsuarioEntity_1 = class UsuarioEntity {
     nombre;
     rol;
     activo;
+    mp_customer_id;
     created_at;
     updated_at;
     eventosOrganizados;
@@ -100,6 +101,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'boolean', default: true }),
     __metadata("design:type", Boolean)
 ], UsuarioEntity.prototype, "activo", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'text', nullable: true }),
+    __metadata("design:type", Object)
+], UsuarioEntity.prototype, "mp_customer_id", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)({ type: 'timestamptz' }),
     __metadata("design:type", Date)

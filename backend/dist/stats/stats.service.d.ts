@@ -1,14 +1,15 @@
-import { Pool } from 'pg';
 import { EventosRepository } from '../eventos/eventos.repository';
+import { EntradasRepository } from '../entradas/entradas.repository';
 import { Acceso, Usuario } from '../common/domain.types';
+import { AccesoConOperadorRow, AccesosRepository } from './accesos.repository';
 export type AccesoConOperador = Acceso & {
     operador_email: string | null;
 };
 export declare class StatsService {
-    private readonly pool;
     private readonly eventosRepository;
-    constructor(pool: Pool, eventosRepository: EventosRepository);
-    private query;
+    private readonly entradasRepository;
+    private readonly accesosRepository;
+    constructor(eventosRepository: EventosRepository, entradasRepository: EntradasRepository, accesosRepository: AccesosRepository);
     getEventoStats(user: Usuario, eventoId: string): Promise<{
         asistenciaPct: number;
         emitidas: number;
@@ -17,7 +18,7 @@ export declare class StatsService {
         expiradas: number;
     }>;
     getEventoAccesos(user: Usuario, eventoId: string): Promise<{
-        accesos: AccesoConOperador[];
+        accesos: AccesoConOperadorRow[];
     }>;
     getGlobalStats(): Promise<{
         asistenciaPct: number;
@@ -29,3 +30,4 @@ export declare class StatsService {
         expiradas: number;
     }>;
 }
+export type { AccesoConOperadorRow };

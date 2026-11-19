@@ -25,12 +25,7 @@ export declare class EntradasController {
     }>;
     list(user: Usuario, eventoId?: string, status?: string): Promise<{
         entradas: import("../common/domain.types").Entrada[];
-        stats: {
-            emitidas: number;
-            validas: number;
-            usadas: number;
-            expiradas: number;
-        } | null;
+        stats: import("./entradas.repository").ResumenEntradas | null;
     }>;
     findByToken(token: string): Promise<{
         eventName: string;

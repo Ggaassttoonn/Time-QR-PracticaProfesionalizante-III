@@ -11,6 +11,7 @@ export declare class UsuarioEntity {
     nombre: string;
     rol: Rol;
     activo: boolean;
+    mp_customer_id: string | null;
     created_at: Date;
     updated_at: Date;
     eventosOrganizados?: EventoEntity[];

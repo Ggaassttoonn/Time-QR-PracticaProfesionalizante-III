@@ -17,6 +17,7 @@ const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const entities_1 = require("../database/entities");
+const raw_rows_1 = require("../database/raw-rows");
 let PasswordResetRepository = class PasswordResetRepository {
     repo;
     constructor(repo) {
@@ -41,7 +42,7 @@ let PasswordResetRepository = class PasswordResetRepository {
             .where('token = :token', { token })
             .returning('*')
             .execute();
-        return resultado.raw[0] ?? null;
+        return (0, raw_rows_1.primeraFila)(resultado);
     }
     async invalidateForUser(usuarioId) {
         await this.repo

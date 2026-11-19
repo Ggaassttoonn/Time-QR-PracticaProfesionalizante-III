@@ -10,14 +10,16 @@ exports.StatsModule = void 0;
 const common_1 = require("@nestjs/common");
 const stats_service_1 = require("./stats.service");
 const stats_controller_1 = require("./stats.controller");
+const accesos_repository_1 = require("./accesos.repository");
 const eventos_module_1 = require("../eventos/eventos.module");
+const entradas_module_1 = require("../entradas/entradas.module");
 let StatsModule = class StatsModule {
 };
 exports.StatsModule = StatsModule;
 exports.StatsModule = StatsModule = __decorate([
     (0, common_1.Module)({
-        imports: [eventos_module_1.EventosModule],
-        providers: [stats_service_1.StatsService],
+        imports: [eventos_module_1.EventosModule, entradas_module_1.EntradasModule],
+        providers: [stats_service_1.StatsService, accesos_repository_1.AccesosRepository],
         controllers: [stats_controller_1.StatsController],
     })
 ], StatsModule);

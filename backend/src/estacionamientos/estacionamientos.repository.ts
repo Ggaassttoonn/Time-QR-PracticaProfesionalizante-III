@@ -1,12 +1,13 @@
-import { Injectable, Inject, OnModuleInit, Optional } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Pool, QueryResultRow } from 'pg';
 import { In, Repository } from 'typeorm';
 import {
   Estacionamiento,
   EstacionamientoEstado,
   EstacionamientoZona,
 } from '../common/domain.types';
+import { EstacionamientoEntity } from '../database/entities';
+import { primeraFila } from '../database/raw-rows';
 
 export type EstacionamientoListFilters = {
   estado?: EstacionamientoEstado;
@@ -15,31 +16,11 @@ export type EstacionamientoListFilters = {
 };
 
 @Injectable()
-export class EstacionamientosRepository implements OnModuleInit {
+export class EstacionamientosRepository {
   constructor(
-    @Inject('DATABASE_POOL') private readonly pool: Pool,
-    @Optional()
-    @InjectRepository(Estacionamiento)
-    private readonly ormRepo?: Repository<Estacionamiento>,
+    @InjectRepository(EstacionamientoEntity)
+    private readonly repo: Repository<EstacionamientoEntity>,
   ) {}
-
-  async onModuleInit() {
-    try {
-      await this.pool.query(
-        'ALTER TABLE estacionamientos ADD COLUMN IF NOT EXISTS zonas JSONB',
-      );
-    } catch {
-      // Ignorar si la columna ya existe
-    }
-  }
-
-  private async query<T extends QueryResultRow>(
-    text: string,
-    params?: unknown[],
-  ): Promise<T[]> {
-    const result = await this.pool.query<T>(text, params);
-    return result.rows;
-  }
 
   async create(data: {
     evento_id: string;
@@ -51,106 +32,58 @@ export class EstacionamientosRepository implements OnModuleInit {
     estado?: EstacionamientoEstado;
     zonas?: EstacionamientoZona[];
   }): Promise<Estacionamiento> {
-    if (data.zonas !== undefined) {
-      const rows = await this.query<Estacionamiento>(
-        `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado, zonas)
-         VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'), $8::jsonb)
-         RETURNING *`,
-        [
-          data.evento_id,
-          data.nombre,
-          data.lugar,
-          data.capacidad,
-          data.ocupados ?? null,
-          data.precio ?? null,
-          data.estado ?? null,
-          JSON.stringify(data.zonas),
-        ],
-      );
-      return rows[0];
-    }
-    const rows = await this.query<Estacionamiento>(
-      `INSERT INTO estacionamientos (evento_id, nombre, lugar, capacidad, ocupados, precio, estado)
-       VALUES ($1, $2, $3, $4, COALESCE($5, 0), COALESCE($6, 0), COALESCE($7::estacionamiento_estado, 'disponible'))
-       RETURNING *`,
-      [
-        data.evento_id,
-        data.nombre,
-        data.lugar,
-        data.capacidad,
-        data.ocupados ?? null,
-        data.precio ?? null,
-        data.estado ?? null,
-      ],
-    );
-    return rows[0];
+    const estacionamiento = this.repo.create({
+      evento_id: data.evento_id,
+      nombre: data.nombre,
+      lugar: data.lugar,
+      capacidad: data.capacidad,
+      ocupados: data.ocupados ?? 0,
+      precio: data.precio ?? 0,
+      estado: data.estado ?? 'disponible',
+      zonas: data.zonas,
+    });
+    return this.repo.save(estacionamiento);
   }
 
   async findById(id: string): Promise<Estacionamiento | null> {
-    if (this.ormRepo) {
-      return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
-    }
-    const rows = await this.query<Estacionamiento>(
-      'SELECT * FROM estacionamientos WHERE id = $1',
-      [id],
-    );
-    return rows[0] ? Estacionamiento.fromRow(rows[0]) : null;
+    return this.repo.findOne({ where: { id }, relations: ['evento'] });
   }
 
   async findByIds(ids: string[]): Promise<Estacionamiento[]> {
     if (ids.length === 0) return [];
-    if (this.ormRepo) {
-      return this.ormRepo.find({ where: { id: In(ids) } });
-    }
-    const rows = await this.query<Estacionamiento>(
-      'SELECT * FROM estacionamientos WHERE id = ANY($1::uuid[])',
-      [ids],
-    );
-    return rows.map((r) => Estacionamiento.fromRow(r));
+    return this.repo.find({ where: { id: In(ids) } });
   }
 
   async findByEventoIds(eventoIds: string[]): Promise<Estacionamiento[]> {
     if (eventoIds.length === 0) return [];
-    if (this.ormRepo) {
-      return this.ormRepo.find({ where: { evento_id: In(eventoIds) } });
-    }
-    const rows = await this.query<Estacionamiento>(
-      'SELECT * FROM estacionamientos WHERE evento_id = ANY($1::uuid[])',
-      [eventoIds],
-    );
-    return rows.map((r) => Estacionamiento.fromRow(r));
+    return this.repo.find({ where: { evento_id: In(eventoIds) } });
   }
 
   async list(
     filters: EstacionamientoListFilters = {},
   ): Promise<Estacionamiento[]> {
-    const conditions: string[] = [];
-    const values: unknown[] = [];
+    const qb = this.repo
+      .createQueryBuilder('estacionamientos')
+      .orderBy('estacionamientos.nombre', 'ASC');
 
     if (filters.estado) {
-      values.push(filters.estado);
-      conditions.push(`estacionamientos.estado = $${values.length}`);
+      qb.andWhere('estacionamientos.estado = :estado', {
+        estado: filters.estado,
+      });
     }
     if (filters.evento_id) {
-      values.push(filters.evento_id);
-      conditions.push(`estacionamientos.evento_id = $${values.length}`);
+      qb.andWhere('estacionamientos.evento_id = :eventoId', {
+        eventoId: filters.evento_id,
+      });
     }
     if (filters.search) {
-      values.push(`%${filters.search}%`);
-      conditions.push(
-        `(estacionamientos.nombre ILIKE $${values.length} OR estacionamientos.lugar ILIKE $${values.length})`,
+      qb.andWhere(
+        '(estacionamientos.nombre ILIKE :busqueda OR estacionamientos.lugar ILIKE :busqueda)',
+        { busqueda: `%${filters.search}%` },
       );
     }
 
-    const whereClause =
-      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    const rows = await this.query<Estacionamiento>(
-      `SELECT * FROM estacionamientos
-       ${whereClause}
-       ORDER BY nombre ASC`,
-      values,
-    );
-    return rows;
+    return qb.getMany();
   }
 
   async update(
@@ -166,69 +99,37 @@ export class EstacionamientosRepository implements OnModuleInit {
       zonas?: EstacionamientoZona[];
     },
   ): Promise<Estacionamiento> {
-    const sets: string[] = [];
-    const values: unknown[] = [];
+    const cambios: Partial<EstacionamientoEntity> = {};
+    if (data.evento_id !== undefined) cambios.evento_id = data.evento_id;
+    if (data.nombre !== undefined) cambios.nombre = data.nombre;
+    if (data.lugar !== undefined) cambios.lugar = data.lugar;
+    if (data.capacidad !== undefined) cambios.capacidad = data.capacidad;
+    if (data.ocupados !== undefined) cambios.ocupados = data.ocupados;
+    if (data.precio !== undefined) cambios.precio = data.precio;
+    if (data.estado !== undefined) cambios.estado = data.estado;
+    if (data.zonas !== undefined) cambios.zonas = data.zonas;
 
-    if (data.evento_id !== undefined) {
-      values.push(data.evento_id);
-      sets.push(`evento_id = $${values.length}`);
-    }
-    if (data.nombre !== undefined) {
-      values.push(data.nombre);
-      sets.push(`nombre = $${values.length}`);
-    }
-    if (data.lugar !== undefined) {
-      values.push(data.lugar);
-      sets.push(`lugar = $${values.length}`);
-    }
-    if (data.capacidad !== undefined) {
-      values.push(data.capacidad);
-      sets.push(`capacidad = $${values.length}`);
-    }
-    if (data.ocupados !== undefined) {
-      values.push(data.ocupados);
-      sets.push(`ocupados = $${values.length}`);
-    }
-    if (data.precio !== undefined) {
-      values.push(data.precio);
-      sets.push(`precio = $${values.length}`);
-    }
-    if (data.estado !== undefined) {
-      values.push(data.estado);
-      sets.push(`estado = $${values.length}`);
-    }
-    if (data.zonas !== undefined) {
-      values.push(JSON.stringify(data.zonas));
-      sets.push(`zonas = $${values.length}::jsonb`);
-    }
-
-    // Sin campos que actualizar no se arma un SET vacio (SQL invalido).
-    if (sets.length === 0) {
+    // Sin campos que actualizar no se arma un UPDATE vacio.
+    if (Object.keys(cambios).length === 0) {
       const actual = await this.findById(id);
-      if (!actual) {
-        throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-      }
+      if (!actual) throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
       return actual;
     }
 
-    values.push(id);
-    const rows = await this.query<Estacionamiento>(
-      `UPDATE estacionamientos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,
-      values,
-    );
-    if (rows.length === 0) {
-      throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-    }
-    return rows[0];
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .update(EstacionamientoEntity)
+      .set(cambios)
+      .where('id = :id', { id })
+      .returning('*')
+      .execute();
+    const fila = primeraFila<EstacionamientoEntity>(resultado);
+    if (!fila) throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
+    return fila;
   }
 
   async remove(id: string): Promise<void> {
-    const rows = await this.query<{ id: string }>(
-      'DELETE FROM estacionamientos WHERE id = $1 RETURNING id',
-      [id],
-    );
-    if (rows.length === 0) {
-      throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
-    }
+    const resultado = await this.repo.delete({ id });
+    if (!resultado.affected) throw new Error('ESTACIONAMIENTO_NO_ENCONTRADO');
   }
 }

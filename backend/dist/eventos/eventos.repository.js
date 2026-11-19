@@ -14,130 +14,130 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.EventosRepository = void 0;
 const common_1 = require("@nestjs/common");
-const pg_1 = require("pg");
+const typeorm_1 = require("@nestjs/typeorm");
+const typeorm_2 = require("typeorm");
+const entities_1 = require("../database/entities");
+const raw_rows_1 = require("../database/raw-rows");
+function conAforo(evento) {
+    return Object.assign(evento, { aforo: evento.entradas_disponibles });
+}
 let EventosRepository = class EventosRepository {
-    pool;
-    constructor(pool) {
-        this.pool = pool;
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async create(input) {
-        const rows = await this.query(`INSERT INTO eventos (organizador_id, nombre, descripcion, lugar, direccion, fecha_hora, entradas_disponibles, imagen_url, ticket_imagen_url, precio, tiene_catering, tiene_estacionamiento)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11, false), COALESCE($12, false))
-       RETURNING *, entradas_disponibles AS aforo`, [
-            input.organizador_id,
-            input.nombre,
-            input.descripcion ?? null,
-            input.lugar,
-            input.direccion ?? null,
-            input.fecha_hora,
-            input.entradas_disponibles ?? input.aforo ?? 0,
-            input.imagen_url ?? null,
-            input.ticket_imagen_url ?? null,
-            input.precio ?? 0,
-            input.tiene_catering ?? null,
-            input.tiene_estacionamiento ?? null,
-        ]);
-        return rows[0];
+        const evento = this.repo.create({
+            organizador_id: input.organizador_id,
+            nombre: input.nombre,
+            descripcion: input.descripcion ?? null,
+            lugar: input.lugar,
+            direccion: input.direccion ?? null,
+            fecha_hora: input.fecha_hora,
+            entradas_disponibles: input.entradas_disponibles ?? input.aforo ?? 0,
+            imagen_url: input.imagen_url ?? null,
+            ticket_imagen_url: input.ticket_imagen_url ?? null,
+            precio: input.precio ?? 0,
+            tiene_catering: input.tiene_catering ?? false,
+            tiene_estacionamiento: input.tiene_estacionamiento ?? false,
+        });
+        return conAforo(await this.repo.save(evento));
     }
     async findById(id) {
-        const rows = await this.query('SELECT *, entradas_disponibles AS aforo FROM eventos WHERE id = $1', [id]);
-        return rows[0] ?? null;
+        const evento = await this.repo.findOne({ where: { id } });
+        return evento ? conAforo(evento) : null;
     }
     async list(filters = {}) {
-        const conditions = [];
-        const values = [];
+        const qb = this.repo.createQueryBuilder('e').orderBy('e.fecha_hora', 'ASC');
         if (filters.estado) {
-            values.push(filters.estado);
-            conditions.push(`estado = $${values.length}`);
+            qb.andWhere('e.estado = :estado', { estado: filters.estado });
         }
         if (filters.rol === 'participant' || filters.rol === 'staff') {
-            values.push('publicado');
-            conditions.push(`estado = $${values.length}`);
+            qb.andWhere('e.estado = :publicado', { publicado: 'publicado' });
         }
         else if (filters.rol === 'organizer' && filters.organizador_id) {
-            values.push('publicado');
-            values.push(filters.organizador_id);
-            conditions.push(`(estado = $${values.length - 1} OR organizador_id = $${values.length})`);
+            qb.andWhere('(e.estado = :publicado OR e.organizador_id = :organizadorId)', { publicado: 'publicado', organizadorId: filters.organizador_id });
         }
-        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-        const rows = await this.query(`SELECT *, entradas_disponibles AS aforo FROM eventos ${whereClause} ORDER BY fecha_hora ASC`, values);
-        return rows;
+        const eventos = await qb.getMany();
+        return eventos.map(conAforo);
     }
     async update(id, input) {
-        const sets = [];
-        const values = [];
-        if (input.nombre !== undefined) {
-            values.push(input.nombre);
-            sets.push(`nombre = $${values.length}`);
-        }
-        if (input.descripcion !== undefined) {
-            values.push(input.descripcion);
-            sets.push(`descripcion = $${values.length}`);
-        }
-        if (input.lugar !== undefined) {
-            values.push(input.lugar);
-            sets.push(`lugar = $${values.length}`);
-        }
-        if (input.direccion !== undefined) {
-            values.push(input.direccion);
-            sets.push(`direccion = $${values.length}`);
-        }
-        if (input.fecha_hora !== undefined) {
-            values.push(input.fecha_hora);
-            sets.push(`fecha_hora = $${values.length}`);
-        }
+        const cambios = {};
+        if (input.nombre !== undefined)
+            cambios.nombre = input.nombre;
+        if (input.descripcion !== undefined)
+            cambios.descripcion = input.descripcion;
+        if (input.lugar !== undefined)
+            cambios.lugar = input.lugar;
+        if (input.direccion !== undefined)
+            cambios.direccion = input.direccion;
+        if (input.fecha_hora !== undefined)
+            cambios.fecha_hora = input.fecha_hora;
         const entradas = input.entradas_disponibles ?? input.aforo;
-        if (entradas !== undefined) {
-            values.push(entradas);
-            sets.push(`entradas_disponibles = $${values.length}`);
-        }
-        if (input.imagen_url !== undefined) {
-            values.push(input.imagen_url);
-            sets.push(`imagen_url = $${values.length}`);
-        }
-        if (input.ticket_imagen_url !== undefined) {
-            values.push(input.ticket_imagen_url);
-            sets.push(`ticket_imagen_url = $${values.length}`);
-        }
-        if (input.precio !== undefined) {
-            values.push(input.precio);
-            sets.push(`precio = $${values.length}`);
-        }
-        if (input.tiene_catering !== undefined) {
-            values.push(input.tiene_catering);
-            sets.push(`tiene_catering = $${values.length}`);
-        }
-        if (input.tiene_estacionamiento !== undefined) {
-            values.push(input.tiene_estacionamiento);
-            sets.push(`tiene_estacionamiento = $${values.length}`);
-        }
-        if (sets.length === 0)
+        if (entradas !== undefined)
+            cambios.entradas_disponibles = entradas;
+        if (input.imagen_url !== undefined)
+            cambios.imagen_url = input.imagen_url;
+        if (input.ticket_imagen_url !== undefined)
+            cambios.ticket_imagen_url = input.ticket_imagen_url;
+        if (input.precio !== undefined)
+            cambios.precio = input.precio;
+        if (input.tiene_catering !== undefined)
+            cambios.tiene_catering = input.tiene_catering;
+        if (input.tiene_estacionamiento !== undefined)
+            cambios.tiene_estacionamiento = input.tiene_estacionamiento;
+        if (Object.keys(cambios).length === 0)
             return this.findById(id);
-        values.push(id);
-        const rows = await this.query(`UPDATE eventos SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *, entradas_disponibles AS aforo`, values);
-        return rows[0] ?? null;
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.EventoEntity)
+            .set(cambios)
+            .where('id = :id', { id })
+            .returning('*')
+            .execute();
+        const fila = (0, raw_rows_1.primeraFila)(resultado);
+        return fila ? conAforo(fila) : null;
     }
     async updateEstado(id, estado) {
-        const rows = await this.query('UPDATE eventos SET estado = $1 WHERE id = $2 RETURNING *', [estado, id]);
-        return rows[0] ?? null;
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.EventoEntity)
+            .set({ estado })
+            .where('id = :id', { id })
+            .returning('*')
+            .execute();
+        const fila = (0, raw_rows_1.primeraFila)(resultado);
+        return fila ? conAforo(fila) : null;
     }
     async remove(id) {
-        const rows = await this.query('DELETE FROM eventos WHERE id = $1 RETURNING *', [id]);
-        return rows[0] ?? null;
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .delete()
+            .from(entities_1.EventoEntity)
+            .where('id = :id', { id })
+            .returning('*')
+            .execute();
+        const fila = (0, raw_rows_1.primeraFila)(resultado);
+        return fila ? conAforo(fila) : null;
+    }
+    async conteoGlobal() {
+        const fila = await this.repo
+            .createQueryBuilder('e')
+            .select('COUNT(*)::int', 'total')
+            .addSelect("COUNT(*) FILTER (WHERE e.estado = 'publicado' AND e.fecha_hora >= NOW())::int", 'activos')
+            .getRawOne();
+        return fila;
     }
     async countEntradas(eventoId) {
-        const rows = await this.query('SELECT COUNT(*)::text AS count FROM entradas WHERE evento_id = $1', [eventoId]);
-        return Number(rows[0]?.count ?? 0);
+        return this.repo.manager.getRepository(entities_1.EntradaEntity).count({
+            where: { evento_id: eventoId },
+        });
     }
 };
 exports.EventosRepository = EventosRepository;
 exports.EventosRepository = EventosRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __metadata("design:paramtypes", [pg_1.Pool])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.EventoEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], EventosRepository);
 //# sourceMappingURL=eventos.repository.js.map

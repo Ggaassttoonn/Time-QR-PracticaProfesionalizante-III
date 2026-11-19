@@ -1,11 +1,9 @@
-import { Pool } from 'pg';
 import { Repository } from 'typeorm';
 import { Catering, Rol } from '../common/domain.types';
+import { CateringEntity } from '../database/entities';
 export declare class CateringRepository {
-    private readonly pool;
-    private readonly ormRepo?;
-    constructor(pool: Pool, ormRepo?: Repository<Catering> | undefined);
-    private query;
+    private readonly repo;
+    constructor(repo: Repository<CateringEntity>);
     create(evento_id: string, data: {
         categoria: string;
         nombre: string;

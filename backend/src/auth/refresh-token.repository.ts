@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { RefreshTokenEntity } from '../database/entities';
+import { primeraFila } from '../database/raw-rows';
 
 export type RefreshTokenRecord = {
   id: string;
@@ -44,7 +45,7 @@ export class RefreshTokenRepository {
       .where('token_hash = :tokenHash', { tokenHash })
       .returning('*')
       .execute();
-    return (resultado.raw as RefreshTokenRecord[])[0] ?? null;
+    return primeraFila<RefreshTokenRecord>(resultado);
   }
 
   async revokeAllForUser(usuarioId: string): Promise<void> {

@@ -18,6 +18,7 @@ const typeorm_1 = require("@nestjs/typeorm");
 const typeorm_2 = require("typeorm");
 const uuid_helper_1 = require("../common/helpers/uuid.helper");
 const entities_1 = require("../database/entities");
+const raw_rows_1 = require("../database/raw-rows");
 let UsersRepository = class UsersRepository {
     repo;
     constructor(repo) {
@@ -68,7 +69,7 @@ let UsersRepository = class UsersRepository {
             .where('id = :id AND activo = true', { id })
             .returning('*')
             .execute();
-        return resultado.raw[0] ?? null;
+        return (0, raw_rows_1.primeraFila)(resultado);
     }
 };
 exports.UsersRepository = UsersRepository;

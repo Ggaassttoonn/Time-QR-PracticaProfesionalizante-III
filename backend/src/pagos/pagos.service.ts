@@ -976,19 +976,17 @@ export class PagosService {
 
       let pagoActualizado: Pago | null = null;
       if (pago) {
-        const pagoLock = await client.query<Pago>(
-          `SELECT * FROM pagos WHERE id = $1 AND estado = 'aprobado' FOR UPDATE`,
-          [pago.id],
+        const pagoLock = await this.pagosRepository.bloquearAprobadoConClient(
+          client,
+          pago.id,
         );
-        if (pagoLock.rows[0]) {
-          const result = await client.query<Pago>(
-            `UPDATE pagos
-             SET estado = 'reembolsado', mp_refund_id = $1, reembolsado_at = NOW()
-             WHERE id = $2
-             RETURNING *`,
-            [mpRefundId, pago.id],
-          );
-          pagoActualizado = result.rows[0];
+        if (pagoLock) {
+          pagoActualizado =
+            await this.pagosRepository.marcarReembolsadoConClient(
+              client,
+              pago.id,
+              mpRefundId,
+            );
         }
       }
 
@@ -1055,11 +1053,10 @@ export class PagosService {
     }
 
     return this.pagosRepository.transaction(async (client) => {
-      const pagoLock = await client.query<Pago>(
-        `SELECT * FROM pagos WHERE id = $1 AND estado = 'aprobado' FOR UPDATE`,
-        [pagoId],
+      const actual = await this.pagosRepository.bloquearAprobadoConClient(
+        client,
+        pagoId,
       );
-      const actual = pagoLock.rows[0];
       if (!actual) {
         throw new ConflictException(
           'El pago ya no esta disponible para cancelar',
@@ -1070,14 +1067,13 @@ export class PagosService {
           'No se puede cancelar un pago que ya fue utilizado',
         );
       }
-      const result = await client.query<Pago>(
-        `UPDATE pagos
-         SET estado = 'reembolsado', mp_refund_id = $1, reembolsado_at = NOW()
-         WHERE id = $2
-         RETURNING *`,
-        [mpRefundId, pagoId],
-      );
-      return { pago: result.rows[0], entrada: null, reembolsoMpPendiente };
+      const pagoReembolsado =
+        await this.pagosRepository.marcarReembolsadoConClient(
+          client,
+          pagoId,
+          mpRefundId,
+        );
+      return { pago: pagoReembolsado, entrada: null, reembolsoMpPendiente };
     });
   }
 

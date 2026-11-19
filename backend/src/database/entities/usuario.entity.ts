@@ -42,6 +42,10 @@ export class UsuarioEntity {
   @Column({ type: 'boolean', default: true })
   activo!: boolean;
 
+  /** Customer de Mercado Pago donde se guardan las tarjetas del usuario. */
+  @Column({ type: 'text', nullable: true })
+  mp_customer_id!: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at!: Date;
 

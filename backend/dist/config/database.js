@@ -2,8 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.resolveDatabaseUrl = resolveDatabaseUrl;
 exports.createPool = createPool;
-exports.query = query;
-exports.transaction = transaction;
 const pg_1 = require("pg");
 pg_1.types.setTypeParser(1700, (value) => parseFloat(value));
 function resolveDatabaseUrl(raw) {
@@ -25,24 +23,5 @@ function createPool(connectionString) {
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 2000,
     });
-}
-async function query(pool, text, params) {
-    return pool.query(text, params);
-}
-async function transaction(pool, fn) {
-    const client = await pool.connect();
-    try {
-        await client.query('BEGIN');
-        const result = await fn(client);
-        await client.query('COMMIT');
-        return result;
-    }
-    catch (error) {
-        await client.query('ROLLBACK');
-        throw error;
-    }
-    finally {
-        client.release();
-    }
 }
 //# sourceMappingURL=database.js.map

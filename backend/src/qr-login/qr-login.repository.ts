@@ -1,47 +1,43 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { Pool, QueryResultRow } from 'pg';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { SesionQr } from '../common/domain.types';
 import { isUuid } from '../common/helpers/uuid.helper';
+import { SesionQrEntity } from '../database/entities';
+import { primeraFila, filaDevuelta } from '../database/raw-rows';
 
 const TTL_MINUTES = 2;
 
 @Injectable()
 export class QrLoginRepository {
-  constructor(@Inject('DATABASE_POOL') private readonly pool: Pool) {}
-
-  private async query<T extends QueryResultRow>(
-    text: string,
-    params?: unknown[],
-  ): Promise<T[]> {
-    const result = await this.pool.query<T>(text, params);
-    return result.rows;
-  }
+  constructor(
+    @InjectRepository(SesionQrEntity)
+    private readonly repo: Repository<SesionQrEntity>,
+  ) {}
 
   async create(): Promise<SesionQr> {
-    const rows = await this.query<SesionQr>(
-      `INSERT INTO sesiones_qr (token, expires_at)
-       VALUES (gen_random_uuid(), NOW() + ($1 * interval '1 minute'))
-       RETURNING *`,
-      [TTL_MINUTES],
-    );
-    return rows[0];
+    // Token y vencimiento los calcula la base para usar su reloj.
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .insert()
+      .into(SesionQrEntity)
+      .values({
+        token: () => 'gen_random_uuid()',
+        expires_at: () => `NOW() + interval '${TTL_MINUTES} minutes'`,
+      })
+      .returning('*')
+      .execute();
+    return SesionQr.fromRow(filaDevuelta<SesionQrEntity>(resultado));
   }
 
   async findById(id: string): Promise<SesionQr | null> {
-    const rows = await this.query<SesionQr>(
-      `SELECT * FROM sesiones_qr WHERE id = $1`,
-      [id],
-    );
-    const session = rows[0];
+    const session = await this.repo.findOne({ where: { id } });
     if (!session) return null;
     if (
       session.status === 'pending' &&
       new Date() > new Date(session.expires_at)
     ) {
-      await this.query(
-        `UPDATE sesiones_qr SET status = 'expired' WHERE id = $1`,
-        [id],
-      );
+      await this.repo.update({ id }, { status: 'expired' });
       return SesionQr.fromRow({ ...session, status: 'expired' });
     }
     return SesionQr.fromRow(session);
@@ -54,14 +50,18 @@ export class QrLoginRepository {
   ): Promise<SesionQr | null> {
     // El token es UUID: uno con otro formato no puede coincidir (evita un error de tipo en PostgreSQL).
     if (!isUuid(token)) return null;
-    const rows = await this.query<SesionQr>(
-      `UPDATE sesiones_qr
-       SET status = 'approved', usuario_id = $1
-       WHERE id = $2 AND token = $3 AND status = 'pending' AND expires_at > NOW()
-       RETURNING *`,
-      [usuario_id, id, token],
-    );
-    return rows[0] ?? null;
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .update(SesionQrEntity)
+      .set({ status: 'approved', usuario_id })
+      .where(
+        `id = :id AND token = :token AND status = 'pending' AND expires_at > NOW()`,
+        { id, token },
+      )
+      .returning('*')
+      .execute();
+    const fila = primeraFila<SesionQrEntity>(resultado);
+    return fila ? SesionQr.fromRow(fila) : null;
   }
 
   /**
@@ -71,13 +71,17 @@ export class QrLoginRepository {
    */
   async consumeApproved(id: string, token: string): Promise<SesionQr | null> {
     if (!isUuid(token)) return null;
-    const rows = await this.query<SesionQr>(
-      `UPDATE sesiones_qr
-       SET status = 'expired'
-       WHERE id = $1 AND token = $2 AND status = 'approved'
-       RETURNING *`,
-      [id, token],
-    );
-    return rows[0] ?? null;
+    const resultado = await this.repo
+      .createQueryBuilder()
+      .update(SesionQrEntity)
+      .set({ status: 'expired' })
+      .where(`id = :id AND token = :token AND status = 'approved'`, {
+        id,
+        token,
+      })
+      .returning('*')
+      .execute();
+    const fila = primeraFila<SesionQrEntity>(resultado);
+    return fila ? SesionQr.fromRow(fila) : null;
   }
 }

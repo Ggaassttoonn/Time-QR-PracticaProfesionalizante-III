@@ -1,13 +1,18 @@
-import { Pool, PoolClient } from 'pg';
-import { Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Entrada, EntradaStatus } from '../common/domain.types';
+import { EntradaEntity } from '../database/entities';
+export type ResumenEntradas = {
+    emitidas: number;
+    validas: number;
+    usadas: number;
+    expiradas: number;
+};
 export declare class EntradasRepository {
-    private readonly pool;
-    private readonly ormRepo?;
-    constructor(pool: Pool, ormRepo?: Repository<Entrada> | undefined);
-    private query;
+    private readonly repo;
+    private readonly dataSource;
+    constructor(repo: Repository<EntradaEntity>, dataSource: DataSource);
     create(evento_id: string, titular_id: string, ttlHours?: number): Promise<Entrada>;
-    crearConClient(client: PoolClient, evento_id: string, titular_id: string, ttlHours?: number): Promise<Entrada>;
+    crearConClient(em: EntityManager, evento_id: string, titular_id: string, ttlHours?: number): Promise<Entrada>;
     findByToken(token: string): Promise<Entrada | null>;
     findById(id: string): Promise<Entrada | null>;
     list(filters?: {
@@ -17,20 +22,20 @@ export declare class EntradasRepository {
         status?: EntradaStatus;
     }): Promise<Entrada[]>;
     listConEventoByTitular(titularId: string): Promise<Entrada[]>;
-    countByEvento(evento_id: string): Promise<{
-        emitidas: number;
-        validas: number;
-        usadas: number;
-        expiradas: number;
-    }>;
+    countByEvento(evento_id: string): Promise<ResumenEntradas>;
+    resumenGlobal(): Promise<ResumenEntradas>;
+    private resumen;
     marcarUsada(id: string, operador_id: string): Promise<{
         entrada: Entrada;
         yaEstabaUsada: boolean;
     }>;
     cancelar(id: string): Promise<Entrada>;
-    cancelarConClient(client: PoolClient, id: string): Promise<Entrada>;
+    cancelarConClient(em: EntityManager, id: string): Promise<Entrada>;
     expirar(id: string, operador_id: string): Promise<{
         entrada: Entrada;
         yaEstabaUsada: boolean;
     }>;
+    private bloquear;
+    private actualizarYDevolver;
+    private registrarAcceso;
 }

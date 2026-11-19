@@ -1,5 +1,6 @@
-import { Pool } from 'pg';
+import { Repository } from 'typeorm';
 import { Evento, EventoEstado, Rol } from '../common/domain.types';
+import { EventoEntity } from '../database/entities';
 export type CreateEventoInput = {
     organizador_id: string;
     nombre: string;
@@ -17,9 +18,8 @@ export type CreateEventoInput = {
 };
 export type UpdateEventoInput = Partial<Omit<CreateEventoInput, 'organizador_id'>>;
 export declare class EventosRepository {
-    private readonly pool;
-    constructor(pool: Pool);
-    private query;
+    private readonly repo;
+    constructor(repo: Repository<EventoEntity>);
     create(input: CreateEventoInput): Promise<Evento>;
     findById(id: string): Promise<Evento | null>;
     list(filters?: {
@@ -30,5 +30,9 @@ export declare class EventosRepository {
     update(id: string, input: UpdateEventoInput): Promise<Evento | null>;
     updateEstado(id: string, estado: EventoEstado): Promise<Evento | null>;
     remove(id: string): Promise<Evento | null>;
+    conteoGlobal(): Promise<{
+        total: number;
+        activos: number;
+    }>;
     countEntradas(eventoId: string): Promise<number>;
 }

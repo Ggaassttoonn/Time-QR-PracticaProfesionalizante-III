@@ -15,140 +15,107 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CateringRepository = void 0;
 const common_1 = require("@nestjs/common");
 const typeorm_1 = require("@nestjs/typeorm");
-const pg_1 = require("pg");
 const typeorm_2 = require("typeorm");
-const domain_types_1 = require("../common/domain.types");
+const entities_1 = require("../database/entities");
+const raw_rows_1 = require("../database/raw-rows");
 let CateringRepository = class CateringRepository {
-    pool;
-    ormRepo;
-    constructor(pool, ormRepo) {
-        this.pool = pool;
-        this.ormRepo = ormRepo;
-    }
-    async query(text, params) {
-        const result = await this.pool.query(text, params);
-        return result.rows;
+    repo;
+    constructor(repo) {
+        this.repo = repo;
     }
     async create(evento_id, data) {
-        const rows = await this.query(`INSERT INTO catering (evento_id, categoria, nombre, descripcion, precio, activo, imagen_url)
-       VALUES ($1, $2, $3, $4, $5, COALESCE($6, true), $7)
-       RETURNING *`, [
+        const item = this.repo.create({
             evento_id,
-            data.categoria,
-            data.nombre,
-            data.descripcion ?? null,
-            data.precio,
-            data.activo ?? null,
-            data.imagen_url ?? null,
-        ]);
-        return rows[0];
+            categoria: data.categoria,
+            nombre: data.nombre,
+            descripcion: data.descripcion ?? null,
+            precio: data.precio,
+            activo: data.activo ?? true,
+            imagen_url: data.imagen_url ?? null,
+        });
+        return this.repo.save(item);
     }
     async findById(id) {
-        if (this.ormRepo) {
-            return this.ormRepo.findOne({ where: { id }, relations: ['evento'] });
-        }
-        const rows = await this.query('SELECT * FROM catering WHERE id = $1', [id]);
-        return rows[0] ? domain_types_1.Catering.fromRow(rows[0]) : null;
+        return this.repo.findOne({ where: { id }, relations: ['evento'] });
     }
     async findByIds(ids) {
         if (ids.length === 0)
             return [];
-        if (this.ormRepo) {
-            return this.ormRepo.find({ where: { id: (0, typeorm_2.In)(ids) } });
-        }
-        const rows = await this.query('SELECT * FROM catering WHERE id = ANY($1::uuid[])', [ids]);
-        return rows.map((r) => domain_types_1.Catering.fromRow(r));
+        return this.repo.find({ where: { id: (0, typeorm_2.In)(ids) } });
     }
     async listByEvento(evento_id, includeInactive = false) {
-        const rows = await this.query(`SELECT * FROM catering
-       WHERE evento_id = $1 ${includeInactive ? '' : 'AND activo = true'}
-       ORDER BY categoria ASC, nombre ASC`, [evento_id]);
-        return rows;
+        return this.repo.find({
+            where: includeInactive ? { evento_id } : { evento_id, activo: true },
+            order: { categoria: 'ASC', nombre: 'ASC' },
+        });
     }
     async list(filters = {}) {
-        const conditions = [];
-        const values = [];
+        const qb = this.repo
+            .createQueryBuilder('catering')
+            .innerJoin('catering.evento', 'eventos')
+            .orderBy('catering.created_at', 'DESC');
         if (filters.evento_id) {
-            values.push(filters.evento_id);
-            conditions.push(`catering.evento_id = $${values.length}`);
+            qb.andWhere('catering.evento_id = :eventoId', {
+                eventoId: filters.evento_id,
+            });
         }
         if (filters.categoria) {
-            values.push(filters.categoria);
-            conditions.push(`catering.categoria = $${values.length}`);
+            qb.andWhere('catering.categoria = :categoria', {
+                categoria: filters.categoria,
+            });
         }
         if (filters.rol === 'participant' || filters.rol === 'staff') {
-            values.push('publicado');
-            conditions.push(`eventos.estado = $${values.length}`);
-            conditions.push('catering.activo = true');
+            qb.andWhere('eventos.estado = :publicado', { publicado: 'publicado' });
+            qb.andWhere('catering.activo = true');
         }
         else if (filters.rol === 'organizer' && filters.organizador_id) {
-            values.push('publicado');
-            conditions.push(`(eventos.estado = $${values.length} OR eventos.organizador_id = $${values.length + 1})`);
-            values.push(filters.organizador_id);
-            conditions.push(`(catering.activo = true OR eventos.organizador_id = $${values.length})`);
+            qb.andWhere('(eventos.estado = :publicado OR eventos.organizador_id = :organizadorId)', { publicado: 'publicado', organizadorId: filters.organizador_id });
+            qb.andWhere('(catering.activo = true OR eventos.organizador_id = :organizadorId)', { organizadorId: filters.organizador_id });
         }
-        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-        const rows = await this.query(`SELECT catering.* FROM catering
-       JOIN eventos ON eventos.id = catering.evento_id
-       ${whereClause}
-       ORDER BY catering.created_at DESC`, values);
-        return rows;
+        return qb.getMany();
     }
     async update(id, data) {
-        const sets = [];
-        const values = [];
-        if (data.categoria !== undefined) {
-            values.push(data.categoria);
-            sets.push(`categoria = $${values.length}`);
-        }
-        if (data.nombre !== undefined) {
-            values.push(data.nombre);
-            sets.push(`nombre = $${values.length}`);
-        }
-        if (data.descripcion !== undefined) {
-            values.push(data.descripcion);
-            sets.push(`descripcion = $${values.length}`);
-        }
-        if (data.precio !== undefined) {
-            values.push(data.precio);
-            sets.push(`precio = $${values.length}`);
-        }
-        if (data.activo !== undefined) {
-            values.push(data.activo);
-            sets.push(`activo = $${values.length}`);
-        }
-        if (data.imagen_url !== undefined) {
-            values.push(data.imagen_url);
-            sets.push(`imagen_url = $${values.length}`);
-        }
-        if (sets.length === 0) {
+        const cambios = {};
+        if (data.categoria !== undefined)
+            cambios.categoria = data.categoria;
+        if (data.nombre !== undefined)
+            cambios.nombre = data.nombre;
+        if (data.descripcion !== undefined)
+            cambios.descripcion = data.descripcion;
+        if (data.precio !== undefined)
+            cambios.precio = data.precio;
+        if (data.activo !== undefined)
+            cambios.activo = data.activo;
+        if (data.imagen_url !== undefined)
+            cambios.imagen_url = data.imagen_url;
+        if (Object.keys(cambios).length === 0) {
             const actual = await this.findById(id);
-            if (!actual) {
+            if (!actual)
                 throw new Error('CATERING_NO_ENCONTRADO');
-            }
             return actual;
         }
-        values.push(id);
-        const rows = await this.query(`UPDATE catering SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`, values);
-        if (rows.length === 0) {
+        const resultado = await this.repo
+            .createQueryBuilder()
+            .update(entities_1.CateringEntity)
+            .set(cambios)
+            .where('id = :id', { id })
+            .returning('*')
+            .execute();
+        const fila = (0, raw_rows_1.primeraFila)(resultado);
+        if (!fila)
             throw new Error('CATERING_NO_ENCONTRADO');
-        }
-        return rows[0];
+        return fila;
     }
     async remove(id) {
-        const rows = await this.query('DELETE FROM catering WHERE id = $1 RETURNING id', [id]);
-        if (rows.length === 0) {
+        const resultado = await this.repo.delete({ id });
+        if (!resultado.affected)
             throw new Error('CATERING_NO_ENCONTRADO');
-        }
     }
 };
 exports.CateringRepository = CateringRepository;
 exports.CateringRepository = CateringRepository = __decorate([
     (0, common_1.Injectable)(),
-    __param(0, (0, common_1.Inject)('DATABASE_POOL')),
-    __param(1, (0, common_1.Optional)()),
-    __param(1, (0, typeorm_1.InjectRepository)(domain_types_1.Catering)),
-    __metadata("design:paramtypes", [pg_1.Pool,
-        typeorm_2.Repository])
+    __param(0, (0, typeorm_1.InjectRepository)(entities_1.CateringEntity)),
+    __metadata("design:paramtypes", [typeorm_2.Repository])
 ], CateringRepository);
 //# sourceMappingURL=catering.repository.js.map
