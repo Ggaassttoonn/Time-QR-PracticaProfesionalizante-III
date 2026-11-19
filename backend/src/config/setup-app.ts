@@ -42,6 +42,9 @@ function serveFrontend(app: NestExpressApplication): void {
 
   app.useStaticAssets(dist, {
     index: 'index.html',
+    // Sin redirect: una carpeta del build (p. ej. dist/catering con los SVG)
+    // no debe capturar la ruta de la SPA /catering con un 301 a /catering/.
+    redirect: false,
     setHeaders: (res: Response, filePath: string) => {
       if (NEVER_CACHE_RE.test(filePath)) {
         res.setHeader('Cache-Control', 'no-cache');

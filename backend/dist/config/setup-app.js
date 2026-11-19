@@ -69,6 +69,7 @@ function serveFrontend(app) {
     }
     app.useStaticAssets(dist, {
         index: 'index.html',
+        redirect: false,
         setHeaders: (res, filePath) => {
             if (NEVER_CACHE_RE.test(filePath)) {
                 res.setHeader('Cache-Control', 'no-cache');
