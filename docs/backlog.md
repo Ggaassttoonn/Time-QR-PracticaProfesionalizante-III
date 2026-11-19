@@ -151,7 +151,7 @@ Cada sprint = 2 semanas. Ver criterios transversales en [Definición de Terminad
 | Defecto 2 | `#72` | El email se validaba antes de aplicar `trim()` en login y registro | E1 | Cerrado | Resuelto con `@Transform` en DTO |
 | Defecto 3 | `#73` | `POST /api/eventos/:id/entradas` respondía 500 si el evento no existía | E4 | Cerrado | Traducción de `EVENTO_NO_ENCONTRADO` a `NotFoundException` (404) |
 | Defecto 4 | `#74` | `GET /api/entrada/:token` exigía JWT cuando el contrato la define pública | E4 | Cerrado | Guard movido a nivel de ruta en `EntradasController` |
-| Defecto 5 | `#75` | Tras incorporar TypeORM, `DatabaseModule` conectaba a `DATABASE_URL` real durante los e2e en lugar de usar `FakePool` | E7 | Cerrado | Resuelto con `DATABASE_ORM=false` en `backend/test/setup-env.ts` (ver [RCA](analisis-causa-raiz.md)) |
+| Defecto 5 | `#75` | Tras incorporar TypeORM, `DatabaseModule` conectaba a `DATABASE_URL` real durante los e2e en lugar de usar `FakePool` | E7 | Cerrado | Resuelto con `DATABASE_ORM=false` en `backend/test/setup-env.ts` (ver [RCA](analisis-causa-raiz.md)). Histórico: luego se retiró el `FakePool` y la suite usa PostgreSQL real (ADR-005) |
 | Defecto 6 | `#76` | El rol `staff` recibía 403 al validar entradas, catering y estacionamientos en puerta | E2/E5 | Cerrado | Ampliación de `@Roles` y `hasRole` a `staff` |
 
 ---

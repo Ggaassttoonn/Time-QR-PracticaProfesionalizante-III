@@ -14,7 +14,7 @@ Esta retrospectiva consolida el cierre de los Sprints 3, 4, 5 y 6, contrastando 
   - Temas visuales claro/oscuro (`useTheme`), calendario mensual (`CalendarioView`), mapa interactivo (`MapModal` + `GeoModule`).
   - Módulos de **Catering**, **Estacionamientos** (control de cupos e ingreso/egreso QR), **Pagos** (Mercado Pago + webhook HMAC), **Billetera** y **QR unificado**.
   - Empaquetado reproducible con `Dockerfile` y `docker-compose.yml`.
-- **Estrategia de testing sin dependencias externas:** la implementación de `FakePool` en memoria (`backend/test/support/fake-pool.ts`) permitió alcanzar 451 pruebas en backend (214 unitarias + 237 e2e) y 32 en frontend (Vitest) ejecutables en segundos sin depender de PostgreSQL externo.
+- **Estrategia de testing sin dependencias externas (superada):** en su momento, la implementación de `FakePool` en memoria permitió alcanzar 451 pruebas en backend y 32 en frontend. El `FakePool` fue retirado: los e2e corren contra PostgreSQL 16 real (ver ADR-005 en `decisiones.md`).
 - **Trazabilidad de diseño de interfaz:** wireframes con capturas reales, mapa de navegación por rol y matriz vista × rol claros desde etapas tempranas.
 
 ---

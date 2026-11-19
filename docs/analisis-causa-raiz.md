@@ -31,6 +31,8 @@ El código implementó funcionalidades completas de los Sprints 4, 5 y 6 (Docker
 
 ## 2. RCA Técnico A: `Defecto 5` (Issue `#75`) — Pruebas e2e ejecutando contra base de datos real en lugar de `FakePool`
 
+> **Nota de seguimiento:** esta RCA describe el incidente y su corrección en ese momento (`DATABASE_ORM=false`). Después, el `FakePool` fue retirado y las e2e corren contra PostgreSQL 16 real con `E2E_DATABASE_URL` (ver ADR-005 en `decisiones.md`). El análisis de causa raíz sigue vigente.
+
 ### Problema observado
 Al incorporar TypeORM en `DatabaseModule`, la suite de pruebas e2e (`npm run test:e2e -w backend`) comenzó a inicializar un `DataSource` real usando `DATABASE_URL` de `.env.local`, ejecutando migraciones y consultas contra la base remota (Neon) en lugar de usar `FakePool`.
 
