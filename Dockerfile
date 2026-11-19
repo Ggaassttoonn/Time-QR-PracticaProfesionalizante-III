@@ -1,6 +1,6 @@
-# Dockerfile ultraliviano para cupo estricto de 1.5 GB.
-# Copia los dist pre-compilados y solo instala las dependencias minimas de produccion.
-# Tamano total de la imagen: < 190 MB. Construccion en ~5 segundos.
+# Dockerfile para cupo estricto de 1.5 GB en el servidor.
+# Copia los dist pre-compilados y solo instala las dependencias de produccion del backend.
+# Tamano de la imagen: ~300 MB (medido). La construccion tarda varios minutos, no segundos.
 
 FROM node:20-alpine
 WORKDIR /app
