@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/CheckoutResultView.test.jsx
+// FUNCION: Pruebas de componente para la pantalla de retorno de pago
+// (CheckoutResultView) ante estados aprobados, pendientes o sin pagoId.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import CheckoutResultView from './CheckoutResultView'

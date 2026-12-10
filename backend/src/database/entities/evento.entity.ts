@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/evento.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "eventos".
+// Modela los eventos, su organizador, aforo, estado, precio y relaciones hijas.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

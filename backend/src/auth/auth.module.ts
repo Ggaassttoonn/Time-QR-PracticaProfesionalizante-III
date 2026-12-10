@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/auth.module.ts
+// FUNCION: Modulo de autenticacion y seguridad (/api/auth).
+// Registra Passport JWT, AuthController, AuthService y repositorios de tokens.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';

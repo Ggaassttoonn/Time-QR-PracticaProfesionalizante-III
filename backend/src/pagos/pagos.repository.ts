@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/pagos.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "pagos".
+// Registra transacciones, actualiza estados de Mercado Pago, reembolsos y consumo.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';

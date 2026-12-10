@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/repeating.css
+   FUNCION: Estilos de la grilla de eventos y del panel expandible con efecto de
+   transicion repetida de imagenes (Shane Weber transition animada con GSAP).
+   ============================================================================= */
 @import url('https://use.typekit.net/qvq2ysy.css');
 
 .rip {

@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/users/users.service.spec.ts
+// FUNCION: Pruebas unitarias de UsersService (listado seguro y cambio de rol).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';

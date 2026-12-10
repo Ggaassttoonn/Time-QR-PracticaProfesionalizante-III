@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useEntradaQr.test.jsx
+// FUNCION: Pruebas unitarias del hook useEntradaQr verificando que solo pida
+// eventos cuando hay sesion activa y filtre los publicados.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import useEntradaQr from './useEntradaQr'

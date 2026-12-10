@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/acceso.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "accesos".
+// Registra el historial de auditoria de cada validacion o anulacion de entrada.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

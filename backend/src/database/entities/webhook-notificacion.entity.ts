@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/webhook-notificacion.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "webhook_notificaciones".
+// Guarda el registro de auditoria de cada webhook recibido desde Mercado Pago.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

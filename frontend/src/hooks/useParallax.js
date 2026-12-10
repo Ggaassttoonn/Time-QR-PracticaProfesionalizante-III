@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useParallax.js
+// FUNCION: Custom hooks (useScrollParallax y useMouseParallax) para aplicar
+// desplazamientos suaves segun el scroll vertical o la posicion del puntero.
+// =============================================================================
 import { useEffect, useState } from 'react'
 
 /**

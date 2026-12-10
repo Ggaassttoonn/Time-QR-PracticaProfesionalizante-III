@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr-login/qr-login.service.spec.ts
+// FUNCION: Pruebas unitarias de QrLoginService (creacion, polling y aprobacion).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { NotFoundException, UnauthorizedException } from '@nestjs/common';

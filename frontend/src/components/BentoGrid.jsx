@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/BentoGrid.jsx
+// FUNCION: Grilla modular Bento del panel con contadores animados, tarjeta de
+// generacion y copia de codigo QR de entrada, skeleton de carga y confeti.
+// =============================================================================
 import { useEffect, useState } from 'react'
 import useCountUp from '../hooks/useCountUp'
 import Confetti from './Confetti'

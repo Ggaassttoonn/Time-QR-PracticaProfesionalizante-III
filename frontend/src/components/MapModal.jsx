@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/MapModal.jsx
+// FUNCION: Modal global suscripto a mapModalStore que geocodifica la direccion
+// de un evento, la muestra en un mapa Leaflet y ofrece enlace a Google Maps.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'

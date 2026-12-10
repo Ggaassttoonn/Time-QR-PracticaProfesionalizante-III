@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/domain.types.ts
+// FUNCION: Punto unico de re-exportacion de las entidades y tipos del dominio
+// (Usuario, Evento, Entrada, Catering, Estacionamiento, Pago, Rol, estados, etc.).
+// =============================================================================
 export {
   UsuarioEntity as Usuario,
   EventoEntity as Evento,

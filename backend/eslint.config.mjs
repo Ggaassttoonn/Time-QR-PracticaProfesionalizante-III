@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/eslint.config.mjs
+// FUNCION: Configuracion de ESLint y Prettier para el backend en TypeScript.
+// Define las reglas de calidad de codigo, tipos estrictos y carpetas ignoradas.
+// =============================================================================
 // @ts-check
 import eslint from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';

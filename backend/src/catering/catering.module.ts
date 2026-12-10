@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/catering.module.ts
+// FUNCION: Modulo NestJS de gestion y validacion de catering por evento.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { CateringService } from './catering.service';
 import { CateringController } from './catering.controller';

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/entradas/entradas.repository.ts
+// FUNCION: Repositorio TypeORM de las tablas "entradas" y "accesos".
+// Maneja emision con bloqueo pesimista FOR UPDATE (control de aforo), consulta,
+// validacion idempotente en puerta, expiracion, cancelacion y metricas.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {

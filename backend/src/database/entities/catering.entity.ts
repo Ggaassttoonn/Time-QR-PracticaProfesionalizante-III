@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/catering.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "catering".
+// Modela cada producto o servicio gastronomico perteneciente a un evento.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

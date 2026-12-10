@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/migraciones-base-existente.e2e-spec.ts
+// FUNCION: Prueba e2e de regresion sobre bases existentes sin schema_migrations.
+// Verifica que runAutoMigrations restaure columnas faltantes sin romper datos.
+// =============================================================================
 import fs from 'fs';
 import path from 'path';
 import { Pool } from 'pg';

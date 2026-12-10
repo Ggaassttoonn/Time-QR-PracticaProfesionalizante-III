@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/maps.test.js
+// FUNCION: Pruebas unitarias de las utilidades de mapas (googleMapsUrl,
+// eventoMapsQuery y eventoMapsUrl) ante direcciones validas o vacias.
+// =============================================================================
 import { describe, it, expect } from 'vitest'
 import { googleMapsUrl, eventoMapsQuery, eventoMapsUrl } from './maps'
 

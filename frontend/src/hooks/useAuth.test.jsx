@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useAuth.test.jsx
+// FUNCION: Pruebas unitarias del hook useAuth verificando validacion de campos,
+// login exitoso, recordar correo en localStorage y cierre de sesion.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useAuth from './useAuth'

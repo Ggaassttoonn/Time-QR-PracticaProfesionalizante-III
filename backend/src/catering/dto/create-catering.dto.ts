@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/dto/create-catering.dto.ts
+// FUNCION: DTO de validacion para agregar un item al menu de catering de un evento.
+// =============================================================================
 import {
   IsString,
   IsOptional,

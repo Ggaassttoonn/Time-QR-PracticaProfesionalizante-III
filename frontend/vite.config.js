@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/vite.config.js
+// FUNCION: Configuracion de Vite para desarrollo y build del frontend React.
+// Lee variables .env desde la raiz del monorepo y redirige /api al backend local.
+// =============================================================================
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/pago.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "pagos".
+// Representa cobros por entradas, catering o estacionamiento via Mercado Pago.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

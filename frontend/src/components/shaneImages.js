@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/shaneImages.js
+// FUNCION: Lista de rutas de imagenes estaticas de respaldo (/Diseños/*) usadas
+// por el carrusel del panel y el calendario cuando un evento no tiene portada.
+// =============================================================================
 // Imágenes de respaldo del efecto "Shane Weber" cuando un evento no tiene
 // imagen propia. Compartidas por el slider del dashboard y el calendario.
 export const SHANE_IMAGES = [

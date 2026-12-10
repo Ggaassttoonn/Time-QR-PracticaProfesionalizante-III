@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/googleAuthError.js
+// FUNCION: Traduce codigos de error de Google Identity Services y OAuth a
+// mensajes claros en espanol con indicaciones para corregir la configuracion.
+// =============================================================================
 // Mensajes para los errores que devuelve Google Identity Services (popup) o
 // el flujo OAuth por redireccion. En vez de dejar el boton "girando" sin
 // explicacion, traducimos los codigos habituales a una accion concreta.

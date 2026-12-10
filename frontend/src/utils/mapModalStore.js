@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/mapModalStore.js
+// FUNCION: Store reactivo liviano (patron pub/sub) para abrir y cerrar MapModal
+// con una direccion y etiqueta desde cualquier vista de la aplicacion.
+// =============================================================================
 let listeners = []
 let state = { open: false, query: '', label: '' }
 

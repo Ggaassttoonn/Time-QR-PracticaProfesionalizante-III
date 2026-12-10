@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/eventos.service.spec.ts
+// FUNCION: Pruebas unitarias de EventosService (estados, visibilidad y propiedad).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import {

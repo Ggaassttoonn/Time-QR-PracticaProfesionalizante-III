@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/entradas/entradas.service.ts
+// FUNCION: Reglas de negocio de entradas digitales: emision respetando aforo
+// y estado del evento, consulta publica por token, uso idempotente y expiracion.
+// =============================================================================
 import {
   Injectable,
   Optional,

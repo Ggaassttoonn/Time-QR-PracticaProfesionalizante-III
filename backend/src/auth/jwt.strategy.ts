@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/jwt.strategy.ts
+// FUNCION: Estrategia Passport JWT para autenticar peticiones HTTP.
+// Extrae el token desde la cookie httpOnly "token" (o header Bearer) y carga el usuario.
+// =============================================================================
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';

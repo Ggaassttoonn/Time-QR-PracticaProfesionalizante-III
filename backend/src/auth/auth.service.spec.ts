@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/auth.service.spec.ts
+// FUNCION: Pruebas unitarias de AuthService (login, registro, refresh, Google y reset).
+// =============================================================================
 /// <reference types="jest" />
 import { TokenRecuperacionEntity } from '../database/entities';
 const comoEntidad = <T extends object>(

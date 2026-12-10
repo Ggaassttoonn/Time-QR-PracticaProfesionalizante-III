@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/qr.e2e-spec.ts
+// FUNCION: Pruebas e2e de generacion de imagenes QR y lector unificado en puerta
+// para entradas, catering, estacionamientos y sesiones de QR-login.
+// =============================================================================
 import request from 'supertest';
 import { Evento, Usuario } from '../src/common/domain.types';
 import {

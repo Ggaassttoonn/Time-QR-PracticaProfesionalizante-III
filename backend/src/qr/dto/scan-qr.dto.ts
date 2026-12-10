@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/dto/scan-qr.dto.ts
+// FUNCION: DTO de validacion para el lector unificado de codigos QR en puerta.
+// =============================================================================
 import {
   IsString,
   IsNotEmpty,

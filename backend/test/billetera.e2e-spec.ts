@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/billetera.e2e-spec.ts
+// FUNCION: Pruebas e2e de la billetera unificada (/api/billetera) con entradas,
+// catering y pases de estacionamiento adquiridos por el participante.
+// =============================================================================
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
 import {

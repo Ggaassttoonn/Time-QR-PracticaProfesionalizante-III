@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/estacionamientos.module.ts
+// FUNCION: Modulo NestJS de playas y lugares de estacionamiento por evento.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { EstacionamientosService } from './estacionamientos.service';
 import { EstacionamientosController } from './estacionamientos.controller';

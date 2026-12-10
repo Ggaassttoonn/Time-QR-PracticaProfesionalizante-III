@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/eventos.service.ts
+// FUNCION: Reglas de negocio de eventos: validacion de fechas futuras y aforo,
+// transiciones de estado (borrador -> publicado -> cancelado) y permisos.
+// =============================================================================
 import {
   Injectable,
   NotFoundException,

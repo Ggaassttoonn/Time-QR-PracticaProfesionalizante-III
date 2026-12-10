@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/users/users.service.ts
+// FUNCION: Reglas de negocio para listar usuarios y cambiar roles (impidiendo
+// que un administrador se quite a si mismo el rol de admin).
+// =============================================================================
 import {
   ForbiddenException,
   Injectable,

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EventServicesCards.jsx
+// FUNCION: Tarjetas interactivas de acciones rapidas de un evento para adquirir
+// ticket de acceso, contratar catering o reservar lugar de estacionamiento.
+// =============================================================================
 import React from 'react'
 
 const cards = [

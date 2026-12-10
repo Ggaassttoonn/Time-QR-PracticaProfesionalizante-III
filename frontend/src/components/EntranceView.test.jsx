@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EntranceView.test.jsx
+// FUNCION: Pruebas de componente para EntranceView verificando carga de entrada
+// por token, exhibicion del QR y accion de validacion en puerta.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import EntranceView from './EntranceView'

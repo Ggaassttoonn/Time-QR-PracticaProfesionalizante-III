@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/billetera/billetera.service.spec.ts
+// FUNCION: Pruebas unitarias de BilleteraService y saldoDeTicketsActivos.
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { BilleteraService, saldoDeTicketsActivos } from './billetera.service';

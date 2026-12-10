@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/types.ts
+// FUNCION: Tipos TypeScript de enumeraciones y estructuras del modelo de datos
+// (Rol, estados de eventos/entradas/pagos, UsuarioPublico, zonas y JwtPayload).
+// =============================================================================
 export type Rol = 'admin' | 'organizer' | 'staff' | 'participant';
 export type EventoEstado = 'borrador' | 'publicado' | 'cancelado';
 export type EntradaStatus = 'valida' | 'usada' | 'expirada' | 'cancelada';

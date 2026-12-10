@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/estacionamientos.service.spec.ts
+// FUNCION: Pruebas unitarias de EstacionamientosService (cupos, estados y QR).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import {

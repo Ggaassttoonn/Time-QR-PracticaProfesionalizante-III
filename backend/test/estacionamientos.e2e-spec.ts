@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/estacionamientos.e2e-spec.ts
+// FUNCION: Pruebas e2e del modulo de estacionamientos (CRUD, filtros, cupos e
+// ingreso/egreso por codigo QR segun rol).
+// =============================================================================
 import request from 'supertest';
 import { Estacionamiento, Evento, Usuario } from '../src/common/domain.types';
 import { Pool } from 'pg';

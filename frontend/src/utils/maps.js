@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/maps.js
+// FUNCION: Funciones auxiliares de geolocalizacion para construir enlaces de
+// Google Maps desde un evento y convertir coordenadas GPS en direcciones.
+// =============================================================================
 export function googleMapsUrl(texto) {
   const query = String(texto || '').trim()
   if (!query) return ''

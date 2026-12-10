@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/types/qrcode.d.ts
+// FUNCION: Declaraciones de tipos TypeScript para la libreria "qrcode"
+// (toDataURL, toBuffer y toString con opciones de formato, tamano y color).
+// =============================================================================
 declare module 'qrcode' {
   export type QRCodeErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
 

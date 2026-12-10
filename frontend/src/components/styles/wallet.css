@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/wallet.css
+   FUNCION: Estilos de la vista Mis Tickets (/billetera), tarjetas de accesos
+   activos, historial de entradas/servicios usados y vista de QR ampliado.
+   ============================================================================= */
 /* Mis Tickets — tablero de tickets (activos + historial) */
 .wallet-page {
   min-height: 100vh;

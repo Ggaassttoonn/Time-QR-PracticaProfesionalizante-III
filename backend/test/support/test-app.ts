@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/support/test-app.ts
+// FUNCION: Levanta la aplicacion NestJS real (AppModule + setupApp) para e2e
+// y provee utilidades de firma JWT, lectura de cookies y carga de usuarios.
+// =============================================================================
 import { Test } from '@nestjs/testing';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { App } from 'supertest/types';

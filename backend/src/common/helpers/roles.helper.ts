@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/roles.helper.ts
+// FUNCION: Funciones auxiliares de autorizacion por rol y propiedad de eventos
+// (isAdmin, isOrganizer, canManageEvent, hasRole).
+// =============================================================================
 import { Rol, Usuario } from '../domain.types';
 
 export function isAdmin(user: Usuario): boolean {

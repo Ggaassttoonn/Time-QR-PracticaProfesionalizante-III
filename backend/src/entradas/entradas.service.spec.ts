@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/entradas/entradas.service.spec.ts
+// FUNCION: Pruebas unitarias de EntradasService (aforo, roles, uso y expiracion).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import {

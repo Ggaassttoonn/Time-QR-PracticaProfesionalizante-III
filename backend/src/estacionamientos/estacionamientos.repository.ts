@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/estacionamientos.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "estacionamientos".
+// Ejecuta CRUD de sectores, filtros por evento/estado y control atomico de cupos.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';

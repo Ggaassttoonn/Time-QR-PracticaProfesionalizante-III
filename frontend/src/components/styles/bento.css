@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/bento.css
+   FUNCION: Estilos de la grilla modular Bento del dashboard (tarjetas de
+   metricas, generador rapido de QR, animaciones de entrada y skeletons).
+   ============================================================================= */
 /* ---------- Bento grid ---------- */
 
 .bento {

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/raw-rows.ts
+// FUNCION: Helpers tipados (primeraFila y filaDevuelta) para extraer filas de
+// resultados RETURNING en consultas INSERT/UPDATE/DELETE del QueryBuilder TypeORM.
+// =============================================================================
 /**
  * Filas devueltas por un UPDATE/INSERT/DELETE ... RETURNING ejecutado con el
  * QueryBuilder de TypeORM. `raw` llega sin tipo, asi que se tipa aqui una sola vez.

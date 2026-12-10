@@ -1,4 +1,9 @@
-﻿import type { Request } from 'express';
+﻿// =============================================================================
+// ARCHIVO: backend/src/common/helpers/public-origin.helper.ts
+// FUNCION: Resuelve el origen publico canonico (PUBLIC_BASE_URL / FRONTEND_URL
+// o host de la peticion) para armar URLs de codigos QR, callbacks y checkout.
+// =============================================================================
+import type { Request } from 'express';
 
 /**
  * URL base publica de la app (sin barra final). Se usa para generar enlaces/QR

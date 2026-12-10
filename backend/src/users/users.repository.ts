@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/users/users.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "usuarios".
+// Busca cuentas por email/ID, crea registros nuevos y actualiza clave o rol.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

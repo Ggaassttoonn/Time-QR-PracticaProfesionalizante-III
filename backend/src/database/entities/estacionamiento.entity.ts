@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/estacionamiento.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "estacionamientos".
+// Modela sectores o playas de estacionamiento, cupos, ocupacion, precio y zonas.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

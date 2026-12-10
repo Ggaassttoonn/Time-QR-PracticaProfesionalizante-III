@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/pagos.service.ts
+// FUNCION: Integracion con Mercado Pago (Checkout Pro / Bricks / sandbox),
+// validacion criptografica HMAC de webhooks, acreditacion de entradas y reembolsos.
+// =============================================================================
 import {
   BadRequestException,
   ConflictException,

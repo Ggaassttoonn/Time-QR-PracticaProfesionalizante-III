@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/auth.controller.spec.ts
+// FUNCION: Pruebas unitarias de AuthController.
+// Verifica que los tokens JWT se envien en cookies httpOnly sin exponerse en JSON.
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { Response, Request } from 'express';

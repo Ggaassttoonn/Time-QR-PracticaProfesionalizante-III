@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/eventos.e2e-spec.ts
+// FUNCION: Pruebas e2e del modulo de eventos (CRUD, fechas futuras, visibilidad
+// por rol, publicar/cancelar, subida de imagenes y bloqueo de borrado).
+// =============================================================================
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';

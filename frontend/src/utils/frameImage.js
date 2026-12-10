@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/frameImage.js
+// FUNCION: Utilidad que encuadra, aplica zoom/desplazamiento y exporta imagenes
+// en un canvas JPEG 1280x720 con relleno desenfocado antes de subirlas.
+// =============================================================================
 export async function frameImageFile(file, zoom = 1, offsetX = 0, offsetY = 0) {
   return new Promise((resolve, reject) => {
     const img = new Image()

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/test/support/real-db.ts
+// FUNCION: Utilidades de base de datos PostgreSQL real para las pruebas e2e.
+// Valida que E2E_DATABASE_URL sea local y termine en _test, aplica migraciones,
+// limpia tablas entre pruebas y provee fabricas de usuarios, eventos y entradas.
+// =============================================================================
 import * as bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
 import { createPool } from '../../src/config/database';

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useTheme.test.jsx
+// FUNCION: Pruebas unitarias del hook useTheme verificando tema oscuro inicial,
+// lectura desde localStorage y alternancia dark/light en data-theme.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import useTheme from './useTheme'

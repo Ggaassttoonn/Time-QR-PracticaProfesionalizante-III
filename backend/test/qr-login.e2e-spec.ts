@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/qr-login.e2e-spec.ts
+// FUNCION: Pruebas e2e de inicio de sesion por QR (creacion, token en fragmento,
+// aprobacion unica desde movil autenticado, expiracion por TTL y cookies).
+// =============================================================================
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
 import {

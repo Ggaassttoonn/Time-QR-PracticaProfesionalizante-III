@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/api/client.test.js
+// FUNCION: Pruebas unitarias del cliente HTTP (api/client.js). Verifica manejo
+// de sesion local, envio de peticiones, refresh ante 401 y evento de expiracion.
+// =============================================================================
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   saveSession,

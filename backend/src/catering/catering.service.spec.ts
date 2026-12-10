@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/catering.service.spec.ts
+// FUNCION: Pruebas unitarias de CateringService (visibilidad, permisos y CRUD).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import {

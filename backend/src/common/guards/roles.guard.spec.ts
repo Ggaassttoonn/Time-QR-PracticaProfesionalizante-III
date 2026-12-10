@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/guards/roles.guard.spec.ts
+// FUNCION: Pruebas unitarias de RolesGuard (validacion de roles por ruta/clase).
+// =============================================================================
 /// <reference types="jest" />
 import { ForbiddenException, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';

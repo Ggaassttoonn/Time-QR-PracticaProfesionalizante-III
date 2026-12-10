@@ -1,3 +1,9 @@
+# ==============================================================================
+# ARCHIVO: .github/workflows/ci.yml
+# FUNCION: Pipeline de Integracion Continua (GitHub Actions).
+# Ejecuta automaticamente tests (Jest, Supertest e2e con Postgres y Vitest),
+# linters (ESLint, Prettier, Oxlint) y verifica que dist/ coincida con el build.
+# ==============================================================================
 name: CI
 
 on:

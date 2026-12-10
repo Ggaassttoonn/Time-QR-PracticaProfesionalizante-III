@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/public/sw.js
+// FUNCION: Service Worker de la PWA Time QR. Precachea el shell HTML e iconos
+// para soporte offline y gestiona cache de estaticos sin cachear llamadas /api.
+// =============================================================================
 const VERSION = 'v7'
 const STATIC_CACHE = `timeqr-static-${VERSION}`
 const RUNTIME_CACHE = `timeqr-runtime-${VERSION}`

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/tokens-recuperacion.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "tokens_recuperacion".
+// Almacena tokens temporales de un solo uso para restablecer la contrasena.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

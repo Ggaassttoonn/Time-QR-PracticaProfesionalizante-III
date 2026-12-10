@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/ai/ai.service.ts
+// FUNCION: Servicio del asistente virtual de Time QR.
+// Consulta la API de Gemini cuando hay clave configurada o responde con FAQs locales.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 
 const FAQ_ITEMS = [

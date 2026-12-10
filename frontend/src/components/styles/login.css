@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/login.css
+   FUNCION: Estilos de la pantalla de autenticacion (formulario de acceso,
+   registro, recupero de clave, boton de Google OAuth y panel lateral de QR).
+   ============================================================================= */
 .login-wrap {
   min-height: 100vh;
   display: grid;

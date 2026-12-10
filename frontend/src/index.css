@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/index.css
+   FUNCION: Hoja de estilos global base. Define las variables CSS de color,
+   tipografia, bordes, sombras y adaptaciones del tema oscuro y claro.
+   ============================================================================= */
 /* @font-face para 'Secret Code' eliminado: archivo de fuente corrupto en build/dev */
 
 :root {

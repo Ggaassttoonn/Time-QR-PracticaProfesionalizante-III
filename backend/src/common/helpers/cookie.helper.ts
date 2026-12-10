@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/cookie.helper.ts
+// FUNCION: Construye las opciones seguras para las cookies de sesion (httpOnly,
+// sameSite: lax y secure condicionado a produccion sobre conexion HTTPS).
+// =============================================================================
 import { Response } from 'express';
 
 /**

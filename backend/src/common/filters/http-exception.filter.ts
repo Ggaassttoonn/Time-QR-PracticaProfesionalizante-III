@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/filters/http-exception.filter.ts
+// FUNCION: Filtro global de excepciones HTTP de NestJS.
+// Traduce ApiError y HttpException al formato JSON uniforme { "error": "..." }.
+// =============================================================================
 import {
   ExceptionFilter,
   Catch,

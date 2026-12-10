@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/test/catering.e2e-spec.ts
+// FUNCION: Pruebas e2e del modulo de catering (CRUD, visibilidad por rol y QR).
+// =============================================================================
 import request from 'supertest';
 import { Catering, Evento, Usuario } from '../src/common/domain.types';
 import { Pool } from 'pg';

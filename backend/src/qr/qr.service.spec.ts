@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/qr.service.spec.ts
+// FUNCION: Pruebas unitarias de QrService (generacion PNG/SVG y parseo de QR).
+// =============================================================================
 /// <reference types="jest" />
 import { BadRequestException } from '@nestjs/common';
 import { QrService } from './qr.service';

@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/qr.module.ts
+// FUNCION: Modulo global de generacion, verificacion y escaneo unificado de QR.
+// =============================================================================
 import { Global, Module } from '@nestjs/common';
 import { QrService } from './qr.service';
 import { QrController } from './qr.controller';

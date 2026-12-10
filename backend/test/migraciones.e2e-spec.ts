@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/migraciones.e2e-spec.ts
+// FUNCION: Prueba e2e de idempotencia del motor de auto-migraciones SQL.
+// Verifica que cada archivo .sql se registre una sola vez en schema_migrations.
+// =============================================================================
 import fs from 'fs';
 import path from 'path';
 import { Pool } from 'pg';

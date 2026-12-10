@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr-login/qr-login.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "sesiones_qr".
+// Crea sesiones con TTL de 2 minutos, consulta estado y aprueba de forma atomica.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

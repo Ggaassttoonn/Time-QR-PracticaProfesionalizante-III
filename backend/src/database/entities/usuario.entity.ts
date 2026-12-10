@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/usuario.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "usuarios".
+// Modela las cuentas del sistema, su rol, metodos de permisos y proyeccion publica.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

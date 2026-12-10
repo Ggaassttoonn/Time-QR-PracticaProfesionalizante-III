@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/pagos.module.ts
+// FUNCION: Modulo NestJS de pasarela de pagos y webhooks (/api/pagos).
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { PagosService } from './pagos.service';
 import { PagosController } from './pagos.controller';

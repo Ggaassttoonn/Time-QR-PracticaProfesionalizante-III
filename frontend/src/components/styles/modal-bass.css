@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/modal-bass.css
+   FUNCION: Estilos del modal de ticket con estetica de entrada impresa sobre
+   papel claro, tipografia condensada de alto contraste y codigo QR centrado.
+   ============================================================================= */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
 
 /* Overlay que cubre la pantalla */

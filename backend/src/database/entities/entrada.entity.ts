@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/entrada.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "entradas".
+// Modela la entrada digital con token QR unico, vigencia y estado de uso.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

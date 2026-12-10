@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useCountUp.js
+// FUNCION: Custom hook que anima progresivamente un valor numerico desde 0
+// hasta una meta usando requestAnimationFrame y curva easeOutCubic.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 
 /**

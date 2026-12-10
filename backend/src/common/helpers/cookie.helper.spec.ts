@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/cookie.helper.spec.ts
+// FUNCION: Pruebas unitarias de opcionesCookieSesion segun entorno y protocolo.
+// =============================================================================
 import { Response } from 'express';
 import { opcionesCookieSesion } from './cookie.helper';
 

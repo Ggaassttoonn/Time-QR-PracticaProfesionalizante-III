@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/dto/generate-qr.dto.ts
+// FUNCION: DTO de validacion para solicitar la generacion de una imagen QR.
+// =============================================================================
 import {
   IsString,
   IsNotEmpty,

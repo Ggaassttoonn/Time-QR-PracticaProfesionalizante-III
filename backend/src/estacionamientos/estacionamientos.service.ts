@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/estacionamientos.service.ts
+// FUNCION: Reglas de negocio de estacionamientos: alta/edicion por propietario,
+// control de capacidad y ocupacion, reservas de zonas y validacion QR ingreso/egreso.
+// =============================================================================
 import {
   Injectable,
   Optional,

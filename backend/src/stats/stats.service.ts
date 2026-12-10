@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/stats/stats.service.ts
+// FUNCION: Calcula metricas globales y por evento (emitidas, usadas, porcentaje
+// de asistencia y eventos activos) y devuelve el historial de accesos.
+// =============================================================================
 import {
   Injectable,
   NotFoundException,

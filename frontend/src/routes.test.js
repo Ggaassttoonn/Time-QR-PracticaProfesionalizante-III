@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/routes.test.js
+// FUNCION: Pruebas unitarias del enrutador getRoute (routes.js) para rutas
+// principales, parametros dinamicos de entrada/QR-login y resultados de pago.
+// =============================================================================
 import { describe, expect, it } from 'vitest'
 import { getRoute } from './routes'
 

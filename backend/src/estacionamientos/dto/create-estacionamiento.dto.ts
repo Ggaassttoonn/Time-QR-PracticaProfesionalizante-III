@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/dto/create-estacionamiento.dto.ts
+// FUNCION: DTO de validacion para crear un sector o lote de estacionamiento.
+// =============================================================================
 import {
   IsString,
   IsNotEmpty,

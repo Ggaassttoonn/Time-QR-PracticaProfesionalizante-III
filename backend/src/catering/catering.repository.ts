@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/catering.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "catering".
+// Ejecuta altas, ediciones, bajas y consultas filtradas por evento, rol y categoria.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';

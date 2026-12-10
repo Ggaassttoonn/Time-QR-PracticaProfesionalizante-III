@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/dto/update-estacionamiento.dto.ts
+// FUNCION: DTO de validacion para actualizar parcialmente un estacionamiento.
+// =============================================================================
 import {
   IsString,
   IsNotEmpty,

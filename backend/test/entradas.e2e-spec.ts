@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/entradas.e2e-spec.ts
+// FUNCION: Pruebas e2e de entradas digitales (emision, limite de aforo, consulta
+// publica por token, validacion idempotente en puerta, expiracion y filtros).
+// =============================================================================
 import request from 'supertest';
 import { Evento, Usuario } from '../src/common/domain.types';
 import {

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/Brand.test.jsx
+// FUNCION: Pruebas de renderizado del componente Brand verificando el nombre
+// TimeQr y la imagen del codigo QR generada asincronamente.
+// =============================================================================
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import Brand from './Brand'

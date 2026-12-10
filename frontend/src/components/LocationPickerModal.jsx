@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/LocationPickerModal.jsx
+// FUNCION: Modal con mapa interactivo Leaflet para buscar o marcar con un pin
+// la ubicacion exacta de un evento y obtener su direccion geocodificada.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'

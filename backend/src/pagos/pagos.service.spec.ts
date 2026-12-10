@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/pagos.service.spec.ts
+// FUNCION: Pruebas unitarias de PagosService (preferencias, firma HMAC y estados).
+// =============================================================================
 /// <reference types="jest" />
 import { createHmac } from 'node:crypto';
 import { Test } from '@nestjs/testing';

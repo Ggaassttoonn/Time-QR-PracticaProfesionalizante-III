@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/recuperacion.e2e-spec.ts
+// FUNCION: Pruebas e2e de recuperacion de contrasena (forgot/reset password),
+// proteccion contra enumeracion de cuentas y subida de archivos.
+// =============================================================================
 import fs from 'fs';
 import path from 'path';
 import request from 'supertest';

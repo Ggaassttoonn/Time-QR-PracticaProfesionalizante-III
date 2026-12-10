@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/billetera/billetera.service.ts
+// FUNCION: Servicio de billetera unificada del participante.
+// Reune entradas de eventos, tickets de catering y pases de estacionamiento
+// con sus respectivos codigos QR y calcula el saldo de tickets activos.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { PagosRepository } from '../pagos/pagos.repository';
 import { EntradasRepository } from '../entradas/entradas.repository';

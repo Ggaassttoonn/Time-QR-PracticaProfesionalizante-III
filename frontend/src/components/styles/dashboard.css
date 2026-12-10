@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/dashboard.css
+   FUNCION: Hoja de estilos principal del panel administrativo y vistas internas
+   (navegacion, eventos, catering, estacionamientos, calendario, usuarios e IA).
+   ============================================================================= */
 .dash-wrap {
   position: relative;
   min-height: 100vh;

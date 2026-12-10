@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/setup-env.ts
+// FUNCION: Script previo de Jest e2e que fija NODE_ENV=test, JWT_SECRET y fuerza
+// DATABASE_URL hacia la base local validada por E2E_DATABASE_URL (*_test).
+// =============================================================================
 /**
  * Se ejecuta antes de cargar los modulos de la aplicacion en las pruebas e2e.
  * Apunta DATABASE_URL (usado por TypeORM y por el pool) a la base de pruebas

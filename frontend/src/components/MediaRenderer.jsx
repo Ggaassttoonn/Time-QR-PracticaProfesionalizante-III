@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/MediaRenderer.jsx
+// FUNCION: Componente polimorfico que renderiza imagenes, GIFs, archivos de
+// video directo o embeds de YouTube y Vimeo con estado vacio de respaldo.
+// =============================================================================
 import { isVideoUrl, isYoutubeUrl, isVimeoUrl, getYoutubeEmbedUrl, getVimeoEmbedUrl } from '../utils/media'
 
 /**

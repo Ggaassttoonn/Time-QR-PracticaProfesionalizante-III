@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/test/app.e2e-spec.ts
+// FUNCION: Pruebas e2e generales de la API (/api/time y rutas inexistentes 404).
+// =============================================================================
 import request from 'supertest';
 import { crearBaseDePruebas, cerrarBaseDePruebas } from './support/real-db';
 import { createTestApp, TestApp } from './support/test-app';

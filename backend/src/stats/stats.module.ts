@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/stats/stats.module.ts
+// FUNCION: Modulo NestJS de estadisticas, metricas de asistencia e historial.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { StatsService } from './stats.service';
 import { StatsController } from './stats.controller';

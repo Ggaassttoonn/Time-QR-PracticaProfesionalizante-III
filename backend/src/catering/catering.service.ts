@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/catering.service.ts
+// FUNCION: Reglas de negocio para el menu de catering de cada evento.
+// Valida permisos por rol/propietario, visibilidad de items activos y codigos QR.
+// =============================================================================
 import {
   Injectable,
   Optional,

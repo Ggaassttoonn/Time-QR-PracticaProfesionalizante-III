@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/public-origin.helper.spec.ts
+// FUNCION: Pruebas unitarias de resolucion de URL publica y origen OAuth.
+// =============================================================================
 import {
   getOAuthOrigin,
   getPublicOrigin,

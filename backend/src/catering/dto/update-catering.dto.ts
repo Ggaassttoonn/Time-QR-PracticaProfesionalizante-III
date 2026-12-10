@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/catering/dto/update-catering.dto.ts
+// FUNCION: DTO de validacion para editar parcialmente un item de catering existente.
+// =============================================================================
 import {
   IsString,
   IsOptional,

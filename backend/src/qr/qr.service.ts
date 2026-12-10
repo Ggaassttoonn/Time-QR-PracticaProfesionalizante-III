@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/qr.service.ts
+// FUNCION: Servicio central de renderizado (PNG/SVG/DataURL) e interpretacion
+// de codigos QR (entradas, catering, estacionamiento y sesiones de QR-login).
+// =============================================================================
 import { Injectable, BadRequestException } from '@nestjs/common';
 import * as QRCode from 'qrcode';
 

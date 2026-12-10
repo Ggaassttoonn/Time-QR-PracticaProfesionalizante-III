@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/roles.helper.spec.ts
+// FUNCION: Pruebas unitarias de roles.helper y serializacion de usuario publico.
+// =============================================================================
 /// <reference types="jest" />
 import { canManageEvent, hasRole, isAdmin, isOrganizer } from './roles.helper';
 import { toPublicUser } from './user.helper';

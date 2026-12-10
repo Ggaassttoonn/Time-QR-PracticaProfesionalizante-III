@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/media.js
+// FUNCION: Helpers para detectar enlaces de YouTube, Vimeo, videos directos o
+// GIFs y construir URLs embebibles listas para usar en MediaRenderer.
+// =============================================================================
 /**
  * Utilidades para detección y manejo de archivos y URLs multimedia (videos, GIF e imágenes).
  */

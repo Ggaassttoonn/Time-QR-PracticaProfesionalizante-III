@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/config/database.ts
+// FUNCION: Configuracion del pool de conexiones PostgreSQL (pg), parser de
+// tipos NUMERIC a number y normalizacion de DATABASE_URL para Docker.
+// =============================================================================
 import { Pool, types } from 'pg';
 
 // NUMERIC (precios, montos) llega como string desde PostgreSQL; se convierte a

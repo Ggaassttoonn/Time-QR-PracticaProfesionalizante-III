@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/index.ts
+// FUNCION: Barril de exportacion de todas las entidades TypeORM y arreglo
+// ALL_ENTITIES utilizado por DatabaseModule para registrar los repositorios.
+// =============================================================================
 import { UsuarioEntity } from './usuario.entity';
 import { EventoEntity } from './evento.entity';
 import { EntradaEntity } from './entrada.entity';

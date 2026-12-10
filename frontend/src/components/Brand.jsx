@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/Brand.jsx
+// FUNCION: Componente reutilizable de identidad visual (marca TimeQr) que
+// genera y muestra dinamicamente un mini codigo QR junto al logotipo.
+// =============================================================================
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 

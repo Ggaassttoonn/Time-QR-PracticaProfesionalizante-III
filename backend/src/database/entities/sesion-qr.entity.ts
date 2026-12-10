@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/sesion-qr.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "sesiones_qr".
+// Modela las sesiones temporales de inicio de sesion mediante codigo QR.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

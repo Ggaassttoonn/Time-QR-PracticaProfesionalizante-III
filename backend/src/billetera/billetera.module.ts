@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/billetera/billetera.module.ts
+// FUNCION: Modulo NestJS de la billetera unificada (/api/billetera).
+// Integra PagosModule, EntradasModule, CateringModule y EstacionamientosModule.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { BilleteraService } from './billetera.service';
 import { BilleteraController } from './billetera.controller';

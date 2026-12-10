@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/shared.css
+   FUNCION: Estilos compartidos entre pantallas para el encabezado de marca
+   (.brand), botones principales/secundarios y marcos de codigo QR.
+   ============================================================================= */
 /* ---------- Brand ---------- */
 
 .brand {

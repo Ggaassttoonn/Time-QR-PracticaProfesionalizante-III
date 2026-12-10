@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/dto/update-evento.dto.ts
+// FUNCION: DTO de validacion para editar parcialmente un evento existente.
+// =============================================================================
 import {
   IsString,
   IsOptional,

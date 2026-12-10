@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/webhook-notificaciones.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "webhook_notificaciones".
+// Registra y audita cada notificacion entrante del webhook de Mercado Pago.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

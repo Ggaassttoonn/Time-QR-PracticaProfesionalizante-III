@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/cateringImages.js
+// FUNCION: Mapa de ilustraciones SVG por categoria de catering usadas como
+// imagen de referencia cuando un item del catalogo no tiene foto propia.
+// =============================================================================
 // Imágenes de referencia por tipo (categoría) de catering.
 // Se usan en la vista de catálogo cuando el item no tiene imagen propia.
 const CATERING_IMAGES = {

@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/dto/create-evento.dto.ts
+// FUNCION: DTO de validacion para crear un evento nuevo en estado borrador.
+// =============================================================================
 import {
   IsString,
   IsOptional,

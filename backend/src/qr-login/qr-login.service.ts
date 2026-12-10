@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr-login/qr-login.service.ts
+// FUNCION: Logica de inicio de sesion por QR: crea sesion temporal con token en
+// fragmento (#token=), aprueba desde dispositivo autenticado y entrega sesion.
+// =============================================================================
 import {
   Injectable,
   Optional,

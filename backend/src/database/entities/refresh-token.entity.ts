@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/refresh-token.entity.ts
+// FUNCION: Entidad TypeORM de la tabla "refresh_tokens".
+// Almacena el hash de los tokens de refresco rotatorios y su estado de revocacion.
+// =============================================================================
 import {
   Entity,
   PrimaryGeneratedColumn,

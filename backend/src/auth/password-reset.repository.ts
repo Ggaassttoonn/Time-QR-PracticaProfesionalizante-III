@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/password-reset.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "tokens_recuperacion".
+// Crea, busca y marca como usados los tokens de un solo uso para resetear clave.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/utils/media.test.js
+// FUNCION: Pruebas unitarias de deteccion de formatos multimedia, extraccion de
+// IDs y generacion de embeds de YouTube, Vimeo, archivos de video y GIF.
+// =============================================================================
 import { describe, it, expect } from 'vitest'
 import {
   isYoutubeUrl,

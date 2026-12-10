@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EventPreviewPanel.jsx
+// FUNCION: Panel desplegable de vista previa de evento con animacion GSAP,
+// emision o compra de entrada con CheckoutModal y acceso a ubicacion en mapa.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { createEntrada, uploadEventoTicketImagen } from '../api/client'

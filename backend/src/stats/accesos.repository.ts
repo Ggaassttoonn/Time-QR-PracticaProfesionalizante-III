@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/stats/accesos.repository.ts
+// FUNCION: Repositorio TypeORM de lectura de "accesos" para historial por evento
+// con el correo del operador que ejecuto cada validacion.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/eventos.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "eventos".
+// Ejecuta altas, ediciones, cambios de estado, borrado seguro y listados por rol.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

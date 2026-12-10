@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr-login/qr-login.module.ts
+// FUNCION: Modulo NestJS de inicio de sesion alternativo escaneando codigo QR.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { QrLoginService } from './qr-login.service';
 import { QrLoginController } from './qr-login.controller';

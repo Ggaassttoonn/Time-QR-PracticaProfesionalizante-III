@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/geo/geo.service.ts
+// FUNCION: Servicio de geocodificacion de direcciones usando OpenStreetMap
+// Nominatim, con cache en memoria (24 h) y control de frecuencia de consultas.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 
 export interface GeoPoint {

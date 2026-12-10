@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/helpers/uuid.helper.ts
+// FUNCION: Valida si una cadena cumple el formato canonico UUID antes de usarla
+// en consultas SQL/TypeORM contra columnas de tipo uuid.
+// =============================================================================
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

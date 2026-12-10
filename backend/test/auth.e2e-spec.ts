@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/auth.e2e-spec.ts
+// FUNCION: Pruebas e2e de autenticacion (/api/auth: registro, login, cookies
+// httpOnly, rotacion de refresh_token, logout y consulta de sesion /me).
+// =============================================================================
 import request from 'supertest';
 import {
   crearBaseDePruebas,

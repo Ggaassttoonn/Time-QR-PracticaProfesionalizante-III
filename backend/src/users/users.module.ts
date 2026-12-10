@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/users/users.module.ts
+// FUNCION: Modulo NestJS de administracion de usuarios y roles (/api/usuarios).
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersController } from './users.controller';

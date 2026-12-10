@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/Confetti.jsx
+// FUNCION: Componente visual ligero de lluvia de confeti animado para celebrar
+// validaciones exitosas de entradas y generacion de tickets QR.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 
 const PALETTE = [

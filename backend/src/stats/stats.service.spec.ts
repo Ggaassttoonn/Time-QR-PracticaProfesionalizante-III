@@ -1,3 +1,7 @@
+// =============================================================================
+// ARCHIVO: backend/src/stats/stats.service.spec.ts
+// FUNCION: Pruebas unitarias de StatsService (permisos, asistencia e historial).
+// =============================================================================
 /// <reference types="jest" />
 import { Test } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';

@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/entities/entities.spec.ts
+// FUNCION: Pruebas unitarias del comportamiento POO y metodos de dominio de las
+// entidades TypeORM (Usuario, Evento, Entrada, Estacionamiento, Pago y tokens).
+// =============================================================================
 /// <reference types="jest" />
 import { RefreshTokenEntity } from './refresh-token.entity';
 import { TokenRecuperacionEntity } from './tokens-recuperacion.entity';

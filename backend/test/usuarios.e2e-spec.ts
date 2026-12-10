@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/test/usuarios.e2e-spec.ts
+// FUNCION: Pruebas e2e de administracion de usuarios (/api/usuarios): permisos
+// exclusivos de admin, cambio de rol y bloqueo de auto-degradacion de admin.
+// =============================================================================
 import request from 'supertest';
 import { Usuario } from '../src/common/domain.types';
 import {

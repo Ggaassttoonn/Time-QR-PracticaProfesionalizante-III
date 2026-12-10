@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/refresh-token.repository.ts
+// FUNCION: Repositorio TypeORM de la tabla "refresh_tokens".
+// Gestiona la creacion, rotacion y revocacion de tokens de refresco de sesion.
+// =============================================================================
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';

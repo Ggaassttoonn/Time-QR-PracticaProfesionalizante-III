@@ -1,3 +1,8 @@
+/* =============================================================================
+   ARCHIVO: frontend/src/components/styles/premium.css
+   FUNCION: Capa de acabado visual con glassmorphism para tarjetas, resplandor
+   (glow) alrededor de codigos QR, animacion de confeti y micro-interacciones.
+   ============================================================================= */
 /* ============================================================
    PREMIUM — glassmorphism + QR glow + confetti
    Se apoya en variables de index.css y no rompe Pro (bento+stats+skeleton)
