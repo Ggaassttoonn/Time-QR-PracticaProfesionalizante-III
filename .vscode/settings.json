@@ -1,0 +1,27 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "backend-backup-*": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/package-lock.json": true,
+    "backend-backup-*": true
+  },
+  "explorer.compactFolders": false,
+  "explorer.sortOrder": "foldersNestsFiles",
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json",
+    "tsconfig.json": "tsconfig.*.json",
+    ".env.example": ".env, .env.*",
+    "*.ts": "${capture}.spec.ts, ${capture}.test.ts",
+    "*.jsx": "${capture}.test.jsx, ${capture}.css",
+    "*.js": "${capture}.test.js"
+  }
+}

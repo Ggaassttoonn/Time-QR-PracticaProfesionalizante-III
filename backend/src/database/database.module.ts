@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/database.module.ts
+// FUNCION: Modulo global de conexion a PostgreSQL (Pool pg + TypeORM).
+// Al iniciar el backend (onModuleInit), ejecuta automaticamente las migraciones
+// pendientes mediante runAutoMigrations() salvo en entorno de test.
+// =============================================================================
 import {
   Module,
   Global,

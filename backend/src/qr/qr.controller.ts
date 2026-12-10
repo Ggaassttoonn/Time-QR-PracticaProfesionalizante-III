@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/qr/qr.controller.ts
+// FUNCION: Controlador unificado de codigos QR (/api/qr/*).
+// Permite generar, verificar y escanear/consumir QRs de entradas, catering
+// y estacionamientos desde el lector del personal o la billetera.
+// =============================================================================
 import {
   Controller,
   Post,

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/app.module.ts
+// FUNCION: Modulo raiz de NestJS. Conecta todos los modulos funcionales del
+// sistema (base de datos, auth, usuarios, eventos, entradas, pagos, QR, etc.)
+// y carga las variables de entorno (.env.local / .env) de forma global.
+// =============================================================================
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module';

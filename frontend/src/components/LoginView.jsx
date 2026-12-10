@@ -1,3 +1,11 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/LoginView.jsx
+// FUNCION: Vista de acceso al sistema. Contiene los formularios y botones de:
+//   - Inicio de sesion con email/contrasena y registro de nuevos usuarios.
+//   - Recuperacion y reseteo de contrasena.
+//   - Boton "Continuar con Google" (Google Identity Services / OAuth 2.0).
+//   - Inicio de sesion escaneando codigo QR (useQrLogin).
+// =============================================================================
 import { useEffect, useState } from 'react'
 import Brand from './Brand'
 import useEntradaQr from '../hooks/useEntradaQr'
@@ -10,6 +18,7 @@ import {
   resetPassword,
   fetchGoogleAuthConfig,
 } from '../api/client'
+import { googleErrorMessage } from '../utils/googleAuthError'
 import './styles/login.css'
 import './styles/premium.css'
 import './styles/god.css'
@@ -135,18 +144,37 @@ export default function LoginView({
 
   const isQrLoginExpired = qrLogin.session?.status === 'expired'
 
+  // El error se muestra donde el usuario lo va a ver: el formulario de alta o
+  // el de inicio de sesion.
+  function reportGoogleError(message) {
+    if (!message) return
+    if (showRegister) setRegError(message)
+    else setFormError?.(message)
+  }
+
   function handleGoogleSignIn() {
     if (qrLogin.active) qrLogin.stop()
     setRegMsg('')
     setRegError('')
     setFormError?.('')
 
+    // Google Identity Services solo funciona sobre HTTPS (o localhost). En el
+    // servidor de practicas se suele entrar por http://IP:8087: el popup de
+    // Google falla o el redirect termina en una URL inaccesible.
+    const { protocol, hostname } = window.location
+    const esLocal = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hostname)
+    if (protocol !== 'https:' && !esLocal) {
+      reportGoogleError(
+        'Google solo permite iniciar sesión desde HTTPS (o localhost). Abrí la aplicación con su URL pública HTTPS.',
+      )
+      return
+    }
+
     const clientId = googleConfig.clientId || import.meta.env.VITE_GOOGLE_CLIENT_ID
     if (!clientId) {
-      const msg =
-        'Configurá GOOGLE_CLIENT_ID en .env.local para habilitar el inicio de sesión con Google.'
-      if (showRegister) setRegError(msg)
-      else setFormError?.(msg)
+      reportGoogleError(
+        'Configurá GOOGLE_CLIENT_ID en .env.local para habilitar el inicio de sesión con Google.',
+      )
       return
     }
 
@@ -159,34 +187,41 @@ export default function LoginView({
           callback: async (response) => {
             if (response?.error) {
               setGoogleBusy(false)
-              if (response.error !== 'popup_closed_by_user') {
-                const errMsg = 'No se pudo completar la autenticación con Google.'
-                if (showRegister) setRegError(errMsg)
-                else setFormError?.(errMsg)
-              }
+              reportGoogleError(googleErrorMessage(response.error))
               return
             }
-            if (response?.access_token) {
-              const loggedUser = await loginWithGoogle?.({
-                accessToken: response.access_token,
-              })
+            if (!response?.access_token) {
               setGoogleBusy(false)
+              reportGoogleError(
+                'Google no devolvió un token de acceso. Intentá de nuevo.',
+              )
+              return
+            }
+            try {
+              const loggedUser = await loginWithGoogle?.(
+                { accessToken: response.access_token },
+                { onError: reportGoogleError },
+              )
               if (loggedUser) {
                 setCelebrate(true)
                 onGoDashboard?.()
               }
-            } else {
+            } finally {
               setGoogleBusy(false)
             }
           },
-          error_callback: () => {
+          // Sin esto, un popup bloqueado, un origin_mismatch o un fallo de
+          // FedCM dejaban el boton girando para siempre y sin explicacion.
+          error_callback: (err) => {
             setGoogleBusy(false)
+            reportGoogleError(googleErrorMessage(err?.type, err?.message))
           },
         })
         tokenClient.requestAccessToken({ prompt: 'select_account' })
         return
-      } catch {
+      } catch (err) {
         setGoogleBusy(false)
+        reportGoogleError(googleErrorMessage('unknown', err?.message))
       }
     }
 

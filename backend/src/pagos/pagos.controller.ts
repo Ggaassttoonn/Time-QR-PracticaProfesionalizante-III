@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/pagos/pagos.controller.ts
+// FUNCION: Controlador de pagos e integracion con Mercado Pago (/api/pagos/*).
+// Crea intenciones de pago, procesa tarjetas, gestiona tarjetas guardadas,
+// cancelaciones y recibe notificaciones asincronas (webhook de Mercado Pago).
+// =============================================================================
 import {
   Body,
   Controller,

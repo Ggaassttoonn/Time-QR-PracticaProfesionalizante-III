@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useQrLogin.js
+// FUNCION: Hook para iniciar sesion escaneando un QR desde otro dispositivo.
+// Crea la sesion temporal en el backend, dibuja el QR y hace polling hasta que se aprueba.
+// =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { createQrLoginSession, pollQrLoginSession } from '../api/client'

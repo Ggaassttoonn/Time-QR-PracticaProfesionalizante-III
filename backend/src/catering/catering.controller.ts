@@ -1,4 +1,9 @@
-﻿import {
+﻿// =============================================================================
+// ARCHIVO: backend/src/catering/catering.controller.ts
+// FUNCION: Controlador del servicio de catering (/api/catering y /api/eventos/:id/catering).
+// Administra menus/opciones por evento, compras, generacion de QR y validacion.
+// =============================================================================
+import {
   Controller,
   Get,
   Post,

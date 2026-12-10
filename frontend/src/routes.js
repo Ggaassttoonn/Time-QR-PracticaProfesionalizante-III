@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/routes.js
+// FUNCION: Enrutador del Frontend (SPA). Traduce window.location.pathname y search
+// al nombre de la vista que App.jsx debe mostrar (/dashboard, /billetera, /catering,
+// /estacionamientos, /calendario, /usuarios, /entrada/:token, /qr-login/:id, /checkout/*).
+// =============================================================================
 // Mapeo de la URL actual a la vista que debe mostrarse. Es una funcion pura
 // sobre window.location: se testea sin montar la app.
 

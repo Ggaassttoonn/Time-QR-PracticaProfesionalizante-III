@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/CheckoutResultView.jsx
+// FUNCION: Vista de resultado tras pagar en Mercado Pago (/checkout/success|failure|pending).
+// Verifica el estado real del pago con el backend y muestra la entrada/QR emitida.
+// =============================================================================
 import { useEffect, useRef, useState } from 'react'
 import { obtenerPago } from '../api/client'
 import { renderEntranceQr } from '../hooks/useEntradaQr'

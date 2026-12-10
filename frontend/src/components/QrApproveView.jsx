@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/QrApproveView.jsx
+// FUNCION: Vista de aprobacion de login por QR (/qr-login/:id).
+// Se abre en el celular al escanear el QR de la PC y permite autorizar el inicio de sesion.
+// =============================================================================
 import { useCallback, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'

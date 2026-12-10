@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/stats/stats.controller.ts
+// FUNCION: Controlador de metricas y auditoria de accesos (/api/stats y /api/eventos/:id/stats).
+// Devuelve estadisticas de ocupacion/ventas e historial de escaneos en puerta.
+// =============================================================================
 import {
   Controller,
   Get,

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Time QR — Guía Visual y Mapa del Proyecto</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.5;
+      max-width: 960px;
+      margin: 32px auto;
+      padding: 0 24px;
+      background: #ffffff;
+    }
+    h1 {
+      color: #0f172a;
+      border-bottom: 3px solid #2563eb;
+      padding-bottom: 8px;
+      font-size: 26px;
+    }
+    h2 {
+      color: #1d4ed8;
+      margin-top: 28px;
+      border-left: 4px solid #2563eb;
+      padding-left: 10px;
+      font-size: 19px;
+    }
+    h3 {
+      color: #334155;
+      margin-top: 18px;
+      font-size: 15px;
+    }
+    .subtitle {
+      color: #475569;
+      margin-top: -6px;
+      margin-bottom: 24px;
+    }
+    .box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin: 14px 0;
+    }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.92em;
+    }
+    pre {
+      font-family: Consolas, "Courier New", monospace;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 20px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #1e3a8a;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .diagram {
+      margin: 16px 0;
+      text-align: center;
+    }
+    @media print {
+      body { margin: 12px; }
+      h2 { page-break-after: avoid; }
+      table, pre, .diagram { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Time QR — Mapa del Proyecto (Guía de Examen)</h1>
+  <p class="subtitle">Práctica Profesionalizante III · Ubicación exacta de arquitectura, rutas, migraciones, seeders, vistas y botones</p>
+
+  <div class="box">
+    <strong>Resumen rápido:</strong> El proyecto es un <strong>monorepo</strong> con <code>npm workspaces</code> compuesto por
+    <code>frontend/</code> (React + Vite) y <code>backend/</code> (NestJS + TypeScript + TypeORM + PostgreSQL).
+    En producción, el backend sirve tanto la API bajo <code>/api/*</code> como el build estático del frontend (<code>frontend/dist</code>).
+  </div>
+
+  <h2>1. Diagrama General de Arquitectura</h2>
+  <div class="diagram">
+    <svg width="880" height="230" viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="20" width="230" height="185" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="125" y="46" text-anchor="middle" font-family="Segoe UI, Arial" font-size="14" font-weight="bold" fill="#1e3a8a">FRONTEND (React + Vite)</text>
+      <text x="24" y="72" font-family="Consolas, monospace" font-size="12" fill="#1e293b">frontend/src/main.jsx</text>
+      <text x="24" y="94" font-family="Consolas, monospace" font-size="12" fill="#1e293b">frontend/src/routes.js</text>
+      <text x="24" y="116" font-family="Consolas, monospace" font-size="12" fill="#1e293b">frontend/src/App.jsx</text>
+      <text x="24" y="138" font-family="Consolas, monospace" font-size="12" fill="#1e293b">components/*View.jsx</text>
+      <text x="24" y="160" font-family="Consolas, monospace" font-size="12" fill="#1e293b">hooks/ &amp; api/client.js</text>
+      <text x="24" y="182" font-family="Consolas, monospace" font-size="12" fill="#1e293b">components/styles/*.css</text>
+
+      <line x1="240" y1="112" x2="310" y2="112" stroke="#475569" stroke-width="2"/>
+      <polygon points="310,112 300,106 300,118" fill="#475569"/>
+      <text x="275" y="100" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#334155">/api/*</text>
+
+      <rect x="315" y="20" width="270" height="185" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+      <text x="450" y="46" text-anchor="middle" font-family="Segoe UI, Arial" font-size="14" font-weight="bold" fill="#14532d">BACKEND (NestJS + TypeORM)</text>
+      <text x="329" y="72" font-family="Consolas, monospace" font-size="12" fill="#1e293b">backend/src/main.ts</text>
+      <text x="329" y="94" font-family="Consolas, monospace" font-size="12" fill="#1e293b">backend/src/config/setup-app.ts</text>
+      <text x="329" y="116" font-family="Consolas, monospace" font-size="12" fill="#1e293b">backend/src/app.module.ts</text>
+      <text x="329" y="138" font-family="Segoe UI, Arial" font-size="12" fill="#1e293b">Controller → Service → Repository</text>
+      <text x="329" y="160" font-family="Consolas, monospace" font-size="12" fill="#1e293b">database/auto-migrate.ts</text>
+      <text x="329" y="182" font-family="Consolas, monospace" font-size="12" fill="#1e293b">db/migrations/*.sql</text>
+
+      <line x1="585" y1="112" x2="655" y2="112" stroke="#475569" stroke-width="2"/>
+      <polygon points="655,112 645,106 645,118" fill="#475569"/>
+      <text x="620" y="100" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#334155">SQL</text>
+
+      <rect x="660" y="45" width="205" height="135" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+      <text x="762" y="74" text-anchor="middle" font-family="Segoe UI, Arial" font-size="14" font-weight="bold" fill="#7c2d12">PostgreSQL 16</text>
+      <text x="676" y="104" font-family="Segoe UI, Arial" font-size="12" fill="#1e293b">Contenedor: time-qr-db</text>
+      <text x="676" y="126" font-family="Segoe UI, Arial" font-size="12" fill="#1e293b">Tabla control: schema_migrations</text>
+      <text x="676" y="148" font-family="Segoe UI, Arial" font-size="12" fill="#1e293b">Seed: 002_seed.sql</text>
+    </svg>
+  </div>
+
+  <h2>2. Estructura de Carpetas en VS Code</h2>
+  <pre>Time-QR-PracticaProfesionalizante-III/
+├── .vscode/
+│   └── settings.json               # Oculta node_modules/dist/coverage y agrupa tests
+├── backend/
+│   ├── db/migrations/              # 24 archivos SQL (tablas + 002_seed.sql)
+│   ├── scripts/migrate.mjs         # Script manual de migraciones (npm run db:migrate)
+│   └── src/
+│       ├── main.ts                 # Punto de entrada del servidor NestJS
+│       ├── app.module.ts           # Registro de todos los módulos
+│       ├── config/setup-app.ts     # Prefijo /api, cookies, CORS y fallback SPA
+│       ├── database/               # Pool PostgreSQL, TypeORM y auto-migrate.ts
+│       └── &lt;modulo&gt;/               # auth, users, eventos, entradas, pagos, etc.
+├── frontend/
+│   ├── index.html                  # HTML raíz (Tailwind CDN, FontAwesome, Google GSI, MP)
+│   └── src/
+│       ├── main.jsx                # Montaje de React y Service Worker
+│       ├── routes.js               # Mapeo URL → nombre de vista
+│       ├── App.jsx                 # Enrutador de vistas, sesión y tema
+│       ├── api/client.js           # Peticiones HTTP al backend (/api)
+│       ├── hooks/                  # useAuth, useTheme, useEntradaQr, useQrLogin, etc.
+│       └── components/             # Vistas (*View.jsx), Modales, Nav y styles/*.css
+├── docs/                           # Documentación técnica y mapa del proyecto
+├── Dockerfile                      # Imagen de producción (backend + frontend/dist)
+├── docker-compose.yml              # Servicios time-qr-db y time-qr-backend (puerto 8087)
+└── package.json                    # Workspaces npm y scripts globales</pre>
+
+  <h2>3. Migraciones y Seeders (Base de Datos)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Elemento</th>
+        <th style="width: 36%;">Dirección en el proyecto</th>
+        <th style="width: 38%;">Qué hace / Cómo explicarlo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Migraciones SQL</strong></td>
+        <td><code>backend/db/migrations/*.sql</code></td>
+        <td>Contiene los 24 scripts SQL que crean tablas, columnas, índices y datos iniciales.</td>
+      </tr>
+      <tr>
+        <td><strong>Seeder (datos demo)</strong></td>
+        <td><code>backend/db/migrations/002_seed.sql</code></td>
+        <td>Inserta los 4 usuarios de prueba (<code>admin@timeqr.app</code>, <code>organizer@timeqr.app</code>, <code>staff@timeqr.app</code>, <code>participant@timeqr.app</code>) con <code>ON CONFLICT DO NOTHING</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Auto-migración al iniciar</strong></td>
+        <td><code>backend/src/database/auto-migrate.ts</code><br/><code>backend/src/database/database.module.ts</code></td>
+        <td><code>DatabaseModule.onModuleInit()</code> llama a <code>runAutoMigrations()</code>, crea la tabla <code>schema_migrations</code> y aplica solo los <code>.sql</code> pendientes.</td>
+      </tr>
+      <tr>
+        <td><strong>Migración / Seed manual</strong></td>
+        <td><code>backend/scripts/migrate.mjs</code></td>
+        <td>Se ejecuta con <code>npm run db:migrate -w backend</code> o <code>npm run db:seed -w backend</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Rutas (Frontend y Backend)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Tipo de ruta</th>
+        <th style="width: 36%;">Dirección en el proyecto</th>
+        <th style="width: 38%;">Detalle</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Rutas del Frontend (SPA)</strong></td>
+        <td><code>frontend/src/routes.js</code></td>
+        <td>La función <code>getRoute()</code> mapea <code>/dashboard</code>, <code>/catering</code>, <code>/billetera</code>, <code>/entradas</code>, <code>/estacionamientos</code>, <code>/calendario</code>, <code>/usuarios</code>, <code>/entrada/:token</code>, <code>/qr-login/:id</code> y <code>/checkout/*</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Renderizado según ruta</strong></td>
+        <td><code>frontend/src/App.jsx</code></td>
+        <td>Evalúa <code>getRoute()</code>, verifica si hay usuario autenticado (<code>auth.user</code>) y rol (<code>admin</code> para <code>/usuarios</code>) y muestra la vista correspondiente.</td>
+      </tr>
+      <tr>
+        <td><strong>Prefijo API y Fallback SPA</strong></td>
+        <td><code>backend/src/config/setup-app.ts</code></td>
+        <td>Define el prefijo <code>/api</code> para los controladores y sirve <code>frontend/dist/index.html</code> cuando se recarga una ruta del frontend.</td>
+      </tr>
+      <tr>
+        <td><strong>Endpoints de la API</strong></td>
+        <td><code>backend/src/&lt;modulo&gt;/*.controller.ts</code></td>
+        <td>Cada módulo NestJS declara sus rutas con <code>@Controller()</code>, <code>@Get()</code>, <code>@Post()</code>, <code>@Patch()</code> y <code>@Delete()</code> (ej. <code>backend/src/auth/auth.controller.ts</code>).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>5. Vistas, Botones, Modales y Estilos (Frontend)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Elemento</th>
+        <th style="width: 36%;">Dirección en el proyecto</th>
+        <th style="width: 38%;">Contenido principal</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Vistas (Pantallas)</strong></td>
+        <td><code>frontend/src/components/*View.jsx</code></td>
+        <td><code>LoginView.jsx</code>, <code>DashboardView.jsx</code>, <code>BilleteraView.jsx</code>, <code>CateringView.jsx</code>, <code>EstacionamientosView.jsx</code>, <code>CalendarioView.jsx</code>, <code>UsuariosView.jsx</code>, <code>EntranceView.jsx</code>, <code>QrApproveView.jsx</code>, <code>CheckoutResultView.jsx</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Botones de navegación</strong></td>
+        <td><code>frontend/src/components/AdminNav.jsx</code><br/><code>frontend/src/components/DashboardView.jsx</code></td>
+        <td>Barra de navegación superior/lateral y arreglo <code>NAV</code> con los enlaces a Panel, Eventos, Catering, Mis Tickets, Estacionamientos, Calendario y Admins.</td>
+      </tr>
+      <tr>
+        <td><strong>Botones de Login / Google / QR</strong></td>
+        <td><code>frontend/src/components/LoginView.jsx</code></td>
+        <td>Formulario de login/registro, recuperación de clave, botón de Google OAuth y acceso con QR.</td>
+      </tr>
+      <tr>
+        <td><strong>Modales y Tarjetas</strong></td>
+        <td><code>frontend/src/components/</code></td>
+        <td><code>EditEventoModal.jsx</code> (editar eventos), <code>CheckoutModal.jsx</code> (Mercado Pago), <code>LocationPickerModal.jsx</code> y <code>MapModal.jsx</code> (mapas), <code>EventServicesCards.jsx</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Estilos CSS</strong></td>
+        <td><code>frontend/src/components/styles/*.css</code></td>
+        <td><code>shared.css</code>, <code>login.css</code>, <code>dashboard.css</code>, <code>premium.css</code>, <code>god.css</code>, <code>modal-bass.css</code>, <code>repeating.css</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Cliente HTTP y Hooks</strong></td>
+        <td><code>frontend/src/api/client.js</code><br/><code>frontend/src/hooks/*.js</code></td>
+        <td><code>client.js</code> centraliza las llamadas <code>fetch</code> a <code>/api</code>; <code>useAuth.js</code>, <code>useTheme.js</code>, <code>useEntradaQr.js</code> y <code>useQrLogin.js</code> manejan el estado.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>6. Módulos del Backend (NestJS)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 24%;">Módulo</th>
+        <th style="width: 34%;">Carpeta</th>
+        <th style="width: 42%;">Responsabilidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Autenticación</strong></td><td><code>backend/src/auth/</code></td><td>Login, registro, JWT en cookies <code>httpOnly</code>, refresh token, reset password y Google OAuth.</td></tr>
+      <tr><td><strong>Usuarios</strong></td><td><code>backend/src/users/</code></td><td>Gestión de usuarios y roles (<code>admin</code>, <code>organizer</code>, <code>staff</code>, <code>participant</code>).</td></tr>
+      <tr><td><strong>Eventos</strong></td><td><code>backend/src/eventos/</code></td><td>CRUD de eventos, publicar/cancelar y subida de imágenes.</td></tr>
+      <tr><td><strong>Entradas</strong></td><td><code>backend/src/entradas/</code></td><td>Emisión, consulta, expiración y validación de entradas en puerta.</td></tr>
+      <tr><td><strong>QR y QR Login</strong></td><td><code>backend/src/qr/</code>, <code>backend/src/qr-login/</code></td><td>Generación/verificación de códigos QR y login aprobando QR desde otro dispositivo.</td></tr>
+      <tr><td><strong>Pagos y Billetera</strong></td><td><code>backend/src/pagos/</code>, <code>backend/src/billetera/</code></td><td>Checkout con Mercado Pago, webhooks, tarjetas y consulta de tickets.</td></tr>
+      <tr><td><strong>Catering y Estacionamientos</strong></td><td><code>backend/src/catering/</code>, <code>backend/src/estacionamientos/</code></td><td>Servicios adicionales asociados a eventos y validación QR.</td></tr>
+      <tr><td><strong>Soporte</strong></td><td><code>stats/</code>, <code>geo/</code>, <code>ai/</code>, <code>time/</code></td><td>Estadísticas, búsqueda geográfica, chat IA y endpoint de diagnóstico <code>/api/time</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Docker y Despliegue</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 26%;">Archivo</th>
+        <th style="width: 36%;">Dirección</th>
+        <th style="width: 38%;">Uso</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Dockerfile</strong></td><td><code>Dockerfile</code></td><td>Construye imagen liviana con <code>backend/dist</code>, <code>backend/db</code> y <code>frontend/dist</code>.</td></tr>
+      <tr><td><strong>Docker Compose</strong></td><td><code>docker-compose.yml</code></td><td>Levanta <code>time-qr-db</code> (PostgreSQL 16) y <code>time-qr-backend</code> en el puerto <code>8087</code>.</td></tr>
+      <tr><td><strong>Variables de entorno</strong></td><td><code>.env.example</code></td><td>Plantilla de credenciales de BD, JWT, Google OAuth, Mercado Pago y URLs públicas.</td></tr>
+    </tbody>
+  </table>
+
+</body>
+</html>

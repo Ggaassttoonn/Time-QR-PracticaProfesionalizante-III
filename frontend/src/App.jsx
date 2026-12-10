@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/App.jsx
+// FUNCION: Componente raiz de la SPA. Coordina la sesion del usuario (useAuth),
+// el tema claro/oscuro (useTheme), la navegacion con History API (getRoute),
+// el cierre automatico ante JWT vencido (401) y decide que Vista (*View.jsx) renderizar.
+// =============================================================================
 import { useEffect, useState } from 'react'
 import useAuth from './hooks/useAuth'
 import { AUTH_EXPIRED_EVENT } from './api/client'

@@ -1,4 +1,10 @@
-﻿import {
+﻿// =============================================================================
+// ARCHIVO: backend/src/entradas/entradas.controller.ts
+// FUNCION: Controlador de entradas/tickets (/api/entradas y /api/entrada/:token).
+// Maneja emision de entradas, consulta publica por token, imagen QR y validacion
+// o expiracion en puerta por personal autorizado (staff/organizer/admin).
+// =============================================================================
+import {
   Controller,
   Get,
   Post,

@@ -1,3 +1,10 @@
+# ==============================================================================
+# ARCHIVO: docker-compose.yml
+# FUNCION: Orquesta los contenedores de base de datos y aplicacion en Docker.
+# SERVICIOS:
+#   - db (time-qr-db): PostgreSQL 16 con volumen persistente y migraciones SQL.
+#   - backend (time-qr-backend): API NestJS + Frontend compilado (puerto 8087 -> 3000).
+# ==============================================================================
 services:
   db:
     image: postgres:16-alpine
@@ -47,6 +54,9 @@ services:
       VITE_GEMINI_API_KEY: ${VITE_GEMINI_API_KEY:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Opcional: URL exacta registrada en Google. Si falta, se arma como
+      # ${PUBLIC_BASE_URL}/api/auth/google/callback.
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-}
       VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     ports:
       - "${APP_PORT:-8087}:3000"

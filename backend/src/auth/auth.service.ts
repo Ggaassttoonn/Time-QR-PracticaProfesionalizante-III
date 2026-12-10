@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/auth.service.ts
+// FUNCION: Logica de negocio de autenticacion y seguridad.
+// Maneja hash de contrasenas (bcrypt), firma/verificacion de JWT, refresh tokens,
+// limite de intentos por minuto (rate limit), recupero de clave y validacion Google.
+// =============================================================================
 import {
   Injectable,
   Optional,

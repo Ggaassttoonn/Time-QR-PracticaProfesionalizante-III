@@ -1,3 +1,10 @@
+// =============================================================================
+// ARCHIVO: backend/src/config/setup-app.ts
+// FUNCION: Configuracion global de Express/NestJS:
+//   - Define el prefijo "/api" para todos los endpoints del backend.
+//   - Configura CORS, cookies (cookie-parser), validacion de DTOs y filtros de error.
+//   - En produccion sirve los archivos estaticos de frontend/dist y el fallback SPA.
+// =============================================================================
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';

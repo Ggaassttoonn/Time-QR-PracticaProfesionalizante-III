@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EditEventoModal.jsx
+// FUNCION: Modal de edicion de un evento existente (nombre, fecha, lugar, mapa,
+// cupo, precio, activacion de catering/estacionamiento e imagen o video).
+// =============================================================================
 import { useState } from 'react'
 import { updateEvento, uploadEventoImagen } from '../api/client'
 import { frameImageFile } from '../utils/frameImage'

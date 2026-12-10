@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/UsuariosView.jsx
+// FUNCION: Vista de Administracion de Usuarios (/usuarios - exclusiva rol "admin").
+// Lista los usuarios registrados y permite cambiar su rol (admin, organizer, staff, participant).
+// =============================================================================
 import { useState, useEffect } from 'react'
 import AdminNav from './AdminNav'
 import { fetchUsers, updateUserRol } from '../api/client'

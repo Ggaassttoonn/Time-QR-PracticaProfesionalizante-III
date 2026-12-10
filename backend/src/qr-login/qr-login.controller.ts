@@ -1,4 +1,10 @@
-﻿import {
+﻿// =============================================================================
+// ARCHIVO: backend/src/qr-login/qr-login.controller.ts
+// FUNCION: Controlador de inicio de sesion mediante QR (/api/qr-login/*).
+// Crea una sesion pendiente en PC, genera su QR, permite aprobarla desde otro
+// dispositivo autenticado y entrega las cookies JWT al navegador que espera.
+// =============================================================================
+import {
   Controller,
   Get,
   Post,

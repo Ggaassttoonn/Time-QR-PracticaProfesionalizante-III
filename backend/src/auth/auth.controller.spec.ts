@@ -12,6 +12,7 @@ describe('AuthController (cookies httpOnly sin duplicacion de tokens)', () => {
     refresh: jest.Mock;
     loginWithGoogleToken: jest.Mock;
     loginWithGoogleCode: jest.Mock;
+    buildGoogleAuthUrl: jest.Mock;
   };
   let mockRes: {
     cookie: jest.Mock;
@@ -27,6 +28,7 @@ describe('AuthController (cookies httpOnly sin duplicacion de tokens)', () => {
       refresh: jest.fn(),
       loginWithGoogleToken: jest.fn(),
       loginWithGoogleCode: jest.fn(),
+      buildGoogleAuthUrl: jest.fn(),
     };
     mockRes = {
       cookie: jest.fn(),
@@ -109,5 +111,28 @@ describe('AuthController (cookies httpOnly sin duplicacion de tokens)', () => {
     const redirectTarget = mockRes.redirect.mock.calls[0][0] as string;
     expect(redirectTarget).not.toContain('google_token');
     expect(redirectTarget).not.toContain('google_refresh_token');
+  });
+
+  it('googleRedirect avisa en la app si el origen publico no es HTTPS fuera de localhost', () => {
+    const envOriginal = process.env.PUBLIC_BASE_URL;
+    process.env.PUBLIC_BASE_URL = 'http://149.34.224.89:8087';
+    try {
+      const mockReq = {
+        protocol: 'http',
+        get: (name: string) =>
+          name.toLowerCase() === 'host' ? '149.34.224.89:8087' : undefined,
+      } as unknown as Request;
+
+      controller.googleRedirect(mockReq, mockRes as unknown as Response);
+
+      expect(mockRes.redirect).toHaveBeenCalledWith(
+        expect.stringContaining('http://149.34.224.89:8087/?google_error='),
+      );
+      const target = mockRes.redirect.mock.calls[0][0] as string;
+      expect(decodeURIComponent(target)).toContain('requiere HTTPS');
+      expect(authService.buildGoogleAuthUrl).not.toHaveBeenCalled();
+    } finally {
+      process.env.PUBLIC_BASE_URL = envOriginal;
+    }
   });
 });

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/DashboardView.jsx
+// FUNCION: Vista principal del Panel (/dashboard). Muestra el catalogo de eventos,
+// estadisticas, asistente IA, botones para crear/editar/publicar/eliminar eventos,
+// subida de portadas y acceso a compra de entradas (CheckoutModal).
+// =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import Lenis from 'lenis'

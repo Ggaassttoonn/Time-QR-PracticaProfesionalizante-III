@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/users/users.controller.ts
+// FUNCION: Controlador de administracion de usuarios (/api/usuarios).
+// Permite listar cuentas y cambiar roles (protegido para administradores).
+// =============================================================================
 import {
   Controller,
   Get,

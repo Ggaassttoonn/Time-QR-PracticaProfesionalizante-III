@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useEntradaQr.js
+// FUNCION: Hook y helper para emitir entradas de eventos publicados y renderizar
+// la imagen DataURL del codigo QR que apunta a /entrada/:token.
+// =============================================================================
 import { useCallback, useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { listEventos, createEntrada } from '../api/client'

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/BilleteraView.jsx
+// FUNCION: Vista "Mis Tickets" / Billetera (/billetera y /entradas).
+// Muestra las tarjetas de entradas, catering y estacionamientos del usuario,
+// sus codigos QR listos para presentar, cancelaciones y lector/escaner QR con camara.
+// =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
 import AdminNav from './AdminNav'

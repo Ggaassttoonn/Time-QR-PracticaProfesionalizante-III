@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/CheckoutModal.jsx
+// FUNCION: Modal de compra y pasarela de pago con Mercado Pago.
+// Gestiona entradas gratuitas, pago con tarjeta (Card Payment Brick), tarjetas
+// guardadas y checkout con dinero en cuenta de Mercado Pago.
+// =============================================================================
 import { useState, useEffect, useRef } from "react";
 import QRCode from "qrcode";
 import { crearCheckoutDineroEnCuenta, crearPago, createEntrada, eliminarTarjeta, listarTarjetas, obtenerPago, procesarPagoTarjeta, readSession } from "../api/client";

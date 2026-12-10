@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useTheme.js
+// FUNCION: Hook que administra el tema visual (dark / light) persistido en
+// localStorage y aplica la animacion circular con View Transitions API al alternar.
+// =============================================================================
 import { useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'timeqr_theme'

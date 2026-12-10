@@ -1,3 +1,9 @@
+-- =============================================================================
+-- ARCHIVO: backend/db/migrations/002_seed.sql (SEEDER PRINCIPAL)
+-- FUNCION: Carga los datos semilla (usuarios de prueba para cada rol del sistema):
+--   admin@timeqr.app, organizer@timeqr.app, staff@timeqr.app, participant@timeqr.app.
+-- Usa ON CONFLICT (email) DO NOTHING para poder re-ejecutarse sin duplicar datos.
+-- =============================================================================
 -- Time QR - Sprint 3
 -- Semilla: un usuario por rol para pruebas
 -- Contrasenas: admin123, organizer123, staff123, participant123

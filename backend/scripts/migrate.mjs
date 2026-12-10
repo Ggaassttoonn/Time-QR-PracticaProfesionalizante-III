@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/scripts/migrate.mjs
+// FUNCION: Ejecuta manualmente todas las migraciones y seeds SQL en PostgreSQL.
+// USO: Se corre con "npm run db:migrate -w backend" o "npm run db:seed -w backend".
+// Lee los archivos .sql de backend/db/migrations/ en orden alfabetico.
+// =============================================================================
 // Script para ejecutar migraciones SQL manualmente (sin depender de docker-entrypoint-initdb.d)
 import dotenv from 'dotenv'
 dotenv.config({ path: '.env.local' })

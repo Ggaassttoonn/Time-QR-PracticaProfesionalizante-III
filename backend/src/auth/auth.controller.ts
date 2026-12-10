@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/auth/auth.controller.ts
+// FUNCION: Controlador HTTP de autenticacion (rutas bajo /api/auth/*).
+// Expone login, registro, refresh token, perfil (/me), logout, recupero de clave
+// y el flujo de inicio de sesion con Google OAuth 2.0 (popup y callback).
+// =============================================================================
 import {
   Controller,
   Post,
@@ -22,7 +28,11 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Usuario } from '../common/domain.types';
 import { toPublicUser } from '../common/helpers/user.helper';
-import { getPublicOrigin } from '../common/helpers/public-origin.helper';
+import {
+  getOAuthOrigin,
+  getRequestOrigin,
+  isLocalOrigin,
+} from '../common/helpers/public-origin.helper';
 
 function extractRefreshToken(req: Request, bodyToken?: string): string {
   if (typeof bodyToken === 'string' && bodyToken.trim()) {
@@ -159,7 +169,19 @@ export class AuthController {
 
   @Get('google')
   googleRedirect(@Req() req: Request, @Res() res: Response) {
-    const origin = getPublicOrigin(req);
+    const origin = getOAuthOrigin(req);
+    // Google solo admite HTTP en localhost. Si la app se abre por HTTP en una
+    // IP/dominio, el navegador terminaria en una URL que Google rechaza o que
+    // no escucha (ERR_CONNECTION_REFUSED): avisamos en la propia app.
+    if (origin && !isLocalOrigin(origin) && !origin.startsWith('https://')) {
+      const msg =
+        'Google requiere HTTPS fuera de localhost. Configura PUBLIC_BASE_URL/FRONTEND_URL con la URL publica HTTPS de la app.';
+      // Volvemos al host que el navegador realmente esta usando (no al origen
+      // mal configurado) para que el mensaje se pueda ver.
+      const back = getRequestOrigin(req) || origin;
+      res.redirect(`${back}/?google_error=${encodeURIComponent(msg)}`);
+      return;
+    }
     const redirectUri =
       (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
       `${origin}/api/auth/google/callback`;
@@ -182,7 +204,7 @@ export class AuthController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const origin = getPublicOrigin(req);
+    const origin = getOAuthOrigin(req);
     const redirectUri =
       (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
       `${origin}/api/auth/google/callback`;

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/main.ts
+// FUNCION: Punto de entrada principal del servidor NestJS.
+// Crea la aplicacion con AppModule, aplica la configuracion global (setupApp)
+// y pone a escuchar el servidor HTTP en el puerto configurado (default 3000).
+// =============================================================================
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';

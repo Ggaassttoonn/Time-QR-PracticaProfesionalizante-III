@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EstacionamientosView.jsx
+// FUNCION: Vista de Estacionamientos (/estacionamientos). Gestiona playas y plazas
+// por evento, seleccion y pago de cocheras/lugares, emision de QR vehicular y validacion.
+// =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'

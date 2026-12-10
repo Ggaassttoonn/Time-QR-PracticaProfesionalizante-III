@@ -89,7 +89,13 @@ let AuthController = class AuthController {
         return { user };
     }
     googleRedirect(req, res) {
-        const origin = (0, public_origin_helper_1.getPublicOrigin)(req);
+        const origin = (0, public_origin_helper_1.getOAuthOrigin)(req);
+        if (origin && !(0, public_origin_helper_1.isLocalOrigin)(origin) && !origin.startsWith('https://')) {
+            const msg = 'Google requiere HTTPS fuera de localhost. Configura PUBLIC_BASE_URL/FRONTEND_URL con la URL publica HTTPS de la app.';
+            const back = (0, public_origin_helper_1.getRequestOrigin)(req) || origin;
+            res.redirect(`${back}/?google_error=${encodeURIComponent(msg)}`);
+            return;
+        }
         const redirectUri = (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
             `${origin}/api/auth/google/callback`;
         try {
@@ -104,7 +110,7 @@ let AuthController = class AuthController {
         }
     }
     async googleCallback(code, googleError, req, res) {
-        const origin = (0, public_origin_helper_1.getPublicOrigin)(req);
+        const origin = (0, public_origin_helper_1.getOAuthOrigin)(req);
         const redirectUri = (process.env.GOOGLE_CALLBACK_URL || '').trim() ||
             `${origin}/api/auth/google/callback`;
         if (googleError || !code) {

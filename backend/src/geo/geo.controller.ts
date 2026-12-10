@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/geo/geo.controller.ts
+// FUNCION: Controlador de geocodificacion (/api/geo/search).
+// Actua como proxy de solo lectura hacia Nominatim (OpenStreetMap) para ubicar
+// direcciones de eventos en los mapas de Leaflet sin exponer el cliente a bloqueos.
+// =============================================================================
 import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import { GeoService } from './geo.service';
 

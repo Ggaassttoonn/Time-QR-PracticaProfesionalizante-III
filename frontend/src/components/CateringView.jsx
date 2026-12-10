@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/CateringView.jsx
+// FUNCION: Vista de Catering (/catering). Permite a organizadores/admins crear
+// y editar menus por evento, a participantes contratarlos con Mercado Pago y
+// al personal validar los QRs de consumicion.
+// =============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import AdminNav from './AdminNav'

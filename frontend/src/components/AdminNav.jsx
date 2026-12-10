@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/AdminNav.jsx
+// FUNCION: Barra de navegacion principal reutilizada en todas las vistas internas.
+// Contiene los botones de menu (Panel, Eventos, Catering, Mis Tickets, Estacionamientos,
+// Calendario, Admins), selector de tema claro/oscuro, perfil de usuario y boton de Salir.
+// =============================================================================
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 

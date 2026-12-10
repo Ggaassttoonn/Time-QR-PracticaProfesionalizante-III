@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/guards/jwt-auth.guard.ts
+// FUNCION: Guard de seguridad que protege endpoints privados verificando que la
+// peticion incluya un JWT valido (en cookie httpOnly o header Authorization).
+// =============================================================================
 import {
   Injectable,
   ExecutionContext,

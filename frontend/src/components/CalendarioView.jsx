@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/CalendarioView.jsx
+// FUNCION: Vista de Calendario (/calendario). Organiza visualmente los eventos
+// publicados por mes/dia, permite ver detalles, ubicacion en mapa y adquirir tickets.
+// =============================================================================
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AdminNav from './AdminNav'
 import CheckoutModal from './CheckoutModal'

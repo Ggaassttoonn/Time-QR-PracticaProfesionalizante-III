@@ -1,4 +1,10 @@
-﻿import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+﻿// =============================================================================
+// ARCHIVO: backend/src/billetera/billetera.controller.ts
+// FUNCION: Controlador de la billetera del usuario (/api/billetera).
+// Reune en una sola respuesta las entradas, reservas de catering y lugares
+// de estacionamiento pertenecientes al usuario autenticado.
+// =============================================================================
+import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { getPublicOrigin } from '../common/helpers/public-origin.helper';
 import { BilleteraService } from './billetera.service';

@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/hooks/useAuth.js
+// FUNCION: Hook de estado de autenticacion del usuario en React.
+// Gestiona login por email/clave, login con Google, restauracion de sesion (/api/auth/me),
+// logout y errores de formulario.
+// =============================================================================
 import { useState, useCallback } from 'react'
 import {
   readSession,
@@ -64,7 +70,9 @@ export default function useAuth() {
     }
   }
 
-  async function loginWithGoogle(payload) {
+  // onError permite al caller mostrar el motivo en otra pantalla (por ejemplo
+  // el formulario de registro, que no renderiza formError).
+  async function loginWithGoogle(payload, { onError } = {}) {
     setSubmitting(true)
     setFormError('')
     try {
@@ -73,7 +81,9 @@ export default function useAuth() {
       setUser(data.user)
       return data.user
     } catch (err) {
-      setFormError(err.message || 'Error al iniciar sesión con Google')
+      const message = err.message || 'Error al iniciar sesión con Google'
+      setFormError(message)
+      onError?.(message)
       return null
     } finally {
       setSubmitting(false)

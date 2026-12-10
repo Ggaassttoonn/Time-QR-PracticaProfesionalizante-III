@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/eventos/eventos.controller.ts
+// FUNCION: Controlador CRUD de eventos (/api/eventos).
+// Gestiona listado, creacion, edicion, publicacion, cancelacion, borrado
+// y subida de imagenes/videos de portada y diseño de ticket.
+// =============================================================================
 import {
   Controller,
   Get,

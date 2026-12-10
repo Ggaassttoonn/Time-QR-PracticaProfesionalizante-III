@@ -1,3 +1,8 @@
+// =============================================================================
+// ARCHIVO: backend/src/common/guards/roles.guard.ts
+// FUNCION: Guard de autorizacion por rol (admin, organizer, staff, participant).
+// Comprueba que el usuario autenticado tenga el rol exigido por @Roles(...).
+// =============================================================================
 import {
   Injectable,
   CanActivate,

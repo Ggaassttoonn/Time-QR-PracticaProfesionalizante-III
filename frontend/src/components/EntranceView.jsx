@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/components/EntranceView.jsx
+// FUNCION: Vista publica/puerta de una entrada (/entrada/:token).
+// Muestra el estado del ticket (valida, usada, expirada), su QR, ubicacion del
+// evento y los botones de validacion/expiracion para el personal de puerta (staff).
+// =============================================================================
 import { useEffect, useState } from 'react'
 import Confetti from './Confetti'
 import { useMouseParallax } from '../hooks/useParallax'

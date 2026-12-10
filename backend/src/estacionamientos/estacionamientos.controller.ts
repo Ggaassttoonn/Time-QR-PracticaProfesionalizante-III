@@ -1,4 +1,10 @@
-﻿import {
+﻿// =============================================================================
+// ARCHIVO: backend/src/estacionamientos/estacionamientos.controller.ts
+// FUNCION: Controlador de estacionamientos (/api/estacionamientos).
+// Gestiona playas/plazas asociadas a eventos, reserva y pago de lugares,
+// emision de QR de estacionamiento y validacion de ingreso vehicular.
+// =============================================================================
+import {
   Controller,
   Get,
   Post,

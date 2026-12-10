@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: frontend/src/api/client.js
+// FUNCION: Cliente HTTP centralizado del frontend hacia el backend (/api/*).
+// Envia peticiones fetch con cookies httpOnly, renueva el access token con refresh
+// automatico ante un 401 y expone todas las funciones de API (auth, eventos, pagos, QR).
+// =============================================================================
 const API_BASE = '/api'
 
 // Se dispara cuando el backend responde 401 con un token presente: la sesion

@@ -1,3 +1,8 @@
+-- =============================================================================
+-- ARCHIVO: backend/db/migrations/001_schema.sql
+-- FUNCION: Primera migracion SQL. Crea el esquema base de PostgreSQL:
+--   extension pgcrypto, tipos ENUM (roles, estados) y las tablas principales.
+-- =============================================================================
 -- Time QR - Sprint 3
 -- Esquema inicial PostgreSQL segun docs/modelo-de-datos.md
 

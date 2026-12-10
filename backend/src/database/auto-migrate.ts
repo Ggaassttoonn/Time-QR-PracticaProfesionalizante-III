@@ -1,3 +1,9 @@
+// =============================================================================
+// ARCHIVO: backend/src/database/auto-migrate.ts
+// FUNCION: Motor de auto-migraciones SQL al arrancar el servidor NestJS.
+// Crea la tabla de control "schema_migrations", revisa que archivos .sql de
+// backend/db/migrations/ faltan aplicar y los ejecuta en orden una sola vez.
+// =============================================================================
 import { Pool } from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
