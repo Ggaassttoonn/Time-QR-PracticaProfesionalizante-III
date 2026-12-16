@@ -21,10 +21,11 @@
 | [gestion-configuracion.md](gestion-configuracion.md) | Gestión de configuración, CI (GitHub Actions) y GitHub Issues | Completado (S6) |
 | [matriz-responsabilidades.md](matriz-responsabilidades.md) | Matriz RACI (modalidad individual) | Completado (S2) |
 | [stack.md](stack.md) | Stack tecnológico real y justificación | Completado (S6) |
-| [decisiones.md](decisiones.md) | Registro de decisiones de arquitectura (ADR-001 a ADR-012) | Completado (S6) |
+| [decisiones.md](decisiones.md) | Registro de decisiones de arquitectura (ADR-001 a ADR-014) | Completado (S6) |
 | [instalacion.md](instalacion.md) | Instalación local y despliegue con Docker Compose | Completado (S6) |
 | [mapa-del-proyecto.md](mapa-del-proyecto.md) | Mapa rápido del proyecto para VS Code y examen (migraciones, vistas, botones y módulos) | Completado |
 | [pruebas.md](pruebas.md) | Plan de pruebas, suite automatizada (Jest + Vitest), CI e Issues `#71`–`#76` | Completado (S6) |
+| [historia-del-proyecto.md](historia-del-proyecto.md) | Cronología del desarrollo, metodología y evolución del repositorio | Completado |
 
 ## Estado de avance
 
