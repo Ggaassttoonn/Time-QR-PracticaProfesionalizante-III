@@ -8,7 +8,7 @@ Este documento complementa el [backlog](backlog.md) y los [ADR](decisiones.md) c
 
 | Métrica | Valor |
 |---|---|
-| Commits | 156 |
+| Commits de desarrollo | 156 (8/9 – 10/12) |
 | Días con actividad | 37, entre el 8/9/2026 y el 10/12/2026 |
 | Sprints planificados y cerrados | 6 |
 | Issues de GitHub | 50 (43 de planificación y cierre, 7 defectos) |
