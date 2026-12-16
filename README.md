@@ -281,7 +281,7 @@ El repositorio refleja un proceso incremental: prototipo visual, backend, módul
 | Sprint 5 | 19/10 – 02/11 | Validación en puerta, panel, catering, estacionamientos y mapas | [v0.2.0](https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v0.2.0) |
 | Sprint 6 | 02/11 – 16/11 | Pagos, billetera, Google OAuth, Docker y despliegue | [v1.0.0](https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.0.0) |
 | Calidad y CI | 18/11 – 19/11 | Migración a TypeORM, e2e contra PostgreSQL real, CI y cierre de gestión | [v1.1.0](https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.1.0) |
-| Cierre | 10/12 | README, historia del proyecto, guías y presentación de defensa | [v1.2.0](https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.2.0) |
+| Cierre | 10/12 – 16/12 | README, historia del proyecto, guías y presentación de defensa | [v1.2.0](https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.2.0) |
 
 La narrativa completa —qué se construyó cada semana, qué decisiones se tomaron y cómo evolucionaron las convenciones de trabajo— está en [docs/historia-del-proyecto.md](docs/historia-del-proyecto.md).
 

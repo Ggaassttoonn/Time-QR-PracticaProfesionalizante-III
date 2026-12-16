@@ -4,7 +4,7 @@ Todos los cambios relevantes de Time QR, ordenados por versión.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el versionado semántico ([SemVer](https://semver.org/lang/es/)). Las versiones anteriores a `1.0.0` corresponden a los entregables académicos del proyecto.
 
-## [1.2.0] - 2026-12-10
+## [1.2.0] - 2026-12-16
 
 ### Agregado
 
