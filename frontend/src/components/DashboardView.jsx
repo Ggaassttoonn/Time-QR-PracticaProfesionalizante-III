@@ -1577,6 +1577,12 @@ function FaqSection() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !aiLoading) {
+                e.preventDefault()
+                askAI()
+              }
+            }}
             placeholder="Preguntale a la IA..."
             style={{ flex: 1, padding: '10px 14px', borderRadius: 12, border: '1px solid #ccc', fontSize: 14, color: '#000', background: '#fff' }}
           />

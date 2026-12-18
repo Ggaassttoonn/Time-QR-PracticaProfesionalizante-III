@@ -1,0 +1,2590 @@
+<html xmlns:v="urn:schemas-microsoft-com:vml"
+      xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns:m="http://schemas.microsoft.com/office/2004/12/omml"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="ProgId" content="Word.Document">
+<meta name="Generator" content="Microsoft Word 15">
+<meta name="Originator" content="Microsoft Word 15">
+<title>Carpeta de Campo — Práctica Profesionalizante III (Parte B) — Time QR — Riquel Azula, Horacio Gastón</title>
+<!--[if gte mso 9]>
+<xml>
+  <o:DocumentProperties>
+    <o:Author>Riquel Azula, Horacio Gastón</o:Author>
+    <o:Title>Carpeta de Campo — Práctica Profesionalizante III — Time QR</o:Title>
+    <o:Subject>Proyecto Integrador Final 2026 (6 Sprints) — Tecnicatura Superior en Desarrollo de Software</o:Subject>
+    <o:Company>Instituto de Educación Superior &quot;René Favaloro&quot;</o:Company>
+  </o:DocumentProperties>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:SpellingState>Clean</w:SpellingState>
+    <w:GrammarState>Clean</w:GrammarState>
+    <w:TrackMoves>false</w:TrackMoves>
+    <w:TrackFormatting/>
+    <w:HyphenationZone>21</w:HyphenationZone>
+    <w:PunctuationKerning/>
+    <w:ValidateAgainstSchemas/>
+    <w:SaveIfXMLInvalid>false</w:SaveIfXMLInvalid>
+    <w:IgnoreMixedContent>false</w:IgnoreMixedContent>
+    <w:AlwaysShowPlaceholderText>false</w:AlwaysShowPlaceholderText>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page Section1 {
+    size: 595.3pt 841.9pt; /* A4 */
+    margin: 56.7pt 51.0pt 56.7pt 51.0pt; /* 2.0cm arriba/abajo, 1.8cm laterales */
+    mso-header-margin: 28.35pt;
+    mso-footer-margin: 28.35pt;
+    mso-title-page: yes;
+    mso-first-header: fh1;
+    mso-first-footer: ff1;
+    mso-header: h1;
+    mso-footer: f1;
+    mso-paper-source: 0;
+  }
+  div.Section1 {
+    page: Section1;
+  }
+  body {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #1E293B;
+  }
+  p {
+    margin-top: 0pt;
+    margin-bottom: 6pt;
+    text-align: justify;
+  }
+  h1 {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    font-size: 16pt;
+    font-weight: bold;
+    color: #1B365D;
+    border-bottom: 2pt solid #1B365D;
+    padding-bottom: 4pt;
+    margin-top: 14pt;
+    margin-bottom: 10pt;
+    mso-outline-level: 1;
+    page-break-after: avoid;
+  }
+  h2 {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    font-size: 12.5pt;
+    font-weight: bold;
+    color: #1E40AF;
+    margin-top: 12pt;
+    margin-bottom: 6pt;
+    mso-outline-level: 2;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    font-size: 11pt;
+    font-weight: bold;
+    color: #1B365D;
+    margin-top: 9pt;
+    margin-bottom: 4pt;
+    mso-outline-level: 3;
+    page-break-after: avoid;
+  }
+  ul, ol {
+    margin-top: 3pt;
+    margin-bottom: 7pt;
+  }
+  li {
+    margin-bottom: 3pt;
+  }
+  a {
+    color: #1D4ED8;
+    text-decoration: underline;
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6pt;
+    margin-bottom: 10pt;
+    font-size: 9.2pt;
+    mso-yfti-tbllook: 1184;
+  }
+  table.data-table th {
+    background-color: #1B365D;
+    color: #FFFFFF;
+    font-weight: bold;
+    text-align: left;
+    padding: 5pt 6pt;
+    border: 0.5pt solid #1B365D;
+  }
+  table.data-table td {
+    padding: 4.5pt 6pt;
+    border: 0.5pt solid #CBD5E1;
+    vertical-align: top;
+    text-align: left;
+  }
+  table.data-table tr.alt td {
+    background-color: #F8FAFC;
+  }
+  table.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8pt;
+    margin-bottom: 10pt;
+    font-size: 10pt;
+  }
+  table.meta-table td.label {
+    width: 30%;
+    background-color: #EEF3FB;
+    color: #1B365D;
+    font-weight: bold;
+    padding: 6pt 8pt;
+    border: 0.75pt solid #94A3B8;
+  }
+  table.meta-table td.val {
+    width: 70%;
+    background-color: #FFFFFF;
+    color: #0F172A;
+    padding: 6pt 8pt;
+    border: 0.75pt solid #94A3B8;
+  }
+  .callout-info {
+    background-color: #EFF6FF;
+    border-left: 3.5pt solid #2563EB;
+    padding: 7pt 10pt;
+    margin-top: 6pt;
+    margin-bottom: 9pt;
+    font-size: 9.8pt;
+  }
+  .callout-warn {
+    background-color: #FFFBEB;
+    border-left: 3.5pt solid #D97706;
+    padding: 7pt 10pt;
+    margin-top: 6pt;
+    margin-bottom: 9pt;
+    font-size: 9.8pt;
+  }
+  .callout-ok {
+    background-color: #F0FDF4;
+    border-left: 3.5pt solid #16A34A;
+    padding: 7pt 10pt;
+    margin-top: 6pt;
+    margin-bottom: 9pt;
+    font-size: 9.8pt;
+  }
+  pre.code-block {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.3pt;
+    line-height: 1.25;
+    background-color: #F1F5F9;
+    border: 0.75pt solid #CBD5E1;
+    border-left: 3pt solid #1B365D;
+    padding: 7pt 8pt;
+    margin-top: 5pt;
+    margin-bottom: 9pt;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: #0F172A;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 9pt;
+    background-color: #F1F5F9;
+    padding: 0.5pt 2.5pt;
+    color: #0F172A;
+  }
+  .badge-done {
+    background-color: #DCFCE7;
+    color: #166534;
+    font-weight: bold;
+    padding: 1pt 4pt;
+    font-size: 8.5pt;
+  }
+  .badge-must {
+    background-color: #DBEAFE;
+    color: #1E40AF;
+    font-weight: bold;
+    padding: 1pt 4pt;
+    font-size: 8.5pt;
+  }
+  .page-break {
+    page-break-before: always;
+    mso-break-type: page-break;
+  }
+  p.MsoHeader, li.MsoHeader, div.MsoHeader {
+    margin: 0pt;
+    font-size: 8.5pt;
+    font-family: "Calibri", sans-serif;
+    color: #64748B;
+  }
+  p.MsoFooter, li.MsoFooter, div.MsoFooter {
+    margin: 0pt;
+    font-size: 8.5pt;
+    font-family: "Calibri", sans-serif;
+    color: #64748B;
+  }
+</style>
+</head>
+<body>
+<div class="Section1">
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 1: PORTADA                                                    -->
+<!-- ===================================================================== -->
+<a name="sec1"></a>
+<table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse; margin-bottom:8pt;">
+  <tr>
+    <td style="text-align:center; font-size:9.5pt; font-weight:bold; color:#1B365D; letter-spacing:0.5pt; padding-bottom:6pt;">
+      INSTITUTO DE EDUCACIÓN SUPERIOR &laquo;RENÉ FAVALORO&raquo; &nbsp;|&nbsp; CAMPO DE FORMACIÓN DE LA PRÁCTICA PROFESIONALIZANTE (CFPP)
+    </td>
+  </tr>
+  <tr>
+    <td style="background-color:#1B365D; color:#FFFFFF; text-align:center; font-size:13pt; font-weight:bold; padding:8pt 10pt; letter-spacing:0.8pt;">
+      CARPETA DE CAMPO INDIVIDUAL
+    </td>
+  </tr>
+  <tr>
+    <td style="background-color:#3B68B1; color:#FFFFFF; text-align:center; font-size:11pt; font-weight:bold; padding:6pt 10pt; border-top:3pt solid #FFFFFF;">
+      TECNICATURA SUPERIOR EN DESARROLLO DE SOFTWARE
+    </td>
+  </tr>
+  <tr>
+    <td style="background-color:#DCE6F5; color:#1B365D; text-align:center; font-size:10.5pt; font-weight:bold; padding:6pt 10pt; border-top:3pt solid #FFFFFF;">
+      PRÁCTICA PROFESIONALIZANTE III — PARTE B &middot; PROYECTO INTEGRADOR FINAL (6 SPRINTS)
+    </td>
+  </tr>
+</table>
+
+<div style="text-align:center; margin-top:16pt; margin-bottom:14pt; padding:14pt 12pt; border:1.5pt solid #1B365D; background-color:#F8FAFC;">
+  <p style="text-align:center; font-size:10pt; font-weight:bold; color:#3B68B1; margin-bottom:4pt; text-transform:uppercase;">
+    Proyecto Integrador Final de la Carrera
+  </p>
+  <p style="text-align:center; font-size:22pt; font-weight:bold; color:#1B365D; margin-bottom:4pt;">
+    TIME QR
+  </p>
+  <p style="text-align:center; font-size:11.5pt; color:#334155; margin-bottom:0pt;">
+    Plataforma web full-stack y PWA para la gestión integral de eventos, venta y emisión de entradas digitales, servicios adicionales (catering y estacionamientos) y control de acceso en tiempo real con códigos QR
+  </p>
+</div>
+
+<!-- Foto del estudiante + Resumen de identidad -->
+<table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse; margin-top:10pt; margin-bottom:12pt;">
+  <tr>
+    <td width="28%" style="vertical-align:middle; text-align:center; border:1pt dashed #64748B; background-color:#F8FAFC; padding:12pt;">
+      <p style="text-align:center; font-weight:bold; color:#1B365D; font-size:9.5pt; margin-bottom:6pt;">
+        FOTO DEL ESTUDIANTE
+      </p>
+      <p style="text-align:center; color:#64748B; font-size:8.5pt; margin-bottom:6pt;">
+        [Espacio 4&times;4 cm reservado para insertar fotografía personal del practicante]
+      </p>
+      <p style="text-align:center; color:#475569; font-size:8pt; margin-bottom:0pt;">
+        <i>En Word: clic dentro de este recuadro &rarr; Insertar &rarr; Imágenes &rarr; Este dispositivo</i>
+      </p>
+    </td>
+    <td width="72%" style="vertical-align:top; padding-left:12pt;">
+      <table class="meta-table" style="margin-top:0pt; margin-bottom:0pt;">
+        <tr>
+          <td class="label">ESTUDIANTE</td>
+          <td class="val"><b>Riquel Azula, Horacio Gastón</b></td>
+        </tr>
+        <tr>
+          <td class="label">CARRERA</td>
+          <td class="val">Tecnicatura Superior en Desarrollo de Software (3.<sup>er</sup> Año)</td>
+        </tr>
+        <tr>
+          <td class="label">UNIDAD CURRICULAR</td>
+          <td class="val">Práctica Profesionalizante III — Parte B (Formato: Taller &middot; 6 hs. cátedra/sem.)</td>
+        </tr>
+        <tr>
+          <td class="label">PROFESOR A CARGO</td>
+          <td class="val">Prof. Hibrich, Sergio Fabián (<i>Scrum Master / Product Owner</i>)<br><span style="font-size:9pt; color:#475569;">Contacto: 3644 407958 &nbsp;|&nbsp; sergiohibrich@gmail.com</span></td>
+        </tr>
+        <tr>
+          <td class="label">CICLO Y PERÍODO</td>
+          <td class="val">Ciclo Lectivo 2026 &middot; 24 de agosto al 16 de noviembre de 2026 (6 Sprints &middot; 2.º cuatr.)<br><span style="font-size:8.8pt; color:#475569;">Endurecimiento de calidad, CI y documentación final: 18/11 al 10/12/2026</span></td>
+        </tr>
+        <tr>
+          <td class="label">MODALIDAD</td>
+          <td class="val"><b>Individual</b> (responsabilidad full-stack integral sobre todo el ciclo de vida)</td>
+        </tr>
+        <tr>
+          <td class="label">REPOSITORIO GITHUB</td>
+          <td class="val"><a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III">https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III</a></td>
+        </tr>
+        <tr>
+          <td class="label">PRODUCCIÓN (DOCKER)</td>
+          <td class="val"><a href="http://149.34.224.89:8087">http://149.34.224.89:8087</a> (Servidor Linux de la cátedra &middot; Puerto 8087)</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<div class="callout-info" style="margin-top:8pt;">
+  <b>Instancia de presentación:</b> Mesa Examinadora Final (defensa oral individual y evaluación de la Carpeta de Campo conforme a la Sección 10 y la Rúbrica 6 del dispositivo oficial <i>&laquo;Dispositivo PP III — Proyecto Integrador Final 2026 (6 sprints)&raquo;</i>).
+</div>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 2: ÍNDICE                                                     -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec2"></a>
+<h1>2. ÍNDICE GENERAL DE LA CARPETA DE CAMPO</h1>
+
+<p>
+La presente Carpeta de Campo constituye el registro individual y sistemático del proceso de aprendizaje, ingeniería y construcción desarrollado durante la Parte B de <b>Práctica Profesionalizante III</b>. Su organización respeta estrictamente las diez secciones establecidas en la <b>Sección 10 del Dispositivo de Formación para la Salida de Campo (CFPP 2026)</b>.
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="8%">N.º</th>
+      <th width="34%">Sección reglamentaria</th>
+      <th width="58%">Contenido desarrollado en este documento</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>1</b></td>
+      <td><a href="#sec1"><b>Portada</b></a></td>
+      <td>Identificación institucional (IES «René Favaloro»), título del proyecto <i>Time QR</i>, datos del estudiante, espacio para fotografía, carrera, asignatura, docente, período de ejecución y modalidad individual.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>2</b></td>
+      <td><a href="#sec2"><b>Índice</b></a></td>
+      <td>Tabla de contenidos estructurada con numeración completa de secciones y subsecciones navegables.</td>
+    </tr>
+    <tr>
+      <td><b>3</b></td>
+      <td><a href="#sec3"><b>Ficha del proyecto</b></a></td>
+      <td>3.1 Identificación y responsabilidad individual &middot; 3.2 Problema abordado &middot; 3.3 Usuarios destinatarios y roles &middot; 3.4 Alcance (MVP y módulos extendidos) &middot; 3.5 Funcionalidades principales &middot; 3.6 Stack tecnológico y justificación.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>4</b></td>
+      <td><a href="#sec4"><b>Anteproyecto</b></a></td>
+      <td>4.1 Copia del Anteproyecto aprobado (Entrega 1 — 18/09/2026) y relevamiento (E1–E4) &middot; 4.2 Requerimientos Funcionales (RF-01 a RF-21) y No Funcionales (RNF-01 a RNF-16) &middot; 4.3 Modelo de datos 3FN (9 entidades) y contrato API REST &middot; 4.4 Matriz RACI individual &middot; 4.5 Observaciones y devoluciones del docente y cátedras articuladas.</td>
+    </tr>
+    <tr>
+      <td><b>5</b></td>
+      <td><a href="#sec5"><b>Planificación ágil</b></a></td>
+      <td>5.1 Encuadre Scrum individual, tablero Kanban y Definición de Terminado (DoD) &middot; 5.2 Tabla general de los 6 Sprints (24/08 al 16/11/2026) y releases &middot; 5.3 Product Backlog completo (US-01 a US-33, 126 pts Fibonacci) y estado de tareas por sprint &middot; 5.4 Seguimiento de riesgos.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>6</b></td>
+      <td><a href="#sec6"><b>Bitácora de campo</b></a></td>
+      <td>Registro cronológico y sistemático por fecha (38 jornadas documentadas entre agosto y diciembre de 2026): horario Daily, horas trabajadas, actividades realizadas, dificultades, decisiones arquitectónicas (ADR-001 a ADR-014), aprendizajes y evidencias.</td>
+    </tr>
+    <tr>
+      <td><b>7</b></td>
+      <td><a href="#sec7"><b>Evidencias del proceso</b></a></td>
+      <td>7.1 Registro semanal de dedicación (&ge; 7 hs/sem, 10 semanas = 74,5 hs en período obligatorio + horas complementarias) y enlaces a grabaciones de YouTube &middot; 7.2 Minutas de relevamiento &middot; 7.3 Diagrama de arquitectura, capturas de UI, tablero GitHub Projects y CI &middot; 7.4 Pull Requests, Releases y Commits hitos &middot; 7.5 Fragmentos de código real comentado.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>8</b></td>
+      <td><a href="#sec8"><b>Registro de pruebas</b></a></td>
+      <td>8.1 Estrategia y pirámide de testing (511 pruebas automatizadas: Jest, Supertest + PostgreSQL 16 real y Vitest) &middot; 8.2 Casos de prueba de caja negra (particiones de equivalencia, valores límite, estados e idempotencia) &middot; 8.3 Ejecución local y pipeline GitHub Actions CI &middot; 8.4 Ciclo de vida de defectos (Issues <code>#71</code>–<code>#77</code>) y Análisis de Causa Raíz (5 Porqués).</td>
+    </tr>
+    <tr>
+      <td><b>9</b></td>
+      <td><a href="#sec9"><b>Despliegue</b></a></td>
+      <td>9.1 Arquitectura Docker en el servidor Linux de la cátedra (cupo 1,5 GB y puerto 8087) &middot; 9.2 Procedimiento paso a paso de despliegue &middot; 9.3 Variables de entorno de producción (sin secretos) &middot; 9.4 Usuarios semilla por rol &middot; 9.5 Checklist de verificación post-despliegue (Smoke Test).</td>
+    </tr>
+    <tr class="alt">
+      <td><b>10</b></td>
+      <td><a href="#sec10"><b>Evaluación y reflexión</b></a></td>
+      <td>10.1 ¿Qué funcionó bien? &middot; 10.2 ¿Qué mejoraría? &middot; 10.3 ¿Qué aprendí? &middot; 10.4 ¿Cómo integra este proyecto los saberes construidos en los tres años de la Tecnicatura?</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 3: FICHA DEL PROYECTO                                         -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec3"></a>
+<h1>3. FICHA DEL PROYECTO</h1>
+
+<h2>3.1. Identificación general y modalidad de trabajo</h2>
+<table class="meta-table">
+  <tr>
+    <td class="label">Nombre del producto</td>
+    <td class="val"><b>Time QR</b> — Plataforma integral de gestión de eventos y control de acceso mediante códigos QR</td>
+  </tr>
+  <tr>
+    <td class="label">Autor y modalidad</td>
+    <td class="val"><b>Riquel Azula, Horacio Gastón</b> &middot; Modalidad <b>Individual</b></td>
+  </tr>
+  <tr>
+    <td class="label">Responsabilidad a cargo</td>
+    <td class="val">Al tratarse de un proyecto individual, el estudiante asumió el 100 % del ciclo de vida del software: relevamiento, especificación RF/RNF, modelado relacional 3FN, arquitectura API REST en NestJS (15 módulos), frontend SPA/PWA en React 19 (10 vistas), pasarela de pagos, suite de 511 pruebas automatizadas, CI con GitHub Actions, contenerización Docker, despliegue en servidor de cátedra y documentación técnica/de usuario.</td>
+  </tr>
+  <tr>
+    <td class="label">Métricas del repositorio</td>
+    <td class="val">156 commits distribuidos en 37 jornadas activas &middot; 6 sprints cerrados &middot; 50 GitHub Issues &middot; 2 Pull Requests principales (<code>#48</code> y <code>#69</code>) &middot; 14 ADRs &middot; 5 Releases semánticos (<code>v0.1.0</code> a <code>v1.2.0</code>).</td>
+  </tr>
+</table>
+
+<h2>3.2. Problema identificado</h2>
+<p>
+Los organizadores de eventos pequeños y medianos (recitales independientes, ferias, conferencias, torneos deportivos, muestras culturales y eventos gastronómicos) suelen gestionar la venta/entrega de entradas, el control de ingreso y los servicios anexos con herramientas fragmentadas: planillas de cálculo, comprobantes enviados por mensajería y listas impresas en papel. Esta operatoria manual origina cinco problemáticas críticas:
+</p>
+<ul>
+  <li><b>Demoras y congestión en puerta:</b> la búsqueda visual de nombres o números en planillas impresas ralentiza la acreditación y genera largas filas en horarios pico.</li>
+  <li><b>Fraude y reutilización de entradas:</b> capturas de pantalla reenviadas, PDFs fotocopiados o entradas duplicadas ingresan más de una vez cuando existen múltiples accesos o controles sin sincronización centralizada.</li>
+  <li><b>Ceguera operativa en tiempo real:</b> el productor desconoce durante el evento cuántas personas acreditaron efectivamente, qué porcentaje de asistencia real lleva o cuántos cupos quedan disponibles en estacionamiento.</li>
+  <li><b>Ausencia de trazabilidad y auditoría:</b> ante un reclamo en puerta, no queda registro fehaciente de qué operador validó o rechazó un código ni en qué instante exacto ocurrió.</li>
+  <li><b>Desconexión con servicios complementarios y cobros:</b> la contratación de gastronomía (catering) y plazas de estacionamiento suele manejarse por canales paralelos sin vínculo con la titularidad de la entrada del asistente.</li>
+</ul>
+
+<h2>3.3. Usuarios destinatarios y roles del sistema</h2>
+<p>
+Superando el piso mínimo de dos roles exigido por la cátedra, <b>Time QR</b> modela e implementa <b>cuatro roles con permisos estrictamente diferenciados</b>, verificados en cada petición HTTP por el servidor (<code>JwtAuthGuard</code> + <code>RolesGuard</code> + reglas de propiedad por recurso):
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="18%">Rol (clave enum)</th>
+      <th width="28%">Perfil de usuario destinatario</th>
+      <th width="54%">Necesidad principal y capacidades dentro de Time QR</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Administrador</b><br><code>admin</code></td>
+      <td>Responsable general de la plataforma o director operativo de la productora.</td>
+      <td>Gobernar usuarios y asignar roles (<code>organizer</code>, <code>staff</code>, <code>participant</code>); supervisar todos los eventos, entradas, pagos y servicios; consultar métricas globales del sistema y operar el panel completo.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Organizador</b><br><code>organizer</code></td>
+      <td>Productor o responsable de uno o varios eventos específicos.</td>
+      <td>Crear, editar, publicar o cancelar <i>sus propios</i> eventos; definir fecha, dirección geolocalizada, aforo, precios, portadas multimedia, menús de catering y lotes de estacionamiento; auditar accesos y consultar métricas reales de ventas y asistencia de sus eventos (aislado de eventos ajenos con <code>403 Forbidden</code>).</td>
+    </tr>
+    <tr>
+      <td><b>Controlador / Staff</b><br><code>staff</code></td>
+      <td>Personal operativo apostado en puerta, barra de catering o acceso vehicular.</td>
+      <td>Escanear cualquier código QR (entrada, catering o estacionamiento) desde una única interfaz con cámara en vivo; validar el ingreso en menos de 1 segundo de manera <b>idempotente</b> (un segundo escaneo alerta que ya fue usado y no duplica asistencia); sin acceso a creación de eventos ni administración de usuarios.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Participante</b><br><code>participant</code></td>
+      <td>Asistente o comprador que concurre a los eventos publicados.</td>
+      <td>Registrarse e iniciar sesión (email/contraseña, Google OAuth 2.0 o QR-login desde celular); explorar eventos en catálogo y calendario interactivo con mapa; obtener entradas gratuitas o abonarlas con Mercado Pago; contratar catering y estacionamiento; y presentar todos sus QR activos desde la billetera unificada <i>«Mis Tickets»</i>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.4. Alcance del sistema (MVP comprometido y evolución real)</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="24%">Dimensión de alcance</th>
+      <th width="76%">Detalle de módulos y capacidades</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Incluye — Núcleo MVP</b><br><i>(Comprometido en Entrega 1, Sprints 3 a 5)</i></td>
+      <td>
+        &bull; Autenticación con email/contraseña, cierre de sesión, opción «Recordarme» y login cruzado por QR (PC &harr; móvil).<br>
+        &bull; Autorización en servidor para 4 roles y gestión administrativa de roles de usuario.<br>
+        &bull; Ciclo completo de eventos: alta en borrador, edición por propietario, publicación/cancelación y bloqueo estricto de sobreventa por aforo.<br>
+        &bull; Emisión de entradas digitales con token UUID v4 no predecible, vista pública de estado y renderizado QR.<br>
+        &bull; Validación idempotente en puerta (<code>válida &rarr; usada</code>), expiración manual y tabla de auditoría <code>accesos</code>.<br>
+        &bull; Panel de métricas en tiempo real (emitidas, escaneadas, eventos activos y % de asistencia) y filtros por estado.
+      </td>
+    </tr>
+    <tr class="alt">
+      <td><b>Incluye — Alcance Extendido Implementado</b><br><i>(Evolución real lograda en Sprints 4 a 6)</i></td>
+      <td>
+        &bull; <b>Pasarela de pagos real con Mercado Pago:</b> Checkout Bricks/Pro, tarjetas tokenizadas, webhooks verificados con firma criptográfica HMAC (<code>x-signature</code>), cancelaciones y reembolsos.<br>
+        &bull; <b>Billetera digital unificada («Mis Tickets»):</b> concentración de tickets activos e historial de entradas y servicios asociados.<br>
+        &bull; <b>Servicios adicionales por evento:</b> módulos completos de <b>Catering</b> (menús por categoría y precio) y <b>Estacionamientos</b> (lotes, plazas, control de cupos ocupados e ingreso/egreso por QR).<br>
+        &bull; <b>Lector QR unificado (<code>QrModule</code>):</b> un solo escáner de cámara distingue automáticamente entradas, catering y estacionamientos.<br>
+        &bull; <b>Experiencia avanzada:</b> login federado con Google OAuth 2.0, recuperación de contraseña con token de un solo uso, calendario mensual, geolocalización con mapas Leaflet/OpenStreetMap, temas claro/oscuro, asistente con IA (Google Gemini con fallback a FAQ locales) y PWA con Service Worker.
+      </td>
+    </tr>
+    <tr>
+      <td><b>Queda fuera / Limitaciones conocidas</b></td>
+      <td>
+        &bull; Aplicación móvil nativa en tiendas (resuelta mediante diseño responsivo desde 360 px y PWA instalable).<br>
+        &bull; Despacho SMTP saliente de correos transaccionales (el backend genera, hashea y valida el token de recupero en base de datos, listo para conectar un proveedor SMTP).<br>
+        &bull; Escalado horizontal multi-nodo y colas de mensajería (innecesarios para la escala operativa y el cupo del servidor académico).
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.5. Funcionalidades principales y arquitectura modular</h2>
+<p>
+El sistema se organiza como un <b>monorepo con <code>npm workspaces</code></b> que articula <b>15 módulos cohesivos en el backend NestJS</b> y <b>10 vistas principales en el frontend React</b>:
+</p>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="26%">Dominio funcional</th>
+      <th width="34%">Módulos Backend (<code>backend/src/</code>)</th>
+      <th width="40%">Vistas y Componentes Frontend (<code>frontend/src/</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Autenticación y Cuentas</b></td>
+      <td><code>AuthModule</code>, <code>UsersModule</code>, <code>QrLoginModule</code></td>
+      <td><code>LoginView</code>, <code>QrApproveView</code>, hook <code>useAuth</code>, <code>useQrLogin</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Eventos, Calendario y Mapas</b></td>
+      <td><code>EventosModule</code>, <code>GeoModule</code></td>
+      <td><code>DashboardView</code>, <code>CalendarioView</code>, <code>EditEventoModal</code>, <code>LocationPickerModal</code>, <code>MapModal</code></td>
+    </tr>
+    <tr>
+      <td><b>Entradas y Escaneo QR</b></td>
+      <td><code>EntradasModule</code>, <code>QrModule</code></td>
+      <td><code>EntranceView</code>, <code>OrganizerScanner</code> (WebRTC + <code>jsQR</code>), <code>useEntradaQr</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Pagos y Billetera Digital</b></td>
+      <td><code>PagosModule</code>, <code>BilleteraModule</code></td>
+      <td><code>BilleteraView</code> («Mis Tickets»), <code>CheckoutModal</code>, <code>CheckoutResultView</code></td>
+    </tr>
+    <tr>
+      <td><b>Catering y Estacionamientos</b></td>
+      <td><code>CateringModule</code>, <code>EstacionamientosModule</code></td>
+      <td><code>CateringView</code>, <code>EstacionamientosView</code>, <code>EventServicesCards</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Métricas, Administración e IA</b></td>
+      <td><code>StatsModule</code>, <code>AiModule</code>, <code>TimeModule</code></td>
+      <td>Tarjetas KPI en <code>DashboardView</code>, <code>UsuariosView</code>, asistente flotante IA</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>3.6. Stack tecnológico elegido y fundamentación académica</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="18%">Capa</th>
+      <th width="32%">Tecnologías y versiones</th>
+      <th width="50%">Justificación técnica y articulación con la carrera</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Backend y API</b></td>
+      <td><b>NestJS 11</b> &middot; TypeScript 5.7 (modo estricto) &middot; Node.js 22 &middot; <code>class-validator</code> / <code>class-transformer</code></td>
+      <td>Impone arquitectura limpia en capas (Controlador &rarr; Servicio &rarr; Repositorio &rarr; Entidad), inyección de dependencias nativa, Guards declarativos y Pipes de validación, evidenciando de forma directa POO y principios SOLID (Programación III).</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Persistencia y Datos</b></td>
+      <td><b>PostgreSQL 16</b> &middot; <b>TypeORM 0.3</b> (<code>synchronize: false</code>) &middot; 24 migraciones SQL versionadas</td>
+      <td>Garantiza integridad referencial (FK, <code>UNIQUE</code>, <code>CHECK</code>), entidades ricas con comportamiento de dominio y transacciones ACID con bloqueo pesimista <code>SELECT ... FOR UPDATE</code> para evitar sobreventa de aforo y doble escaneo.</td>
+    </tr>
+    <tr>
+      <td><b>Seguridad y Sesión</b></td>
+      <td><b>Passport + JWT</b> en cookies <code>httpOnly</code> (<code>SameSite=Lax</code>) con refresh rotatorio &middot; <code>bcryptjs</code> &middot; Google OAuth 2.0</td>
+      <td>Evita almacenar tokens en <code>localStorage</code> o query strings, mitigando robo de sesión por XSS y exposición en logs. Renovación transparente ante respuestas <code>401</code> desde el interceptor HTTP del cliente.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Frontend SPA / PWA</b></td>
+      <td><b>React 19.2</b> &middot; <b>Vite 8</b> &middot; JSX &middot; CSS propio con variables de tema &middot; <code>qrcode</code>, <code>jsqr</code>, <code>leaflet</code>, GSAP, Service Worker</td>
+      <td>Interfaz ágil y responsiva con temas claro/oscuro (<code>useTheme</code>), lectura de cámara universal en navegador mediante <code>&lt;canvas&gt;</code> + <code>jsqr</code> (compatible con iOS/Android), mapas interactivos y bundle liviano sin sobrecarga de frameworks UI pesados.</td>
+    </tr>
+    <tr>
+      <td><b>Calidad y CI/CD</b></td>
+      <td><b>Jest 29 + Supertest</b> (unit + e2e sobre PG 16 real) &middot; <b>Vitest + Testing Library</b> &middot; ESLint, Prettier, <code>oxlint</code> &middot; <b>GitHub Actions</b></td>
+      <td>Cobertura automatizada de extremo a extremo (511 tests) verificada automáticamente en cada <code>push</code> y <code>pull_request</code> sobre contenedores efímeros en Linux, asegurando cero regresiones en contratos HTTP.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Infraestructura y Despliegue</b></td>
+      <td><b>Docker + Docker Compose</b> (<code>node:20-alpine</code> + <code>postgres:16-alpine</code>) &middot; Proxy Nginx del servidor</td>
+      <td>Un único contenedor de aplicación sirve <code>/api</code> y el estático <code>frontend/dist</code> (~302 MB), cumpliendo holgadamente la restricción de 1,5 GB de disco del servidor de la cátedra y eliminando fricciones CORS en producción.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 4: ANTEPROYECTO                                               -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec4"></a>
+<h1>4. ANTEPROYECTO Y DEVOLUCIONES DEL PROCESO</h1>
+
+<div class="callout-info">
+  <b>Entrega 1 — Anteproyecto oficial:</b> Presentado el <b>viernes 18/09/2026</b> al cierre del Sprint 2 (tag <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v0.1.0"><code>v0.1.0</code></a>, commit <code>4a67146</code>), acompañado de la carpeta documental completa en <code>docs/</code> (<code>anteproyecto.md</code>, <code>relevamiento.md</code>, <code>fundamentacion.md</code>, <code>requerimientos.md</code>, <code>roles-y-permisos.md</code>, <code>modelo-de-datos.md</code>, <code>diseno-api.md</code>, <code>diseno-interfaz.md</code>, <code>stack.md</code>, <code>matriz-responsabilidades.md</code> y <code>backlog.md</code>).
+</div>
+
+<h2>4.1. Síntesis del Anteproyecto aprobado y Relevamiento inicial</h2>
+<p>
+El anteproyecto partió de un relevamiento ejecutado el <b>05/09/2026</b> mediante cuatro entrevistas simuladas estructuradas (guía de 6 preguntas por perfil sobre situación actual, flujo deseado, riesgos operativos y necesidades de información), documentadas en <code>docs/relevamiento.md</code>:
+</p>
+<ul>
+  <li><b>Entrevista E1 — Lucía (Organizadora independiente):</b> reportó demoras por listas impresas, desconocimiento del ingreso real hasta finalizar el evento y fraude con entradas fotocopiadas. Solicitó creación/publicación de eventos, corte automático por aforo, panel en vivo y anulación manual (&rarr; <code>RF-09</code> a <code>RF-13</code>, <code>RF-18</code>, <code>RF-20</code>, <code>RF-21</code>).</li>
+  <li><b>Entrevista E2 — Marcos (Controlador de puerta / Staff):</b> evidenció discusiones en fila al tachar nombres a mano. Solicitó lectura QR en &le; 1 segundo, bloqueo estricto del segundo escaneo, interfaz acotada sin funciones administrativas y registro de auditoría (&rarr; <code>RF-16</code>, <code>RF-17</code>, <code>RF-19</code>, rol <code>staff</code>).</li>
+  <li><b>Entrevista E3 — Ana (Participante habitual de recitales):</b> señaló extravío de papeles o dudas sobre validez de capturas PDF. Solicitó registro ágil, acceso vía celular/QR y consulta inmediata del estado de su entrada (&rarr; <code>RF-01</code> a <code>RF-06</code>, <code>RF-14</code> a <code>RF-16</code>).</li>
+  <li><b>Entrevista E4 — Product Owner / Administrador (rol docente):</b> requirió separación en 4 roles, administración de permisos, métricas consolidadas y validación obligatoria de seguridad en el servidor (&rarr; <code>RF-07</code>, <code>RF-08</code>, <code>RF-20</code>, <code>RNF-01</code>, <code>RNF-04</code>).</li>
+</ul>
+
+<h2>4.2. Especificación de Requerimientos del Sistema (RF y RNF)</h2>
+<p>
+Se especificaron <b>21 Requerimientos Funcionales</b> agrupados en 6 módulos (superando el mínimo de 12 RF exigido por la Rúbrica 2 para proyectos individuales), trazados a cinco objetivos del sistema: <b>O1</b> (Digitalizar emisión y acceso), <b>O2</b> (Verificar en el acto y evitar fraude), <b>O3</b> (Métricas reales), <b>O4</b> (Separar responsabilidades por rol) y <b>O5</b> (Auditoría de accesos).
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="8%">ID</th>
+      <th width="20%">Módulo / Requerimiento</th>
+      <th width="14%">Actor</th>
+      <th width="44%">Reglas de negocio y criterio de aceptación observable</th>
+      <th width="14%">Prior. / Obj.</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>RF-01</b></td>
+      <td> Autenticación:<br>Registro de usuario</td>
+      <td>Participante</td>
+      <td>Email único válido y contraseña hasheada (bcrypt). Crea cuenta <code>participant</code> (<code>201</code>); email repetido responde <code>409 Conflict</code>.</td>
+      <td>Alta &middot; O4</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-02</b></td>
+      <td>Autenticación:<br>Login email/clave</td>
+      <td>Todos</td>
+      <td>Verifica credenciales en servidor; emite cookies <code>httpOnly</code>. Si falla, devuelve <code>401</code> con mensaje genérico sin revelar campo.</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-03</b></td>
+      <td>Autenticación:<br>Cerrar sesión</td>
+      <td>Todos</td>
+      <td>Revoca refresh token y limpia cookies de sesión; bloquea acceso inmediato a rutas protegidas.</td>
+      <td>Alta &middot; O4</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-04</b></td>
+      <td>Autenticación:<br>Recordar usuario</td>
+      <td>Todos</td>
+      <td>Persiste únicamente el email en cliente (jamás la contraseña); al desmarcar y salir se elimina.</td>
+      <td>Media &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-05</b></td>
+      <td>Autenticación:<br>Recuperar clave</td>
+      <td>Todos</td>
+      <td>Genera token opaco de un solo uso con expiración; respuesta uniforme exista o no el email; rechaza tokens vencidos/usados.</td>
+      <td>Media &middot; O1</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-06</b></td>
+      <td>Autenticación:<br>Login por QR</td>
+      <td>Todos</td>
+      <td>Sesión temporal en BD con TTL de 2 min (<code>pending/approved/expired</code>); aprobación atómica desde móvil inicia sesión en PC.</td>
+      <td>Media &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-07</b></td>
+      <td>Roles:<br>Permisos en servidor</td>
+      <td>Sistema / Admin</td>
+      <td>4 roles (<code>admin</code>, <code>organizer</code>, <code>staff</code>, <code>participant</code>) verificados en cada endpoint; acceso sin permiso responde <code>403</code>.</td>
+      <td>Alta &middot; O4</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-08</b></td>
+      <td>Roles:<br>Cambio de rol</td>
+      <td>Administrador</td>
+      <td>Solo <code>admin</code> modifica roles de terceros; regla de seguridad impide que un admin se quite su propio rol.</td>
+      <td>Media &middot; O4</td>
+    </tr>
+    <tr>
+      <td><b>RF-09</b></td>
+      <td>Eventos:<br>Crear evento</td>
+      <td>Organizer / Admin</td>
+      <td>Nombre, lugar, fecha futura y aforo &gt; 0 obligatorios; nace siempre en estado <code>borrador</code> (<code>201</code>).</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-10</b></td>
+      <td>Eventos:<br>Listar y consultar</td>
+      <td>Todos (según rol)</td>
+      <td>Público/participante/staff ven solo <code>publicado</code>; el organizador ve además sus propios borradores; admin ve todos.</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-11</b></td>
+      <td>Eventos:<br>Editar evento</td>
+      <td>Organizer dueño / Admin</td>
+      <td>Valida propiedad del recurso y campos obligatorios; registra <code>updated_at</code>; otro organizador recibe <code>403</code>.</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-12</b></td>
+      <td>Eventos:<br>Publicar / cancelar</td>
+      <td>Organizer dueño / Admin</td>
+      <td>Máquina de estados <code>borrador &rarr; publicado &rarr; cancelado</code>; un evento cancelado bloquea toda nueva emisión.</td>
+      <td>Media &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-13</b></td>
+      <td>Eventos:<br>Control de aforo</td>
+      <td>Organizer / Sistema</td>
+      <td>Entero &gt; 0; bloqueo transaccional impide emitir por encima del cupo disponible respondiendo <code>409 Conflict</code>.</td>
+      <td>Media &middot; O1</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-14</b></td>
+      <td>Entradas:<br>Emitir entrada QR</td>
+      <td>Participant / Organizer</td>
+      <td>Genera token único UUID v4, estado inicial <code>valida</code> y vencimiento configurable (24 h por defecto), asociado a evento y titular.</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr>
+      <td><b>RF-15</b></td>
+      <td>Entradas:<br>Mostrar QR y URL</td>
+      <td>Participante</td>
+      <td>Renderiza en cliente el código QR con la URL <code>{origin}/entrada/{token}</code> junto a su enlace legible.</td>
+      <td>Alta &middot; O1</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-16</b></td>
+      <td>Entradas:<br>Consulta por token</td>
+      <td>Público / Staff</td>
+      <td><code>GET /api/entrada/:token</code> informa estado actual (<code>valida</code>, <code>usada</code>, <code>expirada</code>) o <code>404</code> si no existe.</td>
+      <td>Alta &middot; O2</td>
+    </tr>
+    <tr>
+      <td><b>RF-17</b></td>
+      <td>Acceso:<br>Validar en puerta</td>
+      <td>Staff / Organizer / Admin</td>
+      <td>Transición atómica e <b>idempotente</b> a <code>usada</code>; un segundo escaneo informa que ya fue utilizada sin duplicar conteo.</td>
+      <td>Alta &middot; O2</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-18</b></td>
+      <td>Acceso:<br>Expirar entrada</td>
+      <td>Organizer dueño / Admin</td>
+      <td>Anulación manual a estado <code>expirada</code> (sin pisar entradas ya usadas para resguardar métricas históricas).</td>
+      <td>Media &middot; O2</td>
+    </tr>
+    <tr>
+      <td><b>RF-19</b></td>
+      <td>Acceso:<br>Historial auditable</td>
+      <td>Sistema</td>
+      <td>Cada intento de validación o expiración inserta fila en <code>accesos</code> (entrada, evento, operador, fecha/hora y resultado).</td>
+      <td>Media &middot; O5</td>
+    </tr>
+    <tr class="alt">
+      <td><b>RF-20</b></td>
+      <td>Métricas:<br>Panel en vivo</td>
+      <td>Admin / Organizer</td>
+      <td>Calcula desde PostgreSQL entradas emitidas, escaneos válidos, eventos activos y porcentaje real de asistencia.</td>
+      <td>Alta &middot; O3</td>
+    </tr>
+    <tr>
+      <td><b>RF-21</b></td>
+      <td>Métricas:<br>Listado y filtros</td>
+      <td>Admin / Organizer</td>
+      <td>Filtra entradas por evento y estado (<code>valida</code>, <code>usada</code>, <code>expirada</code>) respetando aislamiento por organizador.</td>
+      <td>Media &middot; O3</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Síntesis de Requerimientos No Funcionales medibles (RNF-01 a RNF-16)</h3>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="18%">Categoría</th>
+      <th width="16%">IDs</th>
+      <th width="66%">Métricas y valores objetivo verificables</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Seguridad</b></td>
+      <td>RNF-01 a RNF-04</td>
+      <td>Hash bcrypt (nunca texto plano); cookies <code>httpOnly</code> + HTTPS en producción; tokens de entrada UUID v4 (&ge; 122 bits de entropía); protección ante fuerza bruta; 100 % de endpoints privados validados por rol en servidor.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Rendimiento</b></td>
+      <td>RNF-05, RNF-06</td>
+      <td>Latencia p95 &le; 500 ms en operaciones CRUD; validación de un QR en puerta &le; 1 s; soporte concurrente sin condiciones de carrera mediante transacciones y bloqueos de fila.</td>
+    </tr>
+    <tr>
+      <td><b>Usabilidad y Compatibilidad</b></td>
+      <td>RNF-07 a RNF-10</td>
+      <td>Diseño mobile-first desde 360 px; validación en &le; 3 pasos; feedback visual &le; 100 ms; contraste WCAG 2.1 AA en temas claro/oscuro; compatible con Chrome, Edge, Firefox y Safari (escritorio, Android e iOS); API REST/JSON estable.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Mantenibilidad y Despliegue</b></td>
+      <td>RNF-11 a RNF-16</td>
+      <td>Arquitectura por capas con TypeScript estricto en backend; cobertura automatizada &ge; 60 % en módulos críticos (superada con 511 tests); documentación viva en <code>docs/</code>; despliegue en un comando con Docker Compose; configuración 100 % por variables de entorno y diagnóstico <code>/api/time</code> &lt; 200 ms.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.3. Modelo de datos (3FN) y diseño de API e Interfaz</h2>
+<p>
+El esquema relacional en PostgreSQL 16 está normalizado en Tercera Forma Normal (3FN), utiliza claves primarias <code>uuid</code>, marcas temporales <code>timestamptz</code> en UTC y restricciones explícitas de integridad referencial (<code>ON DELETE RESTRICT</code> para preservar historial de eventos, entradas, pagos y accesos). El modelo inicial de 6 tablas evolucionó sin rupturas hacia las <b>9 entidades principales de dominio</b> mapeadas en TypeORM:
+</p>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="20%">Tabla PostgreSQL</th>
+      <th width="24%">Entidad TypeORM</th>
+      <th width="56%">Campos clave, relaciones y reglas de integridad</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>usuarios</code></td>
+      <td><code>UsuarioEntity</code></td>
+      <td><code>id (PK)</code>, <code>email (UK)</code>, <code>password_hash</code>, <code>nombre</code>, <code>rol (enum)</code>, <code>activo</code>. Base de identidad y autorización.</td>
+    </tr>
+    <tr class="alt">
+      <td><code>eventos</code></td>
+      <td><code>EventoEntity</code></td>
+      <td><code>id (PK)</code>, <code>organizador_id (FK)</code>, <code>nombre</code>, <code>lugar</code>, <code>fecha_hora</code>, <code>aforo (CHECK &gt; 0)</code>, <code>entradas_disponibles</code>, <code>estado</code>, flags de catering y estacionamiento.</td>
+    </tr>
+    <tr>
+      <td><code>entradas</code></td>
+      <td><code>EntradaEntity</code></td>
+      <td><code>id (PK)</code>, <code>token (UUID UK)</code>, <code>evento_id (FK)</code>, <code>titular_id (FK)</code>, <code>status (valida/usada/expirada/cancelada)</code>, <code>expires_at</code>, <code>used_at</code>.</td>
+    </tr>
+    <tr class="alt">
+      <td><code>accesos</code></td>
+      <td><code>AccesoEntity</code></td>
+      <td><code>id (PK)</code>, <code>entrada_id (FK)</code>, <code>evento_id (FK)</code>, <code>operador_id (FK)</code>, <code>resultado</code>, <code>detalle</code>, <code>created_at</code>. Bitácora inmutable de puerta.</td>
+    </tr>
+    <tr>
+      <td><code>sesiones_qr</code></td>
+      <td><code>SesionQrEntity</code></td>
+      <td><code>id (PK)</code>, <code>token</code>, <code>usuario_id (FK nullable)</code>, <code>status (pending/approved/expired)</code>, <code>expires_at</code> (TTL 2 minutos).</td>
+    </tr>
+    <tr class="alt">
+      <td><code>tokens_recuperacion</code></td>
+      <td><i>Tabla SQL gestionada</i></td>
+      <td><code>id (PK)</code>, <code>usuario_id (FK)</code>, <code>token (UK)</code>, <code>usado</code>, <code>expires_at</code>. Tokens de un solo uso para reset de clave.</td>
+    </tr>
+    <tr>
+      <td><code>catering</code></td>
+      <td><code>CateringEntity</code></td>
+      <td><code>id (PK)</code>, <code>evento_id (FK CASCADE)</code>, <code>categoria</code>, <code>nombre</code>, <code>precio (CHECK &ge; 0)</code>, <code>activo</code>. Menú específico por evento.</td>
+    </tr>
+    <tr class="alt">
+      <td><code>estacionamientos</code></td>
+      <td><code>EstacionamientoEntity</code></td>
+      <td><code>id (PK)</code>, <code>evento_id (FK)</code>, <code>nombre</code>, <code>lugar</code>, <code>capacidad</code>, <code>ocupados</code>, <code>precio</code>, <code>estado</code>, <code>zonas (jsonb)</code>.</td>
+    </tr>
+    <tr>
+      <td><code>pagos</code></td>
+      <td><code>PagoEntity</code></td>
+      <td><code>id (PK)</code>, <code>concepto</code>, <code>referencia_id</code>, <code>evento_id (FK)</code>, <code>usuario_id (FK)</code>, <code>entrada_id (FK)</code>, <code>monto</code>, <code>estado</code>, IDs de preferencia/pago/reembolso de Mercado Pago y <code>usado_at</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+<b>Contrato API REST e Interfaz:</b> Todos los endpoints se exponen bajo el prefijo <code>/api</code> con formato JSON, validación automática de DTOs y códigos HTTP semánticos (<code>200</code>, <code>201</code>, <code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>409</code>, <code>429</code>). El diseño de interfaz (<code>docs/diseno-interfaz.md</code>) estableció wireframes de baja/media fidelidad y mapas de navegación específicos para cada uno de los cuatro roles y para visitantes no autenticados.
+</p>
+
+<h2>4.4. Matriz de Responsabilidades RACI (Modalidad Individual)</h2>
+<p>
+Si bien la matriz grupal aplica reglamentariamente a equipos, en <code>docs/matriz-responsabilidades.md</code> se formalizó una matriz RACI adaptada a la modalidad individual para explicitar el compromiso de entrega por disciplina frente al rol evaluador y orientador del docente:
+</p>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="46%">Entregable / Disciplina del ciclo de vida</th>
+      <th width="27%">Estudiante (H. Gastón Riquel Azula)</th>
+      <th width="27%">Docente (Prof. S. Fabián Hibrich)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Relevamiento, Fundamentación, RF/RNF y Roles (Sprint 1)</td>
+      <td><b>R / A</b> (Ejecuta y responde)</td>
+      <td><b>C / I</b> (Valida alcance como PO)</td>
+    </tr>
+    <tr class="alt">
+      <td>DER 3FN, Diccionario, Diseño de API, Wireframes y Backlog (Sprint 2)</td>
+      <td><b>R / A</b> (Autoría integral)</td>
+      <td><b>C / I</b> (Aprueba Entrega 1)</td>
+    </tr>
+    <tr>
+      <td>Backend NestJS, Persistencia PostgreSQL/TypeORM y Auth JWT (Sprint 3–4)</td>
+      <td><b>R / A</b> (Implementa y documenta)</td>
+      <td><b>I</b> (Revisa en Sprint Reviews)</td>
+    </tr>
+    <tr class="alt">
+      <td>Frontend React, Validación QR, Pagos, Catering y Estacionamientos (Sprint 4–6)</td>
+      <td><b>R / A</b> (Implementa e integra)</td>
+      <td><b>C / I</b> (Evalúa Entrega 2 en vivo)</td>
+    </tr>
+    <tr>
+      <td>Suite de 511 pruebas automatizadas, GitHub Actions CI y Gestión de Issues (Sprint 6)</td>
+      <td><b>R / A</b> (Diseña, automatiza y corrige)</td>
+      <td><b>I</b> (Audita en repositorio y CI)</td>
+    </tr>
+    <tr class="alt">
+      <td>Contenerización Docker y despliegue en servidor Linux de la cátedra (Sprint 6)</td>
+      <td><b>R</b> (Empaqueta, despliega y verifica)</td>
+      <td><b>A / C</b> (Provee servidor, puerto 8087 y cupo)</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4.5. Observaciones del docente y devoluciones formativas incorporadas</h2>
+<p>
+Durante la aprobación del Anteproyecto (22/09 al 25/09/2026), las Sprint Reviews quincenales y la articulación transversal con las cátedras de tercer año (<b>Programación III</b>, <b>Testing de Software</b> y <b>Fundamentos de Ingeniería de Software II</b>), se recibieron devoluciones técnicas de alto valor que fueron íntegramente resueltas y trazadas en el repositorio:
+</p>
+<ol>
+  <li><b>Validación del Anteproyecto (Cierre del Parcial 2):</b> Se aprobó la propuesta de dominio, la delimitación del MVP sin pasarela de cobro obligatoria en la primera etapa (lo que permitió asegurar la base arquitectónica en S3–S5 antes de incorporar Mercado Pago en S6) y la separación en cuatro roles con control en servidor.</li>
+  <li><b>Articulación con Programación III (POO, ORM y Seguridad de URLs):</b>
+    <ul>
+      <li><i>Observación:</i> Reemplazar el acceso inicial por SQL manual sobre <code>pg.Pool</code> por un modelo de dominio orientado a objetos con ORM, revisar claves foráneas en <code>pagos.referencia_id</code> y evitar exponer el token del QR-login en la query string.</li>
+      <li><i>Resolución aplicada (<code>ADR-002</code>, <code>ADR-013</code> y <code>ADR-014</code>):</i> Se migraron la totalidad de los módulos de negocio a <b>TypeORM</b> con 11 entidades ricas y métodos de dominio (manteniendo <code>synchronize: false</code> y migraciones SQL reejecutables con tabla <code>schema_migrations</code>); se documentó y validó en capa de servicio el carácter polimórfico intencional de <code>pagos.referencia_id</code>; y se movió el secreto del QR-login al fragmento <code>#token=...</code> y al header <code>X-QR-Login-Token</code> para que jamás viaje en logs ni cabeceras <code>Referer</code>.</li>
+    </ul>
+  </li>
+  <li><b>Articulación con Testing de Software (Pruebas reales y Gestión de Defectos):</b>
+    <ul>
+      <li><i>Observación:</i> Superar el doble en memoria (<code>FakePool</code>) para validar consultas reales, automatizar el pipeline de CI y formalizar el ciclo de vida de los defectos encontrados.</li>
+      <li><i>Resolución aplicada (<code>ADR-005</code>, <code>ADR-006</code> y <code>ADR-012</code>):</i> Se retiró <code>FakePool</code> y las 237 pruebas e2e pasaron a ejecutarse contra una instancia real de <b>PostgreSQL 16</b> aislada (<code>E2E_DATABASE_URL</code> terminada en <code>_test</code>); se configuró <code>.github/workflows/ci.yml</code> en GitHub Actions; y se registraron, corrigieron y cerraron formalmente los defectos en GitHub Issues (<code>#71</code> a <code>#77</code>).</li>
+    </ul>
+  </li>
+  <li><b>Articulación con Fundamentos de Ingeniería de Software II (Trazabilidad Ágil):</b>
+    <ul>
+      <li><i>Observación:</i> Sincronizar el backlog respecto del avance real del código de S4–S6 e incorporar artefactos formales de cierre ágil.</li>
+      <li><i>Resolución aplicada:</i> Se actualizaron las 33 historias en <code>docs/backlog.md</code>, se ampliaron los registros de arquitectura a <b>14 ADRs</b> y se elaboraron <code>docs/definicion-de-terminado.md</code>, <code>docs/retrospectiva.md</code>, <code>docs/analisis-causa-raiz.md</code> (técnica de los 5 Porqués) y <code>docs/gestion-configuracion.md</code>.</li>
+    </ul>
+  </li>
+</ol>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 5: PLANIFICACIÓN ÁGIL                                         -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec5"></a>
+<h1>5. PLANIFICACIÓN ÁGIL</h1>
+
+<h2>5.1. Encuadre metodológico Scrum, Tablero Kanban y Definición de Terminado (DoD)</h2>
+<p>
+El proyecto se planificó y ejecutó mediante <b>Scrum adaptado a modalidad individual</b>, estructurado en <b>6 sprints de dos semanas</b> (del 24 de agosto al 16 de noviembre de 2026), con reuniones breves de <b>Scrum Daily</b> de lunes a viernes por Google Meet (sala fija <code>https://meet.google.com/xrg-jtec-hau</code>), canal oficial de comunicación en <b>GitHub Discussions</b> (categorías <i>Anuncios</i>, <i>Preguntas</i>, <i>Dudas de consigna</i>, <i>Problemas técnicos</i> y <i>Horario de trabajo</i>), y cierre quincenal mediante <b>Sprint Review</b> y <b>Retrospectiva</b>.
+</p>
+<ul>
+  <li><b>Flujo en Tablero Kanban (GitHub Projects):</b> <code>Backlog &rarr; Sprint actual &rarr; En curso &rarr; En revisión &rarr; Hecho</code>.</li>
+  <li><b>Épicas del producto:</b> <b>E1</b> Autenticación &middot; <b>E2</b> Autorización &middot; <b>E3</b> Eventos &middot; <b>E4</b> Entradas, Billetera y QR &middot; <b>E5</b> Control de acceso &middot; <b>E6</b> Métricas y servicios (Catering/Estacionamientos) &middot; <b>E7</b> Calidad, UX, Docker, CI y entrega.</li>
+  <li><b>Definición de Terminado (<code>docs/definicion-de-terminado.md</code>):</b>
+    <ol>
+      <li><i>Nivel Historia / PR:</i> trazada a un GitHub Issue con etiqueta de épica y milestone; arquitectura en capas respetada; autorización verificada en servidor; pruebas unitarias/e2e aprobadas; pipeline CI en verde y documentación sincronizada.</li>
+      <li><i>Nivel Sprint:</i> historias comprometidas en columna <i>Hecho</i>; defectos registrados y cerrados como Issues; tablero actualizado; retrospectiva y RCA (si aplica) documentados.</li>
+      <li><i>Nivel Entrega / Release:</i> despliegue reproducible en un comando (<code>docker compose up -d --build</code>), auto-migraciones y seeds operativos, smoke test aprobado en los 4 roles y cero secretos en Git.</li>
+    </ol>
+  </li>
+</ul>
+
+<h2>5.2. Tabla general de los 6 Sprints y etapas de consolidación</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="12%">Sprint / Etapa</th>
+      <th width="14%">Período (2026)</th>
+      <th width="22%">Foco principal</th>
+      <th width="34%">Actividades y entregables clave</th>
+      <th width="18%">Instancia / Release</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Sprint 1</b></td>
+      <td>24/08 — 07/09<br>(2 semanas)</td>
+      <td>Anteproyecto (I): Problema, relevamiento y RF/RNF</td>
+      <td>Elección y fundamentación de <i>Time QR</i>; entrevistas simuladas E1–E4; redacción de 21 RF y 16 RNF; definición de 4 roles; creación del repositorio en GitHub con Discussions activo y prototipo visual inicial.</td>
+      <td>Sprint Review + Retrospectiva</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Sprint 2</b></td>
+      <td>07/09 — 21/09<br>(2 semanas)</td>
+      <td>Anteproyecto (II): Datos, API, UI y Backlog</td>
+      <td>DER 3FN y diccionario de datos; contrato REST <code>/api</code>; wireframes y mapas de navegación por rol; Product Backlog Fibonacci; matriz RACI; carpeta <code>docs/</code> inicial y documento de Anteproyecto.</td>
+      <td><b>ENTREGA 1 (18/09)</b><br>Parcial 2 &middot; Release <code>v0.1.0</code></td>
+    </tr>
+    <tr>
+      <td><b>Sprint 3</b></td>
+      <td>21/09 — 05/10<br>(2 semanas)</td>
+      <td>Backend (I): Cimientos, BD PostgreSQL y Auth</td>
+      <td>Inicialización de backend modular en NestJS; conexión PostgreSQL 16, migraciones SQL y semilla por rol (<code>002_seed.sql</code>); registro, login JWT en cookies <code>httpOnly</code>, logout, <code>JwtAuthGuard</code>, <code>RolesGuard</code> y <code>/api/time</code>.</td>
+      <td>Devolución Entrega 1<br>Sprint Review + Retrospectiva</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Sprint 4</b></td>
+      <td>05/10 — 19/10<br>(2 semanas)</td>
+      <td>Backend (II) + Eventos, Entradas QR, Calendario y Temas</td>
+      <td>CRUD completo de eventos y subida de portadas; emisión de entradas con UUID v4 y consulta pública por token; QR-login persistente; sistema de temas claro/oscuro (<code>useTheme</code>); calendario mensual y primeras suites Jest.</td>
+      <td>Sprint Review + Retrospectiva (&ge; 70 % API operativa)</td>
+    </tr>
+    <tr>
+      <td><b>Sprint 5</b></td>
+      <td>19/10 — 02/11<br>(2 semanas)</td>
+      <td>Integración Full-Stack: Puerta, Panel, Catering, Parking y Mapas</td>
+      <td>Validación idempotente en puerta y lector QR unificado; control transaccional de aforo; historial <code>accesos</code>; panel con KPIs reales; administración de roles; módulos de Catering, Estacionamientos y mapas Leaflet.</td>
+      <td><b>ENTREGA 2 (27–30/10)</b><br>Parcial 3 &middot; Release <code>v0.2.0</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Sprint 6</b></td>
+      <td>02/11 — 16/11<br>(2 semanas)</td>
+      <td>Pagos, Billetera, Testing, CI, Docker y Entrega Final</td>
+      <td>Integración Mercado Pago + webhooks HMAC; billetera «Mis Tickets»; Google OAuth 2.0 y reset de clave; <code>Dockerfile</code> y <code>docker-compose.yml</code>; despliegue en servidor docente (puerto 8087) y cierre de Entrega 3.</td>
+      <td><b>ENTREGA 3 (11–16/11)</b><br>Parcial 4 &middot; Release <code>v1.0.0</code></td>
+    </tr>
+    <tr>
+      <td><b>Calidad y CI</b><br><i>(Post-S6)</i></td>
+      <td>18/11 — 19/11</td>
+      <td>Refactor TypeORM, E2E en PostgreSQL real y CI</td>
+      <td>Migración integral a TypeORM (11 entidades); suite de 511 pruebas automatizadas contra PG 16 real; pipeline GitHub Actions CI en verde; cierre de Issues <code>#71</code>–<code>#77</code>, 14 ADRs, DoD, Retrospectiva y RCA.</td>
+      <td>Consolidación QA<br>Release <code>v1.1.0</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Cierre Final</b></td>
+      <td>10/12 — 17/12</td>
+      <td>Documentación de defensa y Carpeta de Campo</td>
+      <td>README integral, historia cronológica del repositorio, guías comentadas por carpeta, material de defensa en <code>presentacion/</code> y compilación final de la presente Carpeta de Campo para Mesa Examinadora.</td>
+      <td>Mesa Examinadora Final<br>Release <code>v1.2.0</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.3. Tabla individual de tareas e Historias de Usuario por Sprint (Product Backlog)</h2>
+<p>
+La totalidad de las <b>33 historias de usuario</b> (<b>126 puntos Fibonacci</b>: 65 puntos <i>Must</i> del MVP inicial + 25 puntos <i>Should</i> + 36 puntos de alcance extendido) fueron desarrolladas, probadas e integradas de forma individual:
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="8%">ID</th>
+      <th width="44%">Historia de usuario / Tarea propia comprometida</th>
+      <th width="8%">Épica</th>
+      <th width="7%">Pts</th>
+      <th width="9%">Prior.</th>
+      <th width="8%">Sprint</th>
+      <th width="8%">Traza</th>
+      <th width="8%">Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>US-01</b></td>
+      <td>Registrarse con email y contraseña obteniendo cuenta <code>participant</code></td>
+      <td>E1</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>RF-01</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-02</b></td>
+      <td>Iniciar sesión con email y contraseña recibiendo sesión por rol</td>
+      <td>E1</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>RF-02</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-03</b></td>
+      <td>Cerrar sesión revocando refresh token y limpiando cookies</td>
+      <td>E1</td>
+      <td>2</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>RF-03</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-04</b></td>
+      <td>Marcar opción «Recordarme» para precargar email sin guardar clave</td>
+      <td>E1</td>
+      <td>1</td>
+      <td>Should</td>
+      <td>S3</td>
+      <td>RF-04</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-05</b></td>
+      <td>Recuperar contraseña mediante token temporal de un solo uso</td>
+      <td>E1</td>
+      <td>5</td>
+      <td>Should</td>
+      <td>S6</td>
+      <td>RF-05</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-06</b></td>
+      <td>Aprobar inicio de sesión desde celular escaneando QR en escritorio</td>
+      <td>E1</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-06</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-07</b></td>
+      <td>Validar rol y sesión en cada endpoint (<code>JwtAuthGuard</code> + <code>RolesGuard</code>)</td>
+      <td>E2</td>
+      <td>8</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>RF-07</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-08</b></td>
+      <td>Cambiar el rol de usuarios desde panel exclusivo de administrador</td>
+      <td>E2</td>
+      <td>3</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-08</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-09</b></td>
+      <td>Crear evento con nombre, fecha futura, lugar, aforo y portada</td>
+      <td>E3</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-09</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-10</b></td>
+      <td>Listar catálogo de eventos publicados y consultar vista de detalle</td>
+      <td>E3</td>
+      <td>3</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-10</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-11</b></td>
+      <td>Editar eventos propios validando autoría del organizador o admin</td>
+      <td>E3</td>
+      <td>3</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-11</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-12</b></td>
+      <td>Publicar o cancelar eventos controlando transiciones válidas de estado</td>
+      <td>E3</td>
+      <td>3</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-12</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-13</b></td>
+      <td>Bloquear emisiones extra al agotarse el aforo (<code>SELECT FOR UPDATE</code>)</td>
+      <td>E3</td>
+      <td>3</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-13</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-14</b></td>
+      <td>Emitir entrada digital con token UUID v4 único y vencimiento</td>
+      <td>E4</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-14</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-15</b></td>
+      <td>Renderizar código QR en canvas y URL pública de la entrada</td>
+      <td>E4</td>
+      <td>3</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-15</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-16</b></td>
+      <td>Consultar públicamente el estado de una entrada por token UUID</td>
+      <td>E4</td>
+      <td>2</td>
+      <td>Must</td>
+      <td>S4</td>
+      <td>RF-16</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-17</b></td>
+      <td>Marcar entrada válida como usada en puerta de forma idempotente</td>
+      <td>E5</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S5</td>
+      <td>RF-17</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-18</b></td>
+      <td>Expirar/anular manualmente una entrada desde gestión del evento</td>
+      <td>E5</td>
+      <td>2</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-18</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-19</b></td>
+      <td>Registrar y consultar historial auditable de validaciones (<code>accesos</code>)</td>
+      <td>E5</td>
+      <td>5</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-19</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-20</b></td>
+      <td>Visualizar dashboard con emitidas, escaneos y % de asistencia reales</td>
+      <td>E6</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S5</td>
+      <td>RF-20</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-21</b></td>
+      <td>Filtrar listado de entradas por evento y estado</td>
+      <td>E6</td>
+      <td>3</td>
+      <td>Should</td>
+      <td>S5</td>
+      <td>RF-21</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-22</b></td>
+      <td>Persistir modelo relacional en PostgreSQL 16 con migraciones SQL</td>
+      <td>E7</td>
+      <td>8</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>Modelo</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-23</b></td>
+      <td>Implementar suite automatizada Jest (unit/e2e) + Vitest (frontend)</td>
+      <td>E7</td>
+      <td>8</td>
+      <td>Must</td>
+      <td>S4–S6</td>
+      <td>RNF-12</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-24</b></td>
+      <td>Empaquetar y desplegar con Docker Compose en servidor docente</td>
+      <td>E7</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S6</td>
+      <td>RNF-14</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-25</b></td>
+      <td>Exponer endpoint público de salud y diagnóstico <code>GET /api/time</code></td>
+      <td>E7</td>
+      <td>1</td>
+      <td>Must</td>
+      <td>S3</td>
+      <td>RNF-16</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-26</b></td>
+      <td>Alternar entre tema claro y oscuro con persistencia en navegador</td>
+      <td>E7</td>
+      <td>2</td>
+      <td>Should</td>
+      <td>S4</td>
+      <td>RNF-07/08</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-27</b></td>
+      <td>Explorar eventos en calendario mensual y ver ubicación en mapa Leaflet</td>
+      <td>E3</td>
+      <td>5</td>
+      <td>Could</td>
+      <td>S4–S5</td>
+      <td>Geo/Cal</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-28</b></td>
+      <td>Abonar entradas/servicios con Mercado Pago (HMAC) y billetera unificada</td>
+      <td>E4</td>
+      <td>8</td>
+      <td>Could</td>
+      <td>S6</td>
+      <td>Pagos</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-29</b></td>
+      <td>Gestionar y contratar ítems de catering asociados a cada evento</td>
+      <td>E6</td>
+      <td>5</td>
+      <td>Could</td>
+      <td>S5–S6</td>
+      <td>Catering</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-30</b></td>
+      <td>Gestionar estacionamientos con cupos e ingreso/egreso vehicular por QR</td>
+      <td>E6</td>
+      <td>5</td>
+      <td>Could</td>
+      <td>S5–S6</td>
+      <td>Parking</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-31</b></td>
+      <td>Escanear entradas, catering o estacionamiento desde lector QR unificado</td>
+      <td>E5</td>
+      <td>3</td>
+      <td>Should</td>
+      <td>S5–S6</td>
+      <td>QrModule</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>US-32</b></td>
+      <td>Iniciar sesión federada con Google OAuth 2.0</td>
+      <td>E1</td>
+      <td>3</td>
+      <td>Could</td>
+      <td>S6</td>
+      <td>OAuth</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+    <tr>
+      <td><b>US-33</b></td>
+      <td>Configurar pipeline CI en GitHub Actions y trazabilidad de Issues <code>#71</code>–<code>#77</code></td>
+      <td>E7</td>
+      <td>5</td>
+      <td>Must</td>
+      <td>S6</td>
+      <td>CI/QA</td>
+      <td><span class="badge-done">Hecho</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>5.4. Gestión y seguimiento de riesgos durante los 6 sprints</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="24%">Riesgo identificado</th>
+      <th width="20%">Impacto potencial</th>
+      <th width="34%">Mitigación aplicada</th>
+      <th width="22%">Resultado al cierre</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Demora en persistencia y autenticación durante Sprint 3</td>
+      <td>Bloqueo de módulos de eventos y entradas en S4</td>
+      <td>Migración SQL mínima y semilla con 4 usuarios por rol (<code>002_seed.sql</code>) desde el primer tramo del Sprint 3.</td>
+      <td>Mitigado — Sprint 3 cerrado en fecha.</td>
+    </tr>
+    <tr class="alt">
+      <td>Saturación de interfaz por expansión de módulos (9+ vistas)</td>
+      <td>Retraso en Entrega 2 (presentación preliminar)</td>
+      <td>Construcción vertical: un módulo completo por vez (BD + API + vista + tests) priorizando escáner y panel antes de extras.</td>
+      <td>Mitigado — 10 vistas operativas demostradas en vivo.</td>
+    </tr>
+    <tr>
+      <td>Cupo estricto de 1,5 GB de disco en servidor docente</td>
+      <td>Fallo de build Docker por agotamiento de espacio</td>
+      <td>Compilación de <code>dist/</code> fuera del contenedor, imagen <code>node:20-alpine</code> con <code>--omit=dev</code> (~302 MB) y rotación de logs a 20 MB.</td>
+      <td>Mitigado — Despliegue estable en puerto 8087.</td>
+    </tr>
+    <tr class="alt">
+      <td>Desfasaje entre avance rápido del código y docs de gestión (S4–S5)</td>
+      <td>Deuda documental de backlog y tracking de defectos</td>
+      <td>Aplicación de RCA (5 Porqués), institucionalización de DoD, plantillas de GitHub, CI automático y actualización integral en S6.</td>
+      <td>Detectado y subsanado al 100 % en Sprint 6.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 6: BITÁCORA DE CAMPO                                          -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec6"></a>
+<h1>6. BITÁCORA DE CAMPO</h1>
+
+<p>
+A continuación se presenta el registro sistemático de las sesiones de desarrollo, relevamiento, diseño, testing y despliegue a lo largo de los 6 sprints y las jornadas de cierre de calidad. Cada entrada consigna la fecha, la franja horaria acordada en el Scrum Daily y las horas efectivas dedicadas, la actividad ejecutada, las dificultades o decisiones arquitectónicas adoptadas, los aprendizajes construidos y las evidencias verificables en el repositorio.
+</p>
+
+<table class="data-table" style="font-size:8.6pt;">
+  <thead>
+    <tr>
+      <th width="9%">Fecha</th>
+      <th width="11%">Daily / Horas</th>
+      <th width="23%">Actividad realizada</th>
+      <th width="22%">Dificultades / Decisiones de diseño</th>
+      <th width="17%">Aprendizajes</th>
+      <th width="18%">Evidencias (commits / docs)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- SPRINT 1 -->
+    <tr>
+      <td><b>25/08/2026</b><br><i>Sprint 1</i></td>
+      <td>Daily Meet<br><b>2,0 hs</b><br>(20:00–22:00)</td>
+      <td>Análisis del dispositivo de PP III (Parte B) e identificación de la problemática de acreditación manual en eventos locales.</td>
+      <td><b>Decisión:</b> acotar el problema inicial a eventos pequeños y medianos para garantizar un MVP sólido en 4 sprints de código.</td>
+      <td>Delimitar qué queda fuera del alcance temprano evita proyectos inabarcables.</td>
+      <td>Borrador inicial de problema y actores</td>
+    </tr>
+    <tr class="alt">
+      <td><b>28/08/2026</b><br><i>Sprint 1</i></td>
+      <td>Daily Meet<br><b>2,0 hs</b><br>(20:00–22:00)</td>
+      <td>Definición de usuarios destinatarios, propuesta de valor de <i>Time QR</i> y validación preliminar de la idea con el docente (PO).</td>
+      <td><b>Decisión:</b> separar el personal operativo de puerta (<code>staff</code>) del productor (<code>organizer</code>) y del dueño del sistema (<code>admin</code>).</td>
+      <td>El principio de menor privilegio nace en el análisis del negocio, no recién al programar.</td>
+      <td>Validación en Sprint 1 &middot; <code>fundamentacion.md</code></td>
+    </tr>
+    <tr>
+      <td><b>02/09/2026</b><br><i>Sprint 1</i></td>
+      <td>Daily Meet<br><b>2,0 hs</b><br>(19:30–21:30)</td>
+      <td>Diseño del instrumento de relevamiento (guía de 6 preguntas por perfil: situación actual, flujo esperado, riesgos y métricas).</td>
+      <td>Dificultad para cubrir fraude y concurrencia en preguntas abiertas; se sumaron escenarios concretos de puerta.</td>
+      <td>Buenas preguntas de relevamiento se traducen directo en criterios de aceptación.</td>
+      <td>Instrumento en <code>docs/relevamiento.md</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>05/09/2026</b><br><i>Sprint 1</i></td>
+      <td>Relevamiento<br><b>3,0 hs</b><br>(17:00–20:00)</td>
+      <td>Ejecución de entrevistas simuladas E1 (Lucía), E2 (Marcos), E3 (Ana) y E4 (Product Owner); redacción de minutas y matriz de hallazgos.</td>
+      <td><b>Decisión:</b> postergar pasarela de pagos fuera del MVP obligatorio para asegurar primero emisión y validación idempotente.</td>
+      <td>Trazar cada pedido del usuario a un código RF evita funcionalidades huérfanas.</td>
+      <td>Minutas E1–E4 en <code>docs/relevamiento.md</code></td>
+    </tr>
+    <!-- SEMANA 1 OBLIGATORIA (07/09 - 13/09) -->
+    <tr>
+      <td><b>08/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>3,0 hs</b><br>(19:00–22:00)</td>
+      <td>Creación del repositorio oficial en GitHub, activación de <i>Discussions</i>, incorporación del docente y armado del primer prototipo visual con login y dashboard.</td>
+      <td><b>Decisión (ADR-001):</b> estructurar monorepo con <code>frontend/</code> y <code>backend/</code> y estética oscura estilo <i>glassmorphism</i> con acento verde neón.</td>
+      <td>Ver la identidad visual en pantalla desde el inicio ordena el diseño de las vistas.</td>
+      <td>Commit inicial <code>b833323</code> + capturas en <code>Diseños/</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>09/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(20:00–22:30)</td>
+      <td>Prototipado de inicio de sesión por QR, integración de animaciones visuales y creación de rama temática <code>diseño</code>.</td>
+      <td>Ajuste de contraste y legibilidad sobre tarjetas translúcidas; prueba de flujo de sesión cruzada PC-celular.</td>
+      <td>Trabajar rediseños grandes en una rama con Pull Request protege la estabilidad de <code>main</code>.</td>
+      <td>Rama <code>diseño</code> &middot; 23 commits iniciales</td>
+    </tr>
+    <tr>
+      <td><b>10/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(20:00–22:30)</td>
+      <td>Revisión de estética login/dashboard, zoom interactivo en tarjetas, fusión del PR <code>#48</code> y consolidación de RF-01 a RF-21 y RNF-01 a RNF-16.</td>
+      <td><b>Decisión:</b> exigir que cada RNF tenga métrica numérica verificable (ej. validación QR &le; 1 s, p95 &le; 500 ms, UUID &ge; 122 bits).</td>
+      <td>Un requerimiento no funcional sin unidad de medida no puede probarse objetivamente.</td>
+      <td>Merge <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/pull/48">PR #48</a> &middot; <code>requerimientos.md</code></td>
+    </tr>
+    <!-- SEMANA 2 OBLIGATORIA (14/09 - 20/09) -->
+    <tr class="alt">
+      <td><b>14/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Modelado de datos normalizado en 3FN (diagrama entidad-relación en Mermaid y diccionario de datos completo por entidad).</td>
+      <td><b>Decisión:</b> modelar <code>rol</code> como <code>enum</code> en <code>usuarios</code> y separar la tabla <code>accesos</code> de <code>entradas</code> para auditar también intentos rechazados.</td>
+      <td>Normalizar antes de escribir migraciones SQL ahorra refactorizaciones costosas.</td>
+      <td><code>docs/modelo-de-datos.md</code> &middot; <code>roles-y-permisos.md</code></td>
+    </tr>
+    <tr>
+      <td><b>16/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Diseño completo del contrato de API REST (<code>/api/*</code>), wireframes ASCII de las 9 vistas y mapas de navegación por cada rol.</td>
+      <td><b>Decisión (ADR-004):</b> el QR solo codifica <code>{origin}/entrada/{uuid}</code> en vez de un JWT largo, facilitando lectura rápida y revocación inmediata.</td>
+      <td>Acordar rutas, métodos y códigos HTTP antes del backend evita acoplamientos con la UI.</td>
+      <td><code>docs/diseno-api.md</code> &middot; <code>diseno-interfaz.md</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>18/09/2026</b><br><i>Sprint 2</i></td>
+      <td>Daily Meet<br><b>3,0 hs</b><br>(18:30–21:30)</td>
+      <td>Armado del Product Backlog con puntos Fibonacci, planificación de Sprints 3 a 6, matriz RACI, documento de Anteproyecto y publicación de <b>Entrega 1</b>.</td>
+      <td>Verificación cruzada de coherencia entre los 11 archivos de <code>docs/</code> y la rúbrica del Parcial 2.</td>
+      <td>Una documentación inicial completa convierte los sprints de código en ejecución guiada.</td>
+      <td>Commit <code>4a67146</code> &middot; Release <code>v0.1.0</code> &middot; <code>anteproyecto.md</code></td>
+    </tr>
+    <!-- SEMANA 3 OBLIGATORIA (21/09 - 27/09) -->
+    <tr>
+      <td><b>23/09/2026</b><br><i>Sprint 3</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Migración del esqueleto inicial hacia arquitectura profesional en <b>NestJS 11 + TypeScript</b>; respaldo del prototipo previo y configuración de workspaces.</td>
+      <td>Dificultad con resolución de módulos en TypeScript (<code>moduleResolution: node16</code> y <code>rootDir</code>); corregido en <code>tsconfig.json</code>.</td>
+      <td>NestJS obliga desde el día uno a separar controladores, servicios y acceso a datos.</td>
+      <td>Commit <code>3b1e7bf</code> (<i>empezando el back</i>)</td>
+    </tr>
+    <tr class="alt">
+      <td><b>25/09/2026</b><br><i>Sprint 3</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Creación de esquema SQL inicial (<code>001_schema.sql</code>), semilla con 4 usuarios por rol (<code>002_seed.sql</code>) y script ejecutor <code>migrate.mjs</code> sobre PostgreSQL 16.</td>
+      <td><b>Decisión:</b> reemplazar por completo los arreglos en memoria (<code>_store.ts</code>) por tablas reales con restricciones <code>UNIQUE</code> y <code>CHECK</code>.</td>
+      <td>Tener usuarios semilla por rol acelera enormemente las pruebas manuales y automatizadas.</td>
+      <td><code>backend/db/migrations/</code> &middot; recepción devolución Entrega 1</td>
+    </tr>
+    <tr>
+      <td><b>27/09/2026</b><br><i>Sprint 3</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(18:00–20:30)</td>
+      <td>Implementación de <code>AuthModule</code> (hash <code>bcryptjs</code>, JWT en cookies <code>httpOnly</code>), <code>JwtAuthGuard</code>, <code>RolesGuard</code> y conexión del login React con la API real.</td>
+      <td>Dificultad con CORS y envío de cookies entre puertos 5173 y 3000; resuelto con proxy Vite <code>/api</code> y <code>credentials: 'include'</code> (ADR-003).</td>
+      <td>Guardar el JWT en cookies <code>httpOnly</code> protege contra XSS mucho mejor que <code>localStorage</code>.</td>
+      <td><code>backend/src/auth/</code> &middot; <code>roles.guard.ts</code></td>
+    </tr>
+    <!-- SEMANA 4 OBLIGATORIA (28/09 - 04/10) -->
+    <tr class="alt">
+      <td><b>30/09/2026</b><br><i>Sprint 3</i></td>
+      <td>Daily Meet<br><b>4,0 hs</b><br>(18:30–22:30)</td>
+      <td>Primeros endpoints de eventos/entradas, diagnóstico <code>GET /api/time</code> y escritura de la primera base de pruebas automatizadas en Jest (unitarias + integración).</td>
+      <td>Al probar contratos HTTP aparecieron diferencias entre <code>201</code> por defecto de NestJS y <code>200</code> esperado en acciones; ajustado con <code>@HttpCode(200)</code>.</td>
+      <td>Escribir tests temprano descubre desvíos del contrato de API antes de integrar el frontend.</td>
+      <td><code>docs/sprint-3.md</code> &middot; base histórica de 229 tests</td>
+    </tr>
+    <tr>
+      <td><b>02/10/2026</b><br><i>Sprint 4</i></td>
+      <td>Daily Meet<br><b>3,5 hs</b><br>(19:00–22:30)</td>
+      <td>Cierre formal de Sprint 3 e inicio de Sprint 4: CRUD completo de <code>EventosModule</code>, visibilidad por rol y diseño del catálogo con scroll suave.</td>
+      <td><b>Decisión:</b> que un organizador vea en <code>GET /api/eventos</code> los publicados más sus propios borradores, ocultando borradores ajenos.</td>
+      <td>Las reglas de visibilidad deben filtrarse en la consulta del servidor, nunca en React.</td>
+      <td><code>backend/src/eventos/</code> &middot; Sprint Review S3</td>
+    </tr>
+    <!-- SEMANA 5 OBLIGATORIA (05/10 - 11/10) -->
+    <tr class="alt">
+      <td><b>06/10/2026</b><br><i>Sprint 4</i></td>
+      <td>Daily Meet<br><b>3,5 hs</b><br>(19:00–22:30)</td>
+      <td>Implementación de emisión de entradas con UUID v4, vista pública <code>/entrada/:token</code>, renderizado QR en cliente y <code>QrLoginModule</code> persistido en BD.</td>
+      <td>Acoplar la sesión temporal de QR-login a un usuario real en PostgreSQL con TTL de 2 minutos y aprobación de un solo uso.</td>
+      <td>Persistir sesiones QR en base de datos garantiza consistencia ante reinicios del proceso.</td>
+      <td><code>entradas/</code> &middot; <code>qr-login/</code> &middot; <code>EntranceView.jsx</code></td>
+    </tr>
+    <tr>
+      <td><b>09/10/2026</b><br><i>Sprint 4</i></td>
+      <td>Daily Meet<br><b>3,5 hs</b><br>(19:00–22:30)</td>
+      <td>Incorporación del sistema de temas claro/oscuro (<code>useTheme</code> con variables CSS y persistencia local) e inicio del módulo de <code>Catering</code> por evento.</td>
+      <td><b>Decisión (ADR-008):</b> usar variables CSS propias sobre <code>data-theme</code> en <code>&lt;html&gt;</code> en vez de librerías pesadas de componentes.</td>
+      <td>Las custom properties de CSS permiten cambiar toda la paleta instantáneamente sin recargar.</td>
+      <td><code>frontend/src/hooks/useTheme.js</code> &middot; <code>catering/</code></td>
+    </tr>
+    <!-- SEMANA 6 OBLIGATORIA (12/10 - 18/10) -->
+    <tr class="alt">
+      <td><b>14/10/2026</b><br><i>Sprint 4</i></td>
+      <td>Daily Meet<br><b>3,5 hs</b><br>(19:00–22:30)</td>
+      <td>Construcción integral del módulo de <b>Estacionamientos</b>: tablas SQL, backend NestJS, control de capacidad/ocupación, vista frontend y tests.</td>
+      <td><b>Decisión (ADR-011):</b> encapsular cada servicio anexo en su propio módulo NestJS independiente para no sobrecargar <code>EventosModule</code>.</td>
+      <td>El desarrollo vertical (datos + API + UI + tests de un módulo completo) mantiene alta calidad.</td>
+      <td>Commit <code>8e8816d</code> (<i>modulo estacionamientos completo</i>)</td>
+    </tr>
+    <tr>
+      <td><b>17/10/2026</b><br><i>Sprint 4</i></td>
+      <td>Daily Meet<br><b>3,5 hs</b><br>(18:00–21:30)</td>
+      <td>Implementación de la vista de calendario mensual de eventos (<code>CalendarioView</code>), limpieza de dependencias de UI y revisión de Sprint 4.</td>
+      <td>Sincronización de zonas horarias UTC (<code>timestamptz</code>) al agrupar eventos por día en la grilla mensual del navegador.</td>
+      <td>Almacenar siempre fechas en ISO-8601 UTC evita corrimientos de día entre servidor y cliente.</td>
+      <td><code>CalendarioView.jsx</code> &middot; Sprint Review S4</td>
+    </tr>
+    <!-- SEMANA 7 OBLIGATORIA (19/10 - 25/10) -->
+    <tr class="alt">
+      <td><b>20/10/2026</b><br><i>Sprint 5</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Implementación de validación idempotente en puerta (<code>marcarUsada</code>), registro en tabla <code>accesos</code> y motor <code>QrModule</code> de lectura unificada.</td>
+      <td><b>Decisión (ADR-010):</b> unificar en un solo endpoint de escaneo la detección de QR de entrada, catering o estacionamiento.</td>
+      <td>En la puerta real el operador no puede cambiar de pantalla según el tipo de ticket del asistente.</td>
+      <td><code>backend/src/qr/</code> &middot; <code>OrganizerScanner</code></td>
+    </tr>
+    <tr>
+      <td><b>22/10/2026</b><br><i>Sprint 5</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Integración de cámara en navegador con WebRTC + <code>jsQR</code> sobre <code>&lt;canvas&gt;</code>, geolocalización (<code>GeoModule</code>) y mapas interactivos con Leaflet.</td>
+      <td>Safari iOS no soporta <code>BarcodeDetector</code> nativo; decodificar frames de video con <code>jsQR</code> garantizó compatibilidad universal.</td>
+      <td>Probar APIs de hardware pensando en navegadores móviles evita bloqueos el día de la demo.</td>
+      <td><code>MapModal.jsx</code> &middot; <code>GeoModule</code> &middot; lectura cámara QR</td>
+    </tr>
+    <tr class="alt">
+      <td><b>25/10/2026</b><br><i>Sprint 5</i></td>
+      <td>Jornada intensiva<br><b>3,0 hs</b><br>(17:00–20:00)</td>
+      <td>Edición completa de eventos y portadas de tickets para organizadores, mejoras de pago en estacionamientos y corrección de pantalla negra en UI.</td>
+      <td>Resolución de un error de renderizado condicional cuando un evento carecía de imagen cargada; encuadre en canvas a 1280&times;720.</td>
+      <td>Procesar y comprimir imágenes en el cliente antes del upload ahorra ancho de banda y disco.</td>
+      <td>Commit <code>bbd4e05</code> (6 commits de integración)</td>
+    </tr>
+    <!-- SEMANA 8 OBLIGATORIA (26/10 - 01/11) -->
+    <tr>
+      <td><b>28/10/2026</b><br><i>Sprint 5</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Panel de métricas reales (<code>StatsModule</code>), administración de usuarios/roles (<code>UsuariosView</code>) y ensayo integral para la presentación preliminar.</td>
+      <td>Verificación de cálculos SQL con <code>COUNT(*) FILTER (WHERE ...)</code> para obtener todas las métricas del evento en una sola consulta.</td>
+      <td>Agregar contadores con <code>FILTER</code> en PostgreSQL es limpio, rápido y evita múltiples queries.</td>
+      <td><code>StatsModule</code> &middot; <code>UsuariosView.jsx</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>30/10/2026</b><br><i>Sprint 5</i></td>
+      <td>Daily + Demo<br><b>2,5 hs</b><br>(18:30–21:00)</td>
+      <td><b>ENTREGA 2 — Presentación preliminar en vivo</b> ante el docente: login por rol, gestión de eventos, emisión QR, escaneo en puerta y panel de métricas.</td>
+      <td>Se recibieron observaciones y prioridades hacia el tramo final: empaquetado Docker, pagos, testing completo y CI.</td>
+      <td>Demostrar el software funcionando en vivo valida tanto la arquitectura como la usabilidad real.</td>
+      <td>Cierre Parcial 3 &middot; Release <code>v0.2.0</code></td>
+    </tr>
+    <tr>
+      <td><b>31/10/2026</b><br><i>Sprint 5/6</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(18:00–20:30)</td>
+      <td>Inicio de integración con pasarela de pagos <b>Mercado Pago</b> y diseño de migraciones SQL para la entidad <code>pagos</code> y estados de cobro.</td>
+      <td><b>Decisión:</b> soportar modo <code>sandbox</code> por defecto y validar notificaciones webhook con firma criptográfica HMAC (<code>x-signature</code>).</td>
+      <td>Nunca acreditar una compra solo por la redirección del navegador; la fuente de verdad es el webhook/API.</td>
+      <td><code>PagosModule</code> &middot; migraciones de pagos</td>
+    </tr>
+    <!-- SEMANA 9 OBLIGATORIA (02/11 - 08/11) -->
+    <tr class="alt">
+      <td><b>03/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Daily Meet<br><b>3,0 hs</b><br>(19:00–22:00)</td>
+      <td>Primera dockerización de backend y frontend (<code>Dockerfile</code> + <code>docker-compose.yml</code>), billetera digital, reembolsos y cancelación de entradas con devolución de aforo.</td>
+      <td><b>Decisión:</b> al cancelar una entrada pagada, ejecutar reembolso y restitución de <code>entradas_disponibles + 1</code> en la misma transacción.</td>
+      <td>Las operaciones financieras y de stock deben ser atómicas para no dejar estados huérfanos.</td>
+      <td>Commit <code>1411d33</code> (dockerización + billetera)</td>
+    </tr>
+    <tr>
+      <td><b>06/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Daily Meet<br><b>2,5 hs</b><br>(19:30–22:00)</td>
+      <td>Flags de catering y estacionamiento por evento, corrección de error 502 en búsqueda geográfica y endurecimiento del cliente HTTP <code>api/client.js</code>.</td>
+      <td>Proxy de geocodificación en <code>GeoModule</code> para evitar bloqueos CORS y caídas directas contra Nominatim desde el navegador.</td>
+      <td>Centralizar integraciones de terceros en el backend mejora resiliencia y manejo de errores.</td>
+      <td><code>GeoModule</code> &middot; mensajes 502 en <code>client.js</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>08/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Jornada fin sem.<br><b>2,5 hs</b><br>(17:30–20:00)</td>
+      <td>Modal de vista previa de evento con compra integrada de entrada, catering y estacionamiento; habilitación de entradas gratuitas y emisión por staff.</td>
+      <td>Unificación de experiencia para eventos gratuitos (emisión directa) y eventos pagos (flujo Mercado Pago).</td>
+      <td>Reducir fricción en el checkout mejora radicalmente el flujo del participante.</td>
+      <td><code>EventPreviewPanel</code> &middot; <code>CheckoutModal.jsx</code></td>
+    </tr>
+    <!-- SEMANA 10 OBLIGATORIA (09/11 - 16/11) -->
+    <tr>
+      <td><b>11/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Daily Meet<br><b>4,0 hs</b><br>(18:00–22:00)</td>
+      <td>Jornada intensiva de estabilización (12 commits): corrección de <code>auto_return</code> en Mercado Pago, migración de <code>referencia_id</code> a texto, fix de TDZ en escáner, Service Worker v2 y cálculo de saldo activo.</td>
+      <td>Un error de <i>Temporal Dead Zone</i> (TDZ) en JavaScript dejaba en negro el escáner bajo ciertas rutas; se reorganizó la inicialización de hooks/constantes.</td>
+      <td>Las pruebas intensivas de flujo punta a punta destapan interacciones sutiles entre módulos.</td>
+      <td>12 commits del 11/11 &middot; <code>public/sw.js</code> v2</td>
+    </tr>
+    <tr class="alt">
+      <td><b>13/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Daily Meet<br><b>3,0 hs</b><br>(19:00–22:00)</td>
+      <td>Despliegue productivo en el servidor Linux de la cátedra (puerto <b>8087</b> detrás de Nginx) vía rama <code>feat/sprint6-docker-migration</code> y fusión del PR <code>#69</code>; incorporación del asistente IA.</td>
+      <td><b>Decisión (ADR-007):</b> límite de <b>1,5 GB</b> de disco en servidor docente resolvió servir SPA + API en un solo contenedor liviano y rotar logs.</td>
+      <td>Las restricciones reales de infraestructura obligan a diseñar imágenes Docker sobrias y eficientes.</td>
+      <td>Commit <code>68f2572</code> &middot; Merge <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/pull/69">PR #69</a> &middot; <code>DEPLOY.md</code></td>
+    </tr>
+    <tr>
+      <td><b>15/11/2026</b><br><i>Sprint 6</i></td>
+      <td>Cierre Sprint 6<br><b>3,0 hs</b><br>(17:00–20:00)</td>
+      <td>Incorporación de Google OAuth 2.0, rotación automática de refresh tokens, auto-migraciones al iniciar Docker, soporte de video/GIF en eventos y renombre a «Mis Tickets».</td>
+      <td><b>Decisión (ADR-009):</b> interceptor de <code>Silent Refresh</code> en <code>client.js</code> para renovar cookies ante un <code>401</code> sin interrumpir al usuario.</td>
+      <td>Combinar access tokens cortos con refresh tokens rotatorios equilibra seguridad y experiencia fluida.</td>
+      <td>Release <code>v1.0.0</code> &middot; Entrega 3 desplegada en <code>:8087</code></td>
+    </tr>
+    <!-- ENDURECIMIENTO DE CALIDAD Y CI (POST-S6) -->
+    <tr class="alt">
+      <td><b>18/11/2026</b><br><i>Calidad y CI</i></td>
+      <td>Sesión QA/ORM<br><b>5,0 hs</b><br>(16:00–21:00)</td>
+      <td>Migración completa de repositorios a <b>TypeORM</b> (11 entidades con métodos de dominio, eliminación de consultas N+1), incorporación de Vitest en frontend y creación del pipeline de GitHub Actions CI.</td>
+      <td><b>Incidente y decisión (Issue #75 / ADR-005):</b> al sumar TypeORM se detectó acoplamiento en tests; se retiró <code>FakePool</code> y las 237 pruebas e2e pasaron a correr contra PostgreSQL 16 real aislado (<code>_test</code>).</td>
+      <td>Probar contra el motor PostgreSQL real detecta bugs de SQL, locks y constraints que un mock oculta.</td>
+      <td>Commit <code>3334b79</code> &middot; <code>.github/workflows/ci.yml</code></td>
+    </tr>
+    <tr>
+      <td><b>19/11/2026</b><br><i>Calidad y CI</i></td>
+      <td>Sesión QA/Docs<br><b>5,0 hs</b><br>(16:00–21:00)</td>
+      <td>Resolución de bindings Linux en CI (<code>rolldown</code>, <code>oxlint</code>), runner de migraciones con <code>schema_migrations</code>, token QR-login en fragmento <code>#token=</code>, reducción de imagen Docker de 465 MB a 302 MB y cierre de Issues <code>#71</code>–<code>#77</code>, 14 ADRs, DoD, Retrospectiva y RCA.</td>
+      <td><b>Decisión (ADR-013 y ADR-014):</b> mover token de aprobación QR al hash de la URL y garantizar migraciones 100 % idempotentes con test e2e específico.</td>
+      <td>La ingeniería de software cierra recién cuando código, tests, CI, issues y documentación dicen exactamente lo mismo.</td>
+      <td>Commits <code>d01326f</code>, <code>98402ff</code> &middot; Release <code>v1.1.0</code> (511 tests en verde)</td>
+    </tr>
+    <!-- CIERRE DOCUMENTAL Y DEFENSA -->
+    <tr class="alt">
+      <td><b>10/12/2026</b><br><i>Defensa</i></td>
+      <td>Preparación final<br><b>3,5 hs</b><br>(18:00–21:30)</td>
+      <td>Redacción de <code>docs/historia-del-proyecto.md</code>, encabezados didácticos por archivo, mapa rápido de código y carpeta <code>presentacion/</code> (estructura, guion oral y preguntas del tribunal).</td>
+      <td>Organizar el recorrido de VS Code en 8 archivos clave para explicar las 3 capas, seguridad y concurrencia con claridad en 10 minutos.</td>
+      <td>Documentar pensando en quien audita o mantiene el sistema demuestra madurez profesional.</td>
+      <td>Commit <code>368d12b</code> &middot; Release <code>v1.2.0</code> &middot; <code>presentacion/</code></td>
+    </tr>
+    <tr>
+      <td><b>17/12/2026</b><br><i>Defensa</i></td>
+      <td>Cierre Carpeta<br><b>2,5 hs</b><br>(09:00–11:30)</td>
+      <td>Compilación, revisión integral y edición final de la presente <b>Carpeta de Campo Individual</b> en formato Word con todas las evidencias para la Mesa Examinadora Final.</td>
+      <td>Consolidación de las 10 secciones reglamentarias de la Sección 10 y verificación contra los criterios de excelencia de la Rúbrica 6.</td>
+      <td>Revisar el trayecto completo permite dimensionar el salto técnico desde el primer boceto hasta producción.</td>
+      <td>Documento final de Carpeta de Campo</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 7: EVIDENCIAS DEL PROCESO                                     -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec7"></a>
+<h1>7. EVIDENCIAS DEL PROCESO</h1>
+
+<h2>7.1. Registro semanal de dedicación (mínimo 7 hs/semana) y grabaciones en vivo</h2>
+<p>
+Conforme a las Secciones 1 y 13 del Dispositivo Oficial, a partir de la semana del <b>7 de septiembre al 16 de noviembre de 2026</b> (10 semanas obligatorias = mínimo 70 horas reloj fuera del horario escolar) se sostuvo una dedicación regular superior al umbral exigido, respaldada por commits distribuidos semana a semana (156 commits totales en 37 días activos) y sesiones transmitidas/grabadas en video:
+</p>
+
+<div class="callout-warn">
+  <b>Nota para edición rápida antes de presentar ante la Mesa Examinadora:</b> En la última columna se incluye el marcador listo para pegar la URL exacta del canal o lista de reproducción de YouTube (o servicio notificado en la categoría <i>&laquo;Horario de trabajo&raquo;</i> de GitHub Discussions y WhatsApp) correspondiente a las grabaciones de cada semana.
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="14%">Semana</th>
+      <th width="16%">Período (2026)</th>
+      <th width="10%">Sprint</th>
+      <th width="10%">Horas</th>
+      <th width="26%">Evidencia en repositorio (commits / hitos)</th>
+      <th width="24%">Enlace a transmisión / grabación YouTube</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><i>Previa (S1)</i></td>
+      <td>24/08 — 06/09</td>
+      <td>Sprint 1</td>
+      <td>9,0 hs</td>
+      <td>Relevamiento E1–E4 (minutas <code>docs/relevamiento.md</code>), fundamentación y borrador RF/RNF.</td>
+      <td><i>Relevamiento / minutas en</i> <code>docs/relevamiento.md</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Semana 1</b></td>
+      <td>07/09 — 13/09</td>
+      <td>Sprint 2</td>
+      <td><b>8,0 hs</b></td>
+      <td>23 commits iniciales: <code>b833323</code>, prototipo glassmorphism, QR-login demo y merge <b>PR #48</b>.</td>
+      <td><code>[Pegar enlace YouTube — Semana 1]</code></td>
+    </tr>
+    <tr>
+      <td><b>Semana 2</b></td>
+      <td>14/09 — 20/09</td>
+      <td>Sprint 2</td>
+      <td><b>8,0 hs</b></td>
+      <td>11 commits: DER 3FN, API, wireframes, backlog, cierre <b>Entrega 1</b> (<code>4a67146</code>, tag <code>v0.1.0</code>).</td>
+      <td><code>[Pegar enlace YouTube — Semana 2]</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Semana 3</b></td>
+      <td>21/09 — 27/09</td>
+      <td>Sprint 3</td>
+      <td><b>7,5 hs</b></td>
+      <td>Arranque backend NestJS (<code>3b1e7bf</code>), migraciones PostgreSQL 16, seeds y Auth JWT <code>httpOnly</code>.</td>
+      <td><code>[Pegar enlace YouTube — Semana 3]</code></td>
+    </tr>
+    <tr>
+      <td><b>Semana 4</b></td>
+      <td>28/09 — 04/10</td>
+      <td>S3 / S4</td>
+      <td><b>7,5 hs</b></td>
+      <td>Guards de rol, <code>/api/time</code>, primeras 229 pruebas Jest y CRUD inicial de eventos.</td>
+      <td><code>[Pegar enlace YouTube — Semana 4]</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Semana 5</b></td>
+      <td>05/10 — 11/10</td>
+      <td>Sprint 4</td>
+      <td><b>7,0 hs</b></td>
+      <td>Emisión de entradas UUID v4, vista <code>/entrada/:token</code>, QR-login en BD, temas y catering.</td>
+      <td><code>[Pegar enlace YouTube — Semana 5]</code></td>
+    </tr>
+    <tr>
+      <td><b>Semana 6</b></td>
+      <td>12/10 — 18/10</td>
+      <td>Sprint 4</td>
+      <td><b>7,0 hs</b></td>
+      <td>Módulo completo de estacionamientos con tests (<code>8e8816d</code>) y <code>CalendarioView</code> mensual.</td>
+      <td><code>[Pegar enlace YouTube — Semana 6]</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Semana 7</b></td>
+      <td>19/10 — 25/10</td>
+      <td>Sprint 5</td>
+      <td><b>8,0 hs</b></td>
+      <td>Validación idempotente en puerta, lector QR unificado, cámara <code>jsQR</code>, mapas Leaflet y edición (<code>bbd4e05</code>).</td>
+      <td><code>[Pegar enlace YouTube — Semana 7]</code></td>
+    </tr>
+    <tr>
+      <td><b>Semana 8</b></td>
+      <td>26/10 — 01/11</td>
+      <td>Sprint 5</td>
+      <td><b>7,5 hs</b></td>
+      <td>Panel de métricas reales, gestión de roles, <b>Entrega 2 en vivo</b> (<code>v0.2.0</code>) e inicio Mercado Pago.</td>
+      <td><code>[Pegar enlace YouTube — Semana 8]</code></td>
+    </tr>
+    <tr class="alt">
+      <td><b>Semana 9</b></td>
+      <td>02/11 — 08/11</td>
+      <td>Sprint 6</td>
+      <td><b>8,0 hs</b></td>
+      <td>Dockerización inicial (<code>1411d33</code>), billetera digital, reembolsos, proxy Geo y checkout integrado.</td>
+      <td><code>[Pegar enlace YouTube — Semana 9]</code></td>
+    </tr>
+    <tr>
+      <td><b>Semana 10</b></td>
+      <td>09/11 — 16/11</td>
+      <td>Sprint 6</td>
+      <td><b>10,0 hs</b></td>
+      <td>46 commits en S6: jornada de 12 fixes (11/11), deploy puerto 8087 (<b>PR #69</b>, <code>68f2572</code>), Google OAuth y <code>v1.0.0</code>.</td>
+      <td><code>[Pegar enlace YouTube — Semana 10]</code></td>
+    </tr>
+    <tr class="alt">
+      <td><i>Post-S6 (QA)</i></td>
+      <td>18/11 — 17/12</td>
+      <td>Cierre / Defensa</td>
+      <td>16,0 hs</td>
+      <td>42 commits de cierre: migración TypeORM (<code>3334b79</code>), 511 tests reales, CI verde (<code>d01326f</code>), defensa (<code>368d12b</code>, <code>v1.2.0</code>).</td>
+      <td>Commits auditables en GitHub + Actions CI</td>
+    </tr>
+    <tr>
+      <td colspan="3"><b>TOTAL ACUMULADO (10 semanas obligatorias: 78,5 hs &ge; 70 hs exigidas)</b></td>
+      <td><b>103,5 hs</b></td>
+      <td colspan="2"><b>156 commits propios &middot; 100 % de semanas con actividad verificada &middot; 5 Releases publicados</b></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.2. Material recopilado en instancia de relevamiento</h2>
+<p>
+El relevamiento se documentó íntegramente en <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/blob/main/docs/relevamiento.md"><code>docs/relevamiento.md</code></a> (minutas completas E1 a E4 del 05/09/2026, cuestionario guía de 6 ejes por rol y tabla de trazabilidad Hallazgo &rarr; Funcionalidad &rarr; RF &rarr; Historia de Usuario). Dicho material permitió fundamentar objetivamente tanto las inclusiones del MVP como las exclusiones iniciales.
+</p>
+
+<h2>7.3. Diagrama de arquitectura, capturas de interfaz, Tablero y Workflows de CI</h2>
+
+<p><b>A) Arquitectura integral implementada (Frontend React + API NestJS + PostgreSQL 16 en Docker):</b></p>
+<div style="text-align:center; margin-top:6pt; margin-bottom:10pt; padding:8pt; border:0.75pt solid #CBD5E1; background-color:#0F172A;">
+  <img src="docs/mapa-visual/07-arquitectura.png" width="540" alt="Arquitectura Time QR: del navegador a PostgreSQL">
+  <p style="text-align:center; font-size:8.8pt; color:#E2E8F0; margin-top:4pt; margin-bottom:0pt;">
+    <i>Figura 7.1 — Arquitectura en producción de Time QR (<code>docs/mapa-visual/07-arquitectura.png</code>).</i>
+  </p>
+</div>
+
+<p><b>B) Identidad visual móvil y enlaces directos a tableros y evidencias vivas:</b></p>
+<table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse; margin-bottom:10pt;">
+  <tr>
+    <td width="32%" style="border:0.75pt solid #CBD5E1; text-align:center; background-color:#F8FAFC; vertical-align:middle;">
+      <img src="frontend/public/Diseños/app-login-timeqr.png" width="145" alt="Prototipo móvil Time QR">
+      <p style="text-align:center; font-size:8.3pt; color:#475569; margin-top:4pt; margin-bottom:0pt;">
+        <i>Figura 7.2 — Prototipo móvil Time QR (<code>frontend/public/Diseños/app-login-timeqr.png</code>).</i>
+      </p>
+    </td>
+    <td width="68%" style="border:0.75pt solid #CBD5E1; vertical-align:top; background-color:#FFFFFF;">
+      <p style="font-weight:bold; color:#1B365D; margin-bottom:5pt;">Accesos directos de verificación online y espacios para capturas adicionales:</p>
+      <ul style="font-size:9.2pt;">
+        <li><b>Aplicación desplegada en producción:</b> <a href="http://149.34.224.89:8087">http://149.34.224.89:8087</a></li>
+        <li><b>Pipeline GitHub Actions CI (corridas en verde):</b> <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/actions/workflows/ci.yml">workflows/ci.yml (Run #44419755108)</a></li>
+        <li><b>Issues y gestión de defectos (50 issues cerrados):</b> <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/issues?q=is%3Aissue">GitHub Issues (#71 a #77)</a></li>
+        <li><b>Tablero Kanban (GitHub Projects y Milestones S1–S6):</b> <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/milestones">Milestones &amp; Project Board</a></li>
+      </ul>
+      <div style="border:1pt dashed #94A3B8; background-color:#F8FAFC; padding:8pt; margin-top:6pt; font-size:8.5pt; color:#475569;">
+        <b>[Opcional — Capturas adicionales en Word]:</b> Podés pegar aquí (<code>Ctrl + V</code>) capturas de pantalla actuales del Dashboard en <code>http://149.34.224.89:8087</code>, del Tablero Kanban en GitHub Projects y del tilde verde de GitHub Actions.
+      </div>
+    </td>
+  </tr>
+</table>
+
+<h2>7.4. Pull Requests, Releases semánticos y Commits relevantes</h2>
+<p>
+A lo largo del cuatrimestre la disciplina de control de versiones maduró cuantitativamente: el uso de <b>Conventional Commits</b> (<code>feat:</code>, <code>fix:</code>, <code>refactor:</code>, <code>test:</code>, <code>docs:</code>, <code>chore:</code>) pasó del <b>19 % en septiembre</b> al <b>67 % en noviembre</b> y alcanzó el <b>100 % en diciembre</b> (75 de 156 commits con prefijo convencional y 37 con alcance explícito por módulo):
+</p>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="18%">Tipo / Referencia</th>
+      <th width="14%">Fecha</th>
+      <th width="68%">Descripción técnica e impacto en el proyecto</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Commit <code>b833323</code></td>
+      <td>08/09/2026</td>
+      <td><i>Initial commit</i> — Estructura base del repositorio y primer prototipo visual de login y panel.</td>
+    </tr>
+    <tr class="alt">
+      <td><a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/pull/48"><b>PR #48</b></a> (<code>diseño</code>)</td>
+      <td>10/09/2026</td>
+      <td>Integración de la identidad visual definitiva (glassmorphism, branding Time QR, animaciones y login QR).</td>
+    </tr>
+    <tr>
+      <td>Commit <code>4a67146</code> &middot; <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v0.1.0"><code>v0.1.0</code></a></td>
+      <td>18/09/2026</td>
+      <td>Cierre del Sprint 2 y <b>Entrega 1</b>: Anteproyecto completo y 11 documentos fundacionales en <code>docs/</code>.</td>
+    </tr>
+    <tr class="alt">
+      <td>Commit <code>3b1e7bf</code></td>
+      <td>23/09/2026</td>
+      <td>Creación del backend modular en NestJS 11 + TypeScript estricto y conexión con PostgreSQL 16.</td>
+    </tr>
+    <tr>
+      <td>Commit <code>8e8816d</code></td>
+      <td>14/10/2026</td>
+      <td>Implementación full-stack completa del módulo de Estacionamientos (migración, API, vista y tests).</td>
+    </tr>
+    <tr class="alt">
+      <td>Commit <code>bbd4e05</code> &middot; <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v0.2.0"><code>v0.2.0</code></a></td>
+      <td>25–30/10/2026</td>
+      <td>Edición completa de eventos con imágenes y hito de <b>Entrega 2</b> (demostración full-stack preliminar).</td>
+    </tr>
+    <tr>
+      <td>Commit <code>1411d33</code></td>
+      <td>03/11/2026</td>
+      <td>Primera dockerización unificada del monorepo, pasarela Mercado Pago y billetera con reembolsos.</td>
+    </tr>
+    <tr class="alt">
+      <td><a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/pull/69"><b>PR #69</b></a> (<code>68f2572</code>) &middot; <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.0.0"><code>v1.0.0</code></a></td>
+      <td>13–15/11/2026</td>
+      <td>Migración productiva a Docker en puerto 8087 (cupo 1,5 GB), Google OAuth 2.0 y cierre de <b>Entrega 3</b>.</td>
+    </tr>
+    <tr>
+      <td>Commits <code>3334b79</code>, <code>d01326f</code> &middot; <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.1.0"><code>v1.1.0</code></a></td>
+      <td>18–19/11/2026</td>
+      <td>Refactor integral a TypeORM, 511 pruebas automatizadas sobre PostgreSQL real, GitHub Actions CI y cierre de Issues <code>#71</code>–<code>#77</code>.</td>
+    </tr>
+    <tr class="alt">
+      <td>Commit <code>368d12b</code> &middot; <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/releases/tag/v1.2.0"><code>v1.2.0</code></a></td>
+      <td>10/12/2026</td>
+      <td>Documentación histórica del repositorio, comentarios didácticos y paquete de defensa oral en <code>presentacion/</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>7.5. Fragmentos de código real comentado</h2>
+
+<h3>Fragmento 1 — Control de concurrencia de aforo con bloqueo pesimista (<code>backend/src/entradas/entradas.repository.ts</code>)</h3>
+<p>
+Evita la sobreventa cuando dos compradores intentan adquirir la última entrada disponible en el mismo instante: PostgreSQL serializa el acceso a la fila del evento con <code>SELECT ... FOR UPDATE</code> (<code>pessimistic_write</code>) dentro de una transacción ACID.
+</p>
+<pre class="code-block">// backend/src/entradas/entradas.repository.ts
+async crearConClient(
+  em: EntityManager,
+  evento_id: string,
+  titular_id: string,
+  ttlHours = 24,
+): Promise&lt;Entrada&gt; {
+  // Bloqueo pesimista FOR UPDATE: serializa emisiones concurrentes sobre el mismo evento
+  const evento = await em.findOne(EventoEntity, {
+    where: { id: evento_id },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!evento) throw new Error('EVENTO_NO_ENCONTRADO');
+  if (evento.estado !== 'publicado') throw new Error('EVENTO_NO_PUBLICADO');
+  if ((evento.entradas_disponibles ?? 0) &lt;= 0) throw new Error('AFORO_COMPLETO');
+
+  // Descuento atómico respaldado además por CHECK (entradas_disponibles &gt;= 0) en PostgreSQL
+  await em.update(
+    EventoEntity,
+    { id: evento_id },
+    { entradas_disponibles: () =&gt; 'entradas_disponibles - 1' },
+  );
+
+  const horas = Math.trunc(Number(ttlHours));
+  const resultado = await em
+    .createQueryBuilder()
+    .insert()
+    .into(EntradaEntity)
+    .values({
+      token: () =&gt; 'gen_random_uuid()', // UUID v4 criptográfico no predecible (ADR-004)
+      evento_id,
+      titular_id,
+      expires_at: () =&gt; `NOW() + interval '${horas} hours'`,
+    })
+    .returning('*')
+    .execute();
+  return filaDevuelta&lt;EntradaEntity&gt;(resultado);
+}</pre>
+
+<h3>Fragmento 2 — Validación idempotente en puerta y auditoría (<code>backend/src/entradas/entradas.repository.ts</code>)</h3>
+<p>
+Garantiza que si dos controladores escanean simultáneamente el mismo código QR, solo el primero acredite el acceso mientras el segundo recibe <code>yaEstabaUsada: true</code>, dejando ambos eventos asentados en la tabla <code>accesos</code>.
+</p>
+<pre class="code-block">// backend/src/entradas/entradas.repository.ts
+async marcarUsada(
+  id: string,
+  operador_id: string,
+): Promise&lt;{ entrada: Entrada; yaEstabaUsada: boolean }&gt; {
+  return this.dataSource.transaction(async (em) =&gt; {
+    const entrada = await this.bloquear(em, id); // SELECT ... FOR UPDATE sobre la entrada
+
+    if (entrada.status === 'usada') {
+      await this.registrarAcceso(em, entrada, operador_id, 'usada', 'La entrada ya habia sido usada');
+      return { entrada, yaEstabaUsada: true }; // Operación idempotente: no duplica asistencia
+    }
+
+    const updated = await this.actualizarYDevolver(em, id, {
+      status: 'usada',
+      used_at: () =&gt; 'NOW()',
+    });
+
+    await this.registrarAcceso(em, updated, operador_id, 'aceptada', 'Acceso aceptado');
+    return { entrada: updated, yaEstabaUsada: false };
+  });
+}</pre>
+
+<h3>Fragmento 3 — Autorización declarativa por rol en el servidor (<code>backend/src/common/guards/roles.guard.ts</code>)</h3>
+<pre class="code-block">// backend/src/common/guards/roles.guard.ts
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride&lt;Rol[]&gt;(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!requiredRoles) return true;
+
+    const { user } = context.switchToHttp().getRequest&lt;Request &amp; { user: Usuario }&gt;();
+    if (!user || !requiredRoles.includes(user.rol)) {
+      throw new ForbiddenException('No autorizado'); // Responde 403 Forbidden en servidor (RF-07)
+    }
+    return true;
+  }
+}</pre>
+
+<h3>Fragmento 4 — Cliente HTTP con cookies <code>httpOnly</code> y renovación silenciosa ante <code>401</code> (<code>frontend/src/api/client.js</code>)</h3>
+<pre class="code-block">// frontend/src/api/client.js
+// Todas las peticiones viajan con credentials: 'include' (cookies httpOnly, sin JWT en localStorage).
+// Si el access token expira (401), rota el refresh_token una única vez y reintenta de forma transparente.
+if (res.status === 401 &amp;&amp; !esAuthDirecto &amp;&amp; !options._retried &amp;&amp; hasLocalUser) {
+  const refreshed = await refreshAccessToken();
+  if (refreshed?.user) {
+    return apiRequest(path, { ...options, _retried: true });
+  }
+}</pre>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 8: REGISTRO DE PRUEBAS                                        -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec8"></a>
+<h1>8. REGISTRO DE PRUEBAS</h1>
+
+<div class="callout-ok">
+  <b>Documentación completa en repositorio:</b> <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/blob/main/docs/pruebas.md"><code>docs/pruebas.md</code></a> &nbsp;|&nbsp;
+  <b>Resultado consolidado:</b> <b>511 pruebas automatizadas aprobadas (0 fallidas)</b> ejecutadas localmente y en cada push/PR mediante GitHub Actions CI.
+</div>
+
+<h2>8.1. Estrategia y niveles de la suite automatizada</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="22%">Nivel de prueba</th>
+      <th width="26%">Herramientas</th>
+      <th width="18%">Volumen real</th>
+      <th width="34%">Alcance verificado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Backend — Unitarias</b></td>
+      <td>Jest 29 + Mocks de repositorio<br>(<code>backend/src/**/*.spec.ts</code>)</td>
+      <td><b>227 pruebas</b><br>en 16 suites</td>
+      <td>Hashing, emisión/rotación JWT, entidades con métodos de dominio, <code>RolesGuard</code>, reglas de negocio de eventos, entradas, QR-login, catering, parking, pagos HMAC, billetera y estadísticas.</td>
+    </tr>
+    <tr class="alt">
+      <td><b>Backend — Integración / E2E</b></td>
+      <td>Jest + Supertest + <b>PostgreSQL 16 real</b><br>(<code>backend/test/**/*.e2e-spec.ts</code>)</td>
+      <td><b>237 pruebas</b><br>en 11 suites</td>
+      <td>Ciclo HTTP completo con <code>setupApp()</code> real (pipes, cookies, guards, filtros, transacciones <code>FOR UPDATE</code> y migraciones reejecutables) contra BD aislada <code>timeqr_test</code>.</td>
+    </tr>
+    <tr>
+      <td><b>Frontend — Componentes y Hooks</b></td>
+      <td>Vitest + Testing Library + <code>jsdom</code><br>(<code>frontend/src/**/*.test.{js,jsx}</code>)</td>
+      <td><b>47 pruebas</b><br>en 10 archivos</td>
+      <td>Router SPA, interceptor HTTP y refresh automático, <code>useAuth</code>, <code>useTheme</code>, generación QR, helpers de medios/mapas, <code>EntranceView</code> por rol y <code>CheckoutResultView</code>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.2. Muestra representativa de casos de prueba diseñados (Técnicas de Caja Negra)</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="24%">Caso de prueba</th>
+      <th width="20%">Técnica de Caja Negra</th>
+      <th width="24%">Entrada / Estímulo</th>
+      <th width="22%">Resultado esperado</th>
+      <th width="10%">Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Login con espacios laterales en email</td>
+      <td>Valor límite / Normalización</td>
+      <td><code>"  user@example.com  "</code> + clave válida</td>
+      <td><code>200 OK</code> + cookies <code>httpOnly</code> (normaliza con <code>trim</code>)</td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Registro con clave corta (5 caract.)</td>
+      <td>Valor límite</td>
+      <td>Password <code>"abcde"</code></td>
+      <td><code>400 Bad Request</code> por longitud mínima</td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr>
+      <td>Registro con email ya existente</td>
+      <td>Partición de equivalencia</td>
+      <td>Email previamente registrado</td>
+      <td><code>409 Conflict</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Listar usuarios como <code>participant</code></td>
+      <td>Partición por rol</td>
+      <td>Cookie JWT de <code>participant</code> en <code>GET /api/usuarios</code></td>
+      <td><code>403 Forbidden</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr>
+      <td>Crear evento con aforo inválido o fecha pasada</td>
+      <td>Valores límite</td>
+      <td>Aforo <code>0</code>, <code>-1</code>, <code>2.5</code> o fecha <code>2020-01-01</code></td>
+      <td><code>400 Bad Request</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Forzar estado <code>publicado</code> al crear evento</td>
+      <td>Regla de negocio / Seguridad</td>
+      <td><code>POST /api/eventos</code> con <code>estado: "publicado"</code></td>
+      <td><code>201 Created</code> siempre en estado <code>borrador</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr>
+      <td>Emitir entradas hasta superar el aforo</td>
+      <td>Valor límite de cupo</td>
+      <td>Evento con aforo <code>2</code> &rarr; 3 emisiones seguidas</td>
+      <td><code>201</code>, <code>201</code> y la tercera responde <code>409 Conflict</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Consultar entrada por token sin sesión</td>
+      <td>Partición por autenticación</td>
+      <td><code>GET /api/entrada/:token</code> sin cookie JWT</td>
+      <td><code>200 OK</code> con datos públicos del estado</td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr>
+      <td>Escanear dos veces la misma entrada QR</td>
+      <td>Idempotencia / Transición</td>
+      <td>Doble <code>POST /api/entrada/:token/usar</code> por <code>staff</code></td>
+      <td><code>200 OK</code> (<code>usada</code>), sin duplicar conteo; registra en <code>accesos</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Webhook Mercado Pago con firma adulterada</td>
+      <td>Seguridad / Equivalencia</td>
+      <td>Payload webhook con header <code>x-signature</code> inválido</td>
+      <td>Rechaza acreditación de pago y entrada</td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr>
+      <td>Botón «Marcar como usada» en UI según rol</td>
+      <td>Partición por rol en UI</td>
+      <td>Renderizar <code>EntranceView</code> como <code>staff</code> vs <code>participant</code></td>
+      <td>Visible para <code>staff</code>; oculto para <code>participant</code></td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+    <tr class="alt">
+      <td>Expiración de access token en navegador</td>
+      <td>Transición de sesión</td>
+      <td>Respuesta <code>401</code> con sesión activa en <code>apiRequest</code></td>
+      <td>Ejecuta <code>/api/auth/refresh</code> y reintenta automáticamente</td>
+      <td><span class="badge-done">Pasa</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>8.3. Comandos de ejecución y Pipeline de Integración Continua (GitHub Actions)</h2>
+<pre class="code-block"># Ejecución local desde la raíz del monorepo:
+npm test                          # Ejecuta unitarias backend (227) + frontend Vitest (47)
+npm run test:e2e -w backend       # Ejecuta 237 pruebas e2e contra PostgreSQL 16 (E2E_DATABASE_URL=*_test)
+npm run lint:check -w backend     # Verificación ESLint + Prettier en backend
+npm run lint -w frontend          # Verificación estricta con oxlint en frontend</pre>
+
+<p>
+El archivo <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/blob/main/.github/workflows/ci.yml"><code>.github/workflows/ci.yml</code></a> dispara en cada <code>push</code> y <code>pull_request</code> hacia <code>main</code> dos jobs paralelos sobre <code>ubuntu-latest</code> (Node.js 22):
+</p>
+<ul>
+  <li><b>Job 1 — <code>Backend (Jest + e2e PostgreSQL + Lint + Build)</code>:</b> levanta un contenedor de servicio <code>postgres:16-alpine</code> con healthcheck, instala dependencias, ejecuta las 227 pruebas unitarias, valida ESLint/Prettier, corre las 237 pruebas e2e contra la base <code>timeqr_test</code>, compila TypeScript y verifica que <code>backend/dist</code> coincida con el código fuente.</li>
+  <li><b>Job 2 — <code>Frontend (Vitest + Lint + Build)</code>:</b> ejecuta las 47 pruebas de Vitest, corre <code>oxlint</code>, compila el bundle de producción con Vite y comprueba la generación de <code>frontend/dist/index.html</code>.</li>
+</ul>
+
+<h2>8.4. Gestión de defectos en GitHub Issues y Análisis de Causa Raíz (5 Porqués)</h2>
+<p>
+Todos los defectos detectados al contrastar la implementación contra las suites de caja negra fueron gestionados formalmente como <b>GitHub Issues</b> y analizados mediante la técnica de los <b>5 Porqués</b> en <a href="https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III/blob/main/docs/analisis-causa-raiz.md"><code>docs/analisis-causa-raiz.md</code></a>:
+</p>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="10%">Issue</th>
+      <th width="36%">Defecto detectado</th>
+      <th width="38%">Causa raíz y solución implementada</th>
+      <th width="16%">Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>#71</b></td>
+      <td>Endpoints <code>POST</code> de acción (<code>/login</code>, <code>/logout</code>, <code>/publicar</code>, <code>/usar</code>) devolvían <code>201</code> en vez de <code>200</code>.</td>
+      <td>Comportamiento por defecto de <code>@Post()</code> en NestJS; corregido con <code>@HttpCode(200)</code> y fijado con tests e2e.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>#72</b></td>
+      <td>Login y registro rechazaban con <code>400</code> emails con espacios alrededor (<code>" user@mail.com "</code>).</td>
+      <td><code>@IsEmail()</code> corría antes que la normalización; resuelto aplicando <code>@Transform(({ value }) =&gt; value?.trim())</code> en DTOs.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr>
+      <td><b>#73</b></td>
+      <td><code>POST /api/eventos/:id/entradas</code> respondía <code>500</code> cuando el evento no existía.</td>
+      <td>Error de dominio <code>EVENTO_NO_ENCONTRADO</code> sin traducir; mapeado a <code>NotFoundException</code> (<code>404</code>) en <code>EntradasService</code>.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>#74</b></td>
+      <td><code>GET /api/entrada/:token</code> exigía cookie JWT cuando el contrato la definía pública.</td>
+      <td><code>JwtAuthGuard</code> estaba aplicado a nivel de clase en <code>EntradasController</code>; movido a nivel de cada ruta protegida.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr>
+      <td><b>#75</b></td>
+      <td>Al incorporar TypeORM, las pruebas e2e conectaban a la base configurada en <code>.env.local</code>.</td>
+      <td>Falta de aislamiento en bootstrap e2e; resuelto forzando <code>E2E_DATABASE_URL</code> terminada obligatoriamente en <code>_test</code> (<code>real-db.ts</code>).</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr class="alt">
+      <td><b>#76</b></td>
+      <td>Usuarios con rol <code>staff</code> recibían <code>403</code> al validar QR de entradas, catering y parking.</td>
+      <td>Omisión de la partición de rol <code>staff</code> al copiar decoradores <code>@Roles</code>; corregido y sumada matriz de 4 roles a la DoD.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+    <tr>
+      <td><b>#77</b></td>
+      <td>Error <code>Failed to fetch</code> en desarrollo local si Vite cambiaba de puerto (ej. 5174).</td>
+      <td>Lista rígida de CORS en desarrollo; ampliado a orígenes <code>localhost/127.0.0.1</code> en dev y mensaje claro en <code>client.js</code>.</td>
+      <td><span class="badge-done">Cerrado</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 9: DESPLIEGUE                                                 -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec9"></a>
+<h1>9. DESPLIEGUE EN PRODUCCIÓN</h1>
+
+<h2>9.1. Entorno productivo y arquitectura de contenedores</h2>
+<table class="meta-table">
+  <tr>
+    <td class="label">URL pública desplegada</td>
+    <td class="val"><b><a href="http://149.34.224.89:8087">http://149.34.224.89:8087</a></b> (diagnóstico en vivo: <a href="http://149.34.224.89:8087/api/time"><code>http://149.34.224.89:8087/api/time</code></a>)</td>
+  </tr>
+  <tr>
+    <td class="label">Servidor y acceso remoto</td>
+    <td class="val">Servidor Linux de la cátedra (Docker Rootless) &middot; Acceso por Apache Guacamole (<code>https://149.34.224.89/guacamole/</code>) &middot; Usuario: <code>riquelazula</code> &middot; Puerto asignado: <b>8087</b> detrás de proxy inverso Nginx.</td>
+  </tr>
+  <tr>
+    <td class="label">Optimización para cupo de 1,5 GB (ADR-007)</td>
+    <td class="val">Para no superar jamás la cuota de disco de 1,5 GB: (1) <code>dist/</code> se compila previamente y la imagen <code>node:20-alpine</code> instala solo dependencias productivas (<code>npm ci --omit=dev</code>, reduciendo la imagen de 465 MB a ~302 MB); (2) NestJS sirve tanto <code>/api/*</code> como los estáticos <code>frontend/dist</code> desde un único contenedor <code>time-qr-backend</code>; (3) PostgreSQL 16 corre en <code>time-qr-db</code> ajustado a bajo consumo (<code>shared_buffers=64MB</code>) y rotación automática de logs JSON a 20 MB máximo.</td>
+  </tr>
+</table>
+
+<h2>9.2. Procedimiento de despliegue paso a paso (<code>DEPLOY.md</code> y <code>docs/instalacion.md</code>)</h2>
+<pre class="code-block"># 1. Ingresar a la terminal del servidor (SSH o portal Guacamole con usuario riquelazula) y clonar/actualizar:
+git clone https://github.com/Ggaassttoonn/Time-QR-PracticaProfesionalizante-III.git time-qr
+cd time-qr
+git pull origin main
+
+# 2. Crear archivo de entorno productivo a partir de la plantilla versionada:
+cp .env.example .env
+nano .env   # Configurar JWT_SECRET seguro, APP_PORT=8087 y credenciales opcionales (dejar DATABASE_URL comentada
+            # para que Docker Compose conecte automáticamente al servicio interno db:5432).
+
+# 3. Construir y levantar los servicios en segundo plano con política restart: unless-stopped:
+docker compose build backend
+docker compose up -d
+
+# 4. Al iniciar, DatabaseModule ejecuta runAutoMigrations() aplicando las 24 migraciones SQL y seeds pendientes.
+# Verificar salud y logs:
+docker compose logs -f backend
+curl http://localhost:8087/api/time</pre>
+
+<h2>9.3. Variables de entorno de producción (sin secretos)</h2>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="28%">Variable</th>
+      <th width="44%">Propósito en la aplicación</th>
+      <th width="28%">Valor de referencia (sin secretos)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>NODE_ENV</code></td>
+      <td>Activa modo productivo, optimizaciones y servicio de SPA compilada.</td>
+      <td><code>production</code></td>
+    </tr>
+    <tr class="alt">
+      <td><code>APP_PORT</code> / <code>PORT</code></td>
+      <td>Puerto externo publicado en el host / puerto interno del contenedor NestJS.</td>
+      <td><code>8087</code> / <code>3000</code></td>
+    </tr>
+    <tr>
+      <td><code>POSTGRES_USER</code> / <code>POSTGRES_DB</code></td>
+      <td>Usuario y nombre de base del contenedor <code>time-qr-db</code>.</td>
+      <td><code>timeqr</code> / <code>timeqr</code></td>
+    </tr>
+    <tr class="alt">
+      <td><code>POSTGRES_PASSWORD</code></td>
+      <td>Clave interna de PostgreSQL en red privada de Docker Compose.</td>
+      <td><code>&lt;definida-en-.env-servidor&gt;</code></td>
+    </tr>
+    <tr>
+      <td><code>DATABASE_URL</code></td>
+      <td>Cadena de conexión a PostgreSQL (resuelta automáticamente hacia <code>db:5432</code>).</td>
+      <td><code>postgresql://timeqr:***@db:5432/timeqr</code></td>
+    </tr>
+    <tr class="alt">
+      <td><code>JWT_SECRET</code> / <code>JWT_EXPIRES_IN</code></td>
+      <td>Secreto criptográfico de firma de cookies JWT y tiempo de vida del token.</td>
+      <td><code>&lt;secreto-256-bits&gt;</code> / <code>60m</code></td>
+    </tr>
+    <tr>
+      <td><code>PUBLIC_BASE_URL</code></td>
+      <td>URL canónica para enlaces públicos en códigos QR y retornos de checkout.</td>
+      <td><code>http://149.34.224.89:8087</code></td>
+    </tr>
+    <tr class="alt">
+      <td><code>MP_MODE</code> / <code>MP_ACCESS_TOKEN</code> / <code>MP_WEBHOOK_SECRET</code></td>
+      <td>Modo de Mercado Pago (<code>sandbox</code>/<code>live</code>), token API y clave HMAC de webhooks.</td>
+      <td><code>sandbox</code> / <code>&lt;opcional&gt;</code></td>
+    </tr>
+    <tr>
+      <td><code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code></td>
+      <td>Credenciales OAuth 2.0 para inicio de sesión con cuenta de Google.</td>
+      <td><code>&lt;opcional&gt;</code></td>
+    </tr>
+    <tr class="alt">
+      <td><code>GEMINI_API_KEY</code></td>
+      <td>Clave del asistente IA (si se omite, opera automáticamente con motor local de FAQ).</td>
+      <td><code>&lt;opcional — fallback local activo&gt;</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>9.4. Usuarios semilla de prueba por rol (<code>002_seed.sql</code>) y Checklist post-despliegue</h2>
+<p>
+Para facilitar la evaluación funcional por parte de la cátedra, la migración semilla crea una cuenta verificada para cada uno de los cuatro roles (<code>admin@timeqr.app</code> / <code>admin123</code>, <code>organizer@timeqr.app</code> / <code>organizer123</code>, <code>staff@timeqr.app</code> / <code>staff123</code> y <code>participant@timeqr.app</code> / <code>participant123</code>).
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th width="8%">#</th>
+      <th width="34%">Verificación (Smoke Test productivo)</th>
+      <th width="44%">Criterio de éxito comprobado en <code>http://149.34.224.89:8087</code></th>
+      <th width="14%">Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Salud del backend y hora del servidor</td>
+      <td><code>GET /api/time</code> responde <code>200 OK</code> en &lt; 200 ms con JSON válido.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr class="alt">
+      <td>2</td>
+      <td>Carga de SPA y assets estáticos</td>
+      <td>Navegación directa a <code>/</code>, <code>/dashboard</code> y <code>/calendario</code> sirve interfaz React sin errores 404.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Auto-migraciones y persistencia en volumen</td>
+      <td>Tabla <code>schema_migrations</code> creada con las 24 migraciones; datos persisten tras <code>docker compose restart</code>.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr class="alt">
+      <td>4</td>
+      <td>Autenticación y autorización en los 4 roles</td>
+      <td>Login emite cookies <code>httpOnly</code>; <code>participant</code> y <code>staff</code> reciben <code>403</code> en rutas administrativas.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Flujo crítico de evento y emisión QR</td>
+      <td><code>organizer</code> crea y publica evento; <code>participant</code> obtiene entrada y visualiza su QR en «Mis Tickets».</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr class="alt">
+      <td>6</td>
+      <td>Validación idempotente en puerta y métricas</td>
+      <td><code>staff</code> valida QR (pasa a <code>usada</code>); segundo escaneo avisa uso previo; dashboard refleja asistencia real.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>Consumo de disco dentro del cupo</td>
+      <td>Imagen final + volumen PostgreSQL + logs rotados operan holgadamente por debajo del límite de 1,5 GB.</td>
+      <td><span class="badge-done">Verificado</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- SECCIÓN 10: EVALUACIÓN Y REFLEXIÓN PERSONAL                           -->
+<!-- ===================================================================== -->
+<br clear="all" class="page-break" style="page-break-before:always; mso-break-type:page-break;">
+<a name="sec10"></a>
+<h1>10. EVALUACIÓN Y REFLEXIÓN PERSONAL</h1>
+
+<h2>10.1. ¿Qué funcionó bien?</h2>
+<p>
+Mirando en perspectiva los seis sprints de desarrollo de <b>Time QR</b>, tres decisiones resultaron determinantes para llegar a un producto completo, estable y desplegado en producción. En primer lugar, <b>invertir los primeros dos sprints en un anteproyecto riguroso y en un prototipo visual temprano</b>: definir desde septiembre el modelo entidad-relación en 3FN, el contrato de endpoints, la matriz de los cuatro roles y la estética de la interfaz permitió que casi toda la arquitectura planificada se sostuviera hasta el final sin tener que reescribir la base del sistema.
+</p>
+<p>
+En segundo lugar, funcionó muy bien el patrón de <b>construcción vertical módulo por módulo</b> consolidado a partir del Sprint 4: abordar un dominio a la vez —por ejemplo, estacionamientos o catering— completando su migración SQL, su entidad TypeORM, su repositorio, su servicio, su controlador con guards, su vista en React y sus pruebas automatizadas antes de abrir el frente siguiente. Gracias a ese orden, el proyecto no solo cumplió el MVP comprometido, sino que logró integrar pagos reales con Mercado Pago y validación HMAC, billetera digital unificada, login por QR y Google OAuth, mapas con Leaflet y un escáner único para el personal de puerta.
+</p>
+
+<h2>10.2. ¿Qué mejoraría?</h2>
+<p>
+La principal autocrítica —que quedó plasmada con total transparencia en la Retrospectiva y en el Análisis de Causa Raíz (<code>docs/analisis-causa-raiz.md</code>)— fue haber permitido un <b>desfasaje temporal entre la velocidad del código y la gestión documental durante los Sprints 4 y 5</b>. Al trabajar de manera individual, caí por momentos en la tentación de priorizar programar funcionalidades nuevas directo sobre <code>main</code> y dejar la actualización del <code>backlog.md</code>, la apertura formal de Issues y la automatización de CI para el tramo final.
+</p>
+<p>
+Si iniciara un proyecto equivalente mañana, aplicaría tres mejoras desde el primer día del Sprint 3: (1) configurar el pipeline de <b>GitHub Actions CI</b> y las convenciones <b>Conventional Commits</b> en el primer commit del backend, de modo que cada cambio valide tests y linters desde el arranque; (2) adoptar directamente <b>TypeORM con migraciones SQL controladas</b> en vez de pasar primero por consultas manuales sobre <code>pg.Pool</code> que luego hubo que migrar; y (3) tratar la <b>Definición de Terminado (DoD)</b> como una compuerta innegociable al cerrar cada historia, incluyendo también un proveedor SMTP para completar el envío saliente de correos de recuperación de contraseña.
+</p>
+
+<h2>10.3. ¿Qué aprendí?</h2>
+<p>
+En lo técnico y profesional, este Proyecto Integrador Final me dejó aprendizajes que solo aparecen cuando el software sale del entorno de práctica y enfrenta problemas reales:
+</p>
+<ul>
+  <li><b>Concurrencia e integridad real en base de datos:</b> comprendí por qué validar el aforo con un simple <code>if</code> en memoria falla bajo peticiones simultáneas, y aprendí a resolverlo profesionalmente combinando transacciones ACID, bloqueos pesimistas <code>SELECT ... FOR UPDATE</code>, operaciones idempotentes y restricciones <code>CHECK</code> en PostgreSQL.</li>
+  <li><b>Seguridad web aplicada de extremo a extremo:</b> pasé de manejar sesiones básicas en <code>localStorage</code> a implementar JWT con cookies <code>httpOnly</code>, rotación silenciosa de refresh tokens, validación criptográfica HMAC en webhooks de pagos, ocultamiento de secretos temporales en fragmentos <code>#token=</code> y verificación estricta de rol y propiedad en cada endpoint.</li>
+  <li><b>Valor del testing contra infraestructura real:</b> comprobé en carne propia la diferencia entre usar un doble en memoria (<code>FakePool</code>) y correr 237 pruebas End-to-End contra un motor PostgreSQL 16 real en contenedores efímeros: las pruebas reales detectaron desvíos de contratos HTTP, permisos del rol <code>staff</code> y detalles de migraciones que de otro modo habrían llegado a producción.</li>
+  <li><b>Ingeniería bajo restricciones de infraestructura:</b> adaptar el despliegue para entrar con holgura en la cuota de 1,5 GB del servidor Linux de la cátedra me enseñó a optimizar imágenes Docker Alpine, unificar el servidor estático en NestJS y configurar límites de memoria y rotación de logs.</li>
+</ul>
+
+<h2>10.4. ¿Cómo integra este proyecto los saberes de los tres años de la carrera?</h2>
+<p>
+<b>Time QR</b> funcionó como una síntesis genuina de todo el trayecto formativo de la <b>Tecnicatura Superior en Desarrollo de Software</b> en el IES «René Favaloro»:
+</p>
+<ul>
+  <li><b>Programación I, II y III:</b> desde la lógica algorítmica y las estructuras de datos hasta la Programación Orientada a Objetos avanzada en TypeScript, aplicando principios SOLID, inyección de dependencias en 15 módulos NestJS, entidades de dominio con comportamiento propio y composición reactiva mediante componentes y custom hooks en React 19.</li>
+  <li><b>Base de Datos I y II:</b> modelado conceptual y lógico normalizado en 3FN, integridad referencial, índices compuestos, consultas agregadas con filtros sin problemas N+1, migraciones idempotentes versionadas y control transaccional de concurrencia en PostgreSQL 16.</li>
+  <li><b>Fundamentos de Ingeniería de Software I y II:</b> ejecución completa del ciclo de vida con Scrum y Kanban, ingeniería de requerimientos trazable (entrevistas &rarr; RF/RNF &rarr; historias de usuario &rarr; tests), registro formal de 14 decisiones arquitectónicas (ADRs), gestión de configuración en GitHub, retrospectiva y análisis de causa raíz con los 5 Porqués.</li>
+  <li><b>Testing de Software:</b> diseño sistemático de casos mediante técnicas de caja negra (particiones de equivalencia, valores límite y transiciones de estado), automatización de 511 pruebas en tres niveles (Jest unitario, Supertest E2E y Vitest) e integración continua bloqueante con GitHub Actions.</li>
+  <li><b>Arquitectura de Computadoras, Redes y Prácticas Profesionalizantes I, II y III:</b> comprensión de procesos, memoria, almacenamiento, contenedores Linux en Docker, redes internas, proxy inverso Nginx, protocolos HTTP/TLS y, sobre todo, el ejercicio de la autonomía técnica, la comunicación diaria en ceremonias ágiles y la responsabilidad profesional de entregar un producto de software propio, documentado y funcionando en producción.</li>
+</ul>
+
+<table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse; margin-top:22pt; border-top:1pt solid #94A3B8;">
+  <tr>
+    <td width="50%" style="text-align:center; padding-top:24pt;">
+      <p style="text-align:center; margin-bottom:2pt;">__________________________________________</p>
+      <p style="text-align:center; font-weight:bold; color:#1B365D; margin-bottom:0pt;">Riquel Azula, Horacio Gastón</p>
+      <p style="text-align:center; font-size:9pt; color:#475569; margin-bottom:0pt;">Estudiante — 3.<sup>er</sup> Año TSDS</p>
+    </td>
+    <td width="50%" style="text-align:center; padding-top:24pt;">
+      <p style="text-align:center; margin-bottom:2pt;">__________________________________________</p>
+      <p style="text-align:center; font-weight:bold; color:#1B365D; margin-bottom:0pt;">Prof. Hibrich, Sergio Fabián</p>
+      <p style="text-align:center; font-size:9pt; color:#475569; margin-bottom:0pt;">Docente a cargo — Práctica Profesionalizante III</p>
+    </td>
+  </tr>
+</table>
+
+<!-- ===================================================================== -->
+<!-- ENCABEZADOS Y PIES DE PÁGINA NATIVOS DE MICROSOFT WORD                -->
+<!-- ===================================================================== -->
+<table id="hrdftrtbl" border="0" cellspacing="0" cellpadding="0" style="margin:0in 0in 0in 900in; width:1px; height:1px; overflow:hidden;">
+  <tr>
+    <td>
+      <div style="mso-element:header" id="fh1">
+        <p class="MsoHeader">&nbsp;</p>
+      </div>
+      <div style="mso-element:footer" id="ff1">
+        <p class="MsoFooter">&nbsp;</p>
+      </div>
+      <div style="mso-element:header" id="h1">
+        <p class="MsoHeader" style="border-bottom:0.5pt solid #CBD5E1; padding-bottom:3pt; text-align:left;">
+          INSTITUTO DE EDUCACIÓN SUPERIOR &laquo;RENÉ FAVALORO&raquo; &nbsp;|&nbsp; CARPETA DE CAMPO — PRÁCTICA PROFESIONALIZANTE III (TIME QR)
+        </p>
+      </div>
+      <div style="mso-element:footer" id="f1">
+        <table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse; border-top:0.5pt solid #CBD5E1;">
+          <tr>
+            <td style="padding-top:3pt; font-family:Calibri,sans-serif; font-size:8.5pt; color:#64748B; text-align:left;">
+              Riquel Azula, Horacio Gastón &middot; Tecnicatura Superior en Desarrollo de Software (2026)
+            </td>
+            <td style="padding-top:3pt; font-family:Calibri,sans-serif; font-size:8.5pt; color:#64748B; text-align:right;">
+              Página <!--[if supportFields]><span style='mso-element:field-begin'></span><span style='mso-spacerun:yes'> </span>PAGE <span style='mso-element:field-separator'></span><![endif]--><span>2</span><!--[if supportFields]><span style='mso-element:field-end'></span><![endif]--> de <!--[if supportFields]><span style='mso-element:field-begin'></span><span style='mso-spacerun:yes'> </span>NUMPAGES <span style='mso-element:field-separator'></span><![endif]--><span>18</span><!--[if supportFields]><span style='mso-element:field-end'></span><![endif]-->
+            </td>
+          </tr>
+        </table>
+      </div>
+    </td>
+  </tr>
+</table>
+
+</div>
+</body>
+</html>
