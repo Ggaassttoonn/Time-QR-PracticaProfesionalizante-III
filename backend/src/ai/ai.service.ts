@@ -1,8 +1,8 @@
 // =============================================================================
 // ARCHIVO: backend/src/ai/ai.service.ts
 // FUNCION: Servicio del asistente virtual de Time QR.
-// Consulta la API de Groq (o Grok/xAI y Gemini si se configuran) con el
-// contexto del sistema, y mantiene respuestas locales de respaldo (fallback).
+// Consulta la API de Groq (con autodescubrimiento de modelos vigentes), o
+// Grok/xAI y Gemini si se configuran, con fallback local de respuestas.
 // =============================================================================
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -25,6 +25,15 @@ const DUMMY_KEYS = new Set([
   'tu_api_key_aqui',
 ]);
 
+const DEFAULT_GROQ_MODELS = [
+  'openai/gpt-oss-20b',
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+];
+
+const NON_CHAT_MODEL_RE =
+  /(whisper|orpheus|tts|guard|safeguard|embed|moderation|audio|playai)/i;
+
 type ProviderKind = 'groq' | 'xai' | 'gemini';
 
 type ResolvedProvider = {
@@ -34,6 +43,10 @@ type ResolvedProvider = {
 
 type OpenAiChatResponse = {
   choices?: { message?: { content?: string | null } }[];
+};
+
+type OpenAiModelsListResponse = {
+  data?: { id?: string; active?: boolean }[];
 };
 
 type GeminiResponse = {
@@ -50,6 +63,14 @@ function cleanEnvValue(raw: string | undefined): string {
   return trimmed;
 }
 
+function cleanAssistantText(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^\s*<\/think>\s*/i, '')
+    .trim();
+}
+
 function detectKindByPrefix(
   apiKey: string,
   fallbackKind: ProviderKind,
@@ -63,6 +84,7 @@ function detectKindByPrefix(
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
+  private discoveredGroqModel: string | null = null;
 
   private resolveProviders(): ResolvedProvider[] {
     const candidates: { raw: string | undefined; defaultKind: ProviderKind }[] =
@@ -92,13 +114,54 @@ export class AiService {
     return resolved;
   }
 
+  private async discoverGroqChatModels(
+    apiKey: string,
+    alreadyTried: Set<string>,
+  ): Promise<string[]> {
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/models', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!res.ok) {
+        this.logger.warn(
+          `Listado de modelos Groq respondió HTTP ${res.status}`,
+        );
+        return [];
+      }
+      const payload = (await res.json()) as OpenAiModelsListResponse;
+      const ids = (payload.data ?? [])
+        .filter((m) => m.active !== false && typeof m.id === 'string')
+        .map((m) => m.id as string)
+        .filter((id) => !NON_CHAT_MODEL_RE.test(id) && !alreadyTried.has(id));
+
+      ids.sort((a, b) => {
+        const score = (id: string) =>
+          /gpt-oss|llama|qwen|gemma|mixtral|deepseek/i.test(id) ? 0 : 1;
+        return score(a) - score(b);
+      });
+
+      return ids.slice(0, 3);
+    } catch (err) {
+      this.logger.warn(
+        `No se pudo consultar catálogo de modelos de Groq: ${(err as Error).message}`,
+      );
+      return [];
+    }
+  }
+
   private async callOpenAiCompatible(
     url: string,
     apiKey: string,
     models: string[],
     query: string,
     providerLabel: string,
-  ): Promise<string | null> {
+  ): Promise<{ answer: string | null; sawModelNotFound: boolean }> {
+    let sawModelNotFound = false;
+
     for (const model of models) {
       try {
         const res = await fetch(url, {
@@ -114,11 +177,14 @@ export class AiService {
               { role: 'user', content: query },
             ],
             temperature: 0.4,
-            max_tokens: 350,
+            max_tokens: 1500,
           }),
         });
 
         if (!res.ok) {
+          if (res.status === 400 || res.status === 404) {
+            sawModelNotFound = true;
+          }
           this.logger.warn(
             `${providerLabel} (${model}) respondió HTTP ${res.status}`,
           );
@@ -126,14 +192,66 @@ export class AiService {
         }
 
         const data = (await res.json()) as OpenAiChatResponse;
-        const text = data?.choices?.[0]?.message?.content?.trim();
-        if (text) return text;
+        const text = cleanAssistantText(data?.choices?.[0]?.message?.content);
+        if (text) {
+          if (providerLabel === 'Groq') {
+            this.discoveredGroqModel = model;
+          }
+          return { answer: text, sawModelNotFound };
+        }
       } catch (err) {
         this.logger.warn(
           `Error de red consultando ${providerLabel} (${model}): ${(err as Error).message}`,
         );
       }
     }
+
+    return { answer: null, sawModelNotFound };
+  }
+
+  private async callGroq(
+    apiKey: string,
+    query: string,
+  ): Promise<string | null> {
+    const url = 'https://api.groq.com/openai/v1/chat/completions';
+    const customModel = cleanEnvValue(process.env.GROQ_MODEL);
+    const initialModels = customModel
+      ? [customModel]
+      : this.discoveredGroqModel
+        ? [
+            this.discoveredGroqModel,
+            ...DEFAULT_GROQ_MODELS.filter(
+              (m) => m !== this.discoveredGroqModel,
+            ),
+          ]
+        : [...DEFAULT_GROQ_MODELS];
+
+    const firstAttempt = await this.callOpenAiCompatible(
+      url,
+      apiKey,
+      initialModels,
+      query,
+      'Groq',
+    );
+    if (firstAttempt.answer) return firstAttempt.answer;
+
+    if (firstAttempt.sawModelNotFound) {
+      const discovered = await this.discoverGroqChatModels(
+        apiKey,
+        new Set(initialModels),
+      );
+      if (discovered.length > 0) {
+        const secondAttempt = await this.callOpenAiCompatible(
+          url,
+          apiKey,
+          discovered,
+          query,
+          'Groq',
+        );
+        if (secondAttempt.answer) return secondAttempt.answer;
+      }
+    }
+
     return null;
   }
 
@@ -169,7 +287,9 @@ export class AiService {
       }
 
       const data = (await res.json()) as GeminiResponse;
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      const text = cleanAssistantText(
+        data?.candidates?.[0]?.content?.parts?.[0]?.text,
+      );
       return text || null;
     } catch (err) {
       this.logger.warn(
@@ -189,29 +309,20 @@ export class AiService {
       let answer: string | null = null;
 
       if (provider.kind === 'groq') {
-        const customModel = cleanEnvValue(process.env.GROQ_MODEL);
-        const models = customModel
-          ? [customModel]
-          : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
-        answer = await this.callOpenAiCompatible(
-          'https://api.groq.com/openai/v1/chat/completions',
-          provider.apiKey,
-          models,
-          trimmed,
-          'Groq',
-        );
+        answer = await this.callGroq(provider.apiKey, trimmed);
       } else if (provider.kind === 'xai') {
         const customModel = cleanEnvValue(process.env.GROK_MODEL);
         const models = customModel
           ? [customModel]
           : ['grok-3-mini', 'grok-2-latest'];
-        answer = await this.callOpenAiCompatible(
+        const res = await this.callOpenAiCompatible(
           'https://api.x.ai/v1/chat/completions',
           provider.apiKey,
           models,
           trimmed,
           'Grok/xAI',
         );
+        answer = res.answer;
       } else {
         answer = await this.callGemini(provider.apiKey, trimmed);
       }
